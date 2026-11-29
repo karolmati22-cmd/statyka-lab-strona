@@ -1161,6 +1161,74 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     return F;
   }
 
+  // ---------- metoda Rittera ----------
+  // Przekrój Rittera = 3 pręty, po których przecięciu kratownica rozpada się na dwie części. Dla odciętej części
+  // piszemy ΣM = 0 względem punktu, w którym przecinają się osie dwóch pozostałych prętów – ich siły nie dają
+  // momentu, więc zostaje jedna niewiadoma. Gdy te dwa pręty są równoległe, zamiast momentu bierzemy sumę rzutów
+  // na kierunek do nich prostopadły.
+  function findCuts(v) {
+    if (v._cuts) return v._cuts;                     // wynik zapamiętany na wersji (liczy się raz)
+    const W = v.nodes.length, M = v.members, adj = v.nodes.map(() => []);
+    M.forEach((m) => { adj[m.i].push([m, m.j]); adj[m.j].push([m, m.i]); });
+    const parts = (skip) => {                          // numer części dla każdego węzła po usunięciu prętów skip
+      const id = new Array(W).fill(-1); let c = 0;
+      for (let s = 0; s < W; s++) {
+        if (id[s] >= 0) continue;
+        const st = [s]; id[s] = c;
+        while (st.length) { const n = st.pop(); for (const [m, o] of adj[n]) if (!skip.has(m) && id[o] < 0) { id[o] = c; st.push(o); } }
+        c++;
+      }
+      return { id, c };
+    };
+    const cuts = [];
+    for (let a = 0; a < M.length; a++) for (let b = a + 1; b < M.length; b++) for (let c = b + 1; c < M.length; c++) {
+      const trio = [M[a], M[b], M[c]], skip = new Set(trio), { id, c: cnt } = parts(skip);
+      if (cnt !== 2 || !trio.every((m) => id[m.i] !== id[m.j])) continue;   // każdy przecięty pręt łączy obie części
+      const p0 = v.nodes.map((_, k) => k).filter((k) => id[k] === 0), p1 = v.nodes.map((_, k) => k).filter((k) => id[k] === 1);
+      cuts.push({ members: trio, part: new Set(p0.length <= p1.length ? p0 : p1) });   // odcinamy mniejszą część
+    }
+    v._cuts = cuts;
+    return cuts;
+  }
+  // punkt przecięcia prostych p1 + t·d1 i p2 + u·d2 (null, gdy równoległe)
+  function lineX(p1, d1, p2, d2) {
+    const den = d1[0] * d2[1] - d1[1] * d2[0];
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / den;
+    return [p1[0] + t * d1[0], p1[1] + t * d1[1]];
+  }
+  // najlepszy przekrój Rittera dla pręta k (F = siły zewnętrzne w węzłach, z reakcjami); null, gdy nie ma żadnego
+  function ritterFor(v, k, F) {
+    let best = null;
+    for (const cut of findCuts(v)) {
+      if (!cut.members.includes(k)) continue;
+      const [b, c] = cut.members.filter((m) => m !== k);
+      const pb = v.nodes[b.i], pc = v.nodes[c.i];
+      const O = lineX([pb[0], pb[1]], [b.c, b.s], [pc[0], pc[1]], [c.c, c.s]);
+      const inK = cut.part.has(k.i) ? k.i : k.j, p = v.nodes[inK], e = away(k, inK);   // siła N_k działa na część wzdłuż e
+      let r, n = null;
+      if (O) {
+        r = (p[0] - O[0]) * e[1] - (p[1] - O[1]) * e[0];   // ramię N_k względem O (ze znakiem: przeciwnie do zegara +)
+        if (Math.abs(r) < 1e-6 * k.L) continue;           // pręt k też przechodzi przez O – ten przekrój nic nie da
+      } else {
+        n = [-b.s, b.c];                                   // kierunek prostopadły do dwóch równoległych prętów
+        r = e[0] * n[0] + e[1] * n[1];
+        if (Math.abs(r) < 1e-6) continue;
+      }
+      const forces = [];
+      cut.part.forEach((nd) => F[nd].terms.forEach((t) => {
+        if (Math.abs(t.x) > 1e-12 || Math.abs(t.y) > 1e-12) forces.push({ name: t.name, x: t.x, y: t.y, node: nd, px: v.nodes[nd][0], py: v.nodes[nd][1] });
+      }));
+      forces.forEach((f) => { f.M = O ? (f.px - O[0]) * f.y - (f.py - O[1]) * f.x : f.x * n[0] + f.y * n[1]; });
+      const ext = forces.reduce((s, f) => s + f.M, 0);
+      const Onode = O ? v.nodes.findIndex((nd) => Math.hypot(nd[0] - O[0], nd[1] - O[1]) < 1e-6) : -1;
+      // wolimy punkt Rittera w węźle (tak liczy się w zeszycie), potem mniejszą odciętą część
+      const score = (O ? (Onode >= 0 ? 0 : 2) : 1) * 1000 + cut.part.size;
+      if (!best || score < best.score) best = { cut, k, b, c, O, Onode, n, inK, e, r, forces, ext, value: -ext / r, score };
+    }
+    return best;
+  }
+
   // metoda węzłów: bierzemy po kolei węzeł, w którym są najwyżej 2 nieznane pręty (nie w jednej linii)
   function solveByJoints(v, P = T.P1) {
     const R = reactions(v, P), F = external(v, R, P);
@@ -1180,7 +1248,15 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         }
         pick = { k, unk }; break;
       }
-      if (!pick) { stuck = true; break; }
+      if (!pick) {
+        // żaden węzeł nie ma ≤ 2 niewiadomych: jeden nieznany pręt liczymy metodą Rittera i wracamy do węzłów
+        let rit = null;
+        for (const m of v.members) { if (!N.has(m)) { rit = ritterFor(v, m, F); if (rit) break; } }
+        if (!rit) { stuck = true; break; }
+        N.set(rit.k, rit.value);
+        order.push({ type: 'ritter', r: rit });
+        continue;
+      }
       const k = pick.k, known = atNode(k).filter((m) => N.has(m));
       let Sx = F[k].x, Sy = F[k].y;                    // suma znanych składowych w węźle
       known.forEach((m) => { const e = away(m, k); Sx += N.get(m) * e[0]; Sy += N.get(m) * e[1]; });
@@ -1196,7 +1272,7 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         N.set(b.m, (-Sy * a.e[0] + Sx * a.e[1]) / det);
         how = { type: 'two', det };
       }
-      order.push({ k, known, unk: u, Sx, Sy, how });
+      order.push({ type: 'joint', k, known, unk: u, Sx, Sy, how });
     }
     // reszty równań we wszystkich węzłach (kontrola: powinny być zerami); gdy metoda utknęła, brakujące siły z programu
     const resid = v.nodes.map((_, k) => {
@@ -1226,13 +1302,54 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     return `<span class="eq-title">Σ${axis === 'x' ? 'X' : 'Y'} = 0:</span> ${parts.join(' + ') || '0'} = 0`;
   }
 
+  // rozpisanie jednego przekroju Rittera; compare = siła z metody węzłów (albo programu) do porównania
+  function ritterBlock(v, r, compare, title) {
+    const k = r.k, K = Nsym(v, k), cutNames = r.cut.members.map((m) => mName(v, m)).join(', ');
+    const partNames = [...r.cut.part].map((n) => nm(v, n)).join(', ');
+    let body = hint(`Przecinamy pręty ${cutNames} i odcinamy część z węzłami <b>${partNames}</b>. Działają na nią siły zewnętrzne w tych węzłach `
+      + 'i siły w trzech przeciętych prętach, każda założona jako rozciągająca (ciągnie część wzdłuż pręta, na zewnątrz przekroju).');
+    const rows = r.forces.map((f) => [`${f.name} w ${nm(v, f.node)}`, fmt(f.x), fmt(f.y), fmt(f.px, 1), fmt(f.py, 1), fmt(f.M, 2)]);
+    if (r.O) {
+      const where = r.Onode >= 0 ? `węzeł <b>${nm(v, r.Onode)}</b> (${fmt(r.O[0], 1)}; ${fmt(r.O[1], 1)})` : `punkt (${fmt(r.O[0], 1)}; ${fmt(r.O[1], 1)}) poza prętami`;
+      body += line(`punkt Rittera O = przecięcie osi prętów ${mName(v, r.b)} i ${mName(v, r.c)} = ${where}`);
+      body += hint(`Osie prętów ${mName(v, r.b)} i ${mName(v, r.c)} przechodzą przez O, więc ich siły nie dają momentu – w ΣM<sub>O</sub> = 0 zostaje tylko ${K}. `
+        + 'Moment siły: M = (x − x<sub>O</sub>)·F<sub>y</sub> − (y − y<sub>O</sub>)·F<sub>x</sub>, dodatni przeciwnie do ruchu wskazówek zegara.');
+      body += rows.length ? table(['siła', 'F<sub>x</sub> [N]', 'F<sub>y</sub> [N]', 'x [mm]', 'y [mm]', 'M względem O [Nmm]'], rows,
+        ['suma', '', '', '', '', fmt(r.ext, 2)]) : hint('Na odciętą część nie działa żadna siła zewnętrzna, więc suma ich momentów jest zerem.');
+      const p = v.nodes[r.inK];
+      body += line(`ramię ${K}: siła zaczepiona w ${nm(v, r.inK)} (${fmt(p[0], 1)}; ${fmt(p[1], 1)}), kierunek (cos α; sin α) = (${fmt(r.e[0], 4)}; ${fmt(r.e[1], 4)})`);
+      body += line(`r = (x − x<sub>O</sub>)·sin α − (y − y<sub>O</sub>)·cos α = ${par(p[0] - r.O[0], 1)}·${par(r.e[1], 4)} − ${par(p[1] - r.O[1], 1)}·${par(r.e[0], 4)} = <b>${fmt(r.r, 2)} mm</b>`);
+      body += line(`<span class="eq-title">ΣM<sub>O</sub> = 0:</span> ${K}·${par(r.r, 2)} + ${par(r.ext, 2)} = 0   ⇒   ${K} = −(${fmt(r.ext, 2)}) / ${par(r.r, 2)} = <b>${fmt(r.value)} N</b> (${kind(r.value)})`, true);
+    } else {
+      body += hint(`Pręty ${mName(v, r.b)} i ${mName(v, r.c)} są równoległe, więc nie mają punktu przecięcia. Zamiast momentu bierzemy sumę rzutów `
+        + `na kierunek n = (${fmt(r.n[0], 4)}; ${fmt(r.n[1], 4)}) prostopadły do nich – ich siły mają na nim rzut zero.`);
+      body += rows.length ? table(['siła', 'F<sub>x</sub> [N]', 'F<sub>y</sub> [N]', 'x [mm]', 'y [mm]', 'rzut na n [N]'], rows, ['suma', '', '', '', '', fmt(r.ext)])
+        : hint('Na odciętą część nie działa żadna siła zewnętrzna.');
+      body += line(`rzut ${K}: e·n = ${par(r.e[0], 4)}·${par(r.n[0], 4)} + ${par(r.e[1], 4)}·${par(r.n[1], 4)} = ${fmt(r.r, 4)}`);
+      body += line(`<span class="eq-title">Σ F·n = 0:</span> ${K}·${par(r.r, 4)} + ${par(r.ext)} = 0   ⇒   ${K} = <b>${fmt(r.value)} N</b> (${kind(r.value)})`, true);
+    }
+    if (compare !== undefined) {
+      const ok = Math.abs(compare - r.value) < 1e-3;
+      body += line(`porównanie z metodą węzłów: ${fmt(compare)} N   ${ok ? '✓ zgodne' : '✗ różne'}`);
+    }
+    return `<div class="interval"><div class="iv-head">${title || `przekrój Rittera   →   ${K}`}</div>${body}</div>`;
+  }
+
+  // sam blok Rittera dla pręta o numerze idx (do przełączania listą na stronie)
+  function ritterHtml(v, idx) {
+    const sol = solveByJoints(v), m = v.members[idx];
+    const r = m && ritterFor(v, m, sol.F);
+    if (!r) return hint('Dla tego pręta nie ma przekroju przez 3 pręty, który rozcina kratownicę na dwie części.');
+    return ritterBlock(v, r, sol.N.has(m) ? sol.N.get(m) : m.N1);
+  }
+
   function buildHtml(v, opts) {
     if (!v || v.error) return hint('Najpierw popraw układ – programowi nie udało się go policzyć.');
     const sol = solveByJoints(v), { R, F, N, P } = sol, deg = degree(v);
     const E = T.E;
     let h = hint('<b>Plan obliczeń.</b> (1) Spisujemy geometrię prętów: długości i kierunki. (2) Sprawdzamy, czy kratownica jest statycznie wyznaczalna. '
       + '(3) Z równowagi całości liczymy reakcje. (4) Metodą węzłów, węzeł po węźle, liczymy siły w prętach. (5) Sprawdzamy wynik w węzłach, których nie użyliśmy, i porównujemy z programem. '
-      + '(6) Sprawdzamy nośność najbardziej wytężonych prętów i klejonych węzłów, a z tego ciężar graniczny.');
+      + '(6) Metodą Rittera liczymy wybrany pręt jednym równaniem. (7) Sprawdzamy nośność najbardziej wytężonych prętów i klejonych węzłów, a z tego ciężar graniczny.');
 
     // ---- krok 1: dane ----
     let b1 = hint('Po co: każdy pręt kratownicy przenosi tylko siłę osiową N, a do równań węzłów potrzebujemy kierunku pręta. '
@@ -1283,6 +1400,12 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         + 'Każdy nieznany pręt zakładamy jako <b>rozciągany</b>: jego siła ciągnie węzeł w stronę pręta, czyli ma składowe N·cos α i N·sin α, gdzie (cos α, sin α) to kierunek pręta '
         + '<b>patrząc od tego węzła</b>. Wynik ujemny znaczy, że pręt jest ściskany. Znane już siły wstawiamy z ich znakiem.');
       sol.order.forEach((s, idx) => {
+        if (s.type === 'ritter') {                     // tu metoda węzłów utknęła: jeden pręt z przekroju Rittera
+          b4 += hint('<b>Każdy węzeł ma teraz co najmniej 3 nieznane pręty</b>, więc 2 równania węzła nie wystarczą. '
+            + 'Jeden pręt liczymy metodą Rittera, a potem wracamy do węzłów.');
+          b4 += ritterBlock(v, s.r, undefined, `${idx + 1}) przekrój Rittera   →   ${Nsym(v, s.r.k)}`);
+          return;
+        }
         const names = s.unk.map(({ m }) => Nsym(v, m)).join(', ');
         let body = '';
         body += line(nodeEquation(v, s, F, 'x', N));
@@ -1320,8 +1443,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         b4 += `<div class="interval"><div class="iv-head">${idx + 1}) węzeł ${nm(v, s.k)}   →   ${names}</div>${body}</div>`;
       });
       if (sol.stuck) {
-        b4 += hint('<b>Tu metoda węzłów utyka:</b> w każdym węźle zostały co najmniej 3 nieznane pręty (albo dwa w jednej linii). Ręcznie trzeba by użyć metody Rittera '
-          + '(przekrój przez 3 pręty i równanie momentów) albo rozwiązać równania wszystkich węzłów naraz. Pozostałe siły biorę z programu:');
+        b4 += hint('<b>Tu metoda węzłów utyka:</b> w każdym węźle zostały co najmniej 3 nieznane pręty (albo dwa w jednej linii), a żaden przekrój '
+          + 'przez 3 pręty nie pozwala policzyć kolejnego pręta metodą Rittera. Ręcznie trzeba by rozwiązać równania wszystkich węzłów naraz. Pozostałe siły biorę z programu:');
         b4 += table(['pręt', 'N [N] (program)', 'praca'], v.members.filter((m) => !N.has(m)).map((m) => [mName(v, m), fmt(m.N1), kind(m.N1)]));
       }
       h += step(4, 'Siły w prętach – metoda węzłów', b4);
@@ -1338,6 +1461,27 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
       });
       b5 += table(['pręt', 'N metoda węzłów [N]', 'N program [N]', 'różnica', 'praca'], rows);
       h += step(5, 'Kontrola', b5);
+
+      // ---- krok 6: metoda Rittera ----
+      const withCut = v.members.map((m, i) => ({ m, i, r: ritterFor(v, m, F) })).filter((o) => o.r);
+      let b6r = hint('Po co: metoda Rittera daje siłę w wybranym pręcie od razu, bez liczenia węzłów po kolei. Przecinamy kratownicę przez 3 pręty '
+        + '(w tym szukany) tak, żeby rozpadła się na dwie części, i dla jednej z nich piszemy równanie momentów względem punktu, w którym przecinają się '
+        + 'osie dwóch pozostałych prętów. To dobra kontrola metody węzłów i najszybsza droga do siły w pasie w środku przęsła.');
+      if (!withCut.length) {
+        b6r += hint('W tej kratownicy żaden przekrój przez 3 pręty nie rozcina jej na dwie części, więc metody Rittera nie da się tu użyć.');
+      } else {
+        // domyślnie najbardziej wytężony pręt, który ma przekrój Rittera
+        const def = withCut.reduce((a, o) => (o.m.util1 > a.m.util1 ? o : a));
+        b6r += `<label class="kr-ed-lbl" style="margin:4px 0 8px">pręt <select data-ritter>${withCut.map((o) =>
+          `<option value="${o.i}"${o === def ? ' selected' : ''}>${mName(v, o.m)} (${o.m.role}, ${fmt(o.m.N1)} N)</option>`).join('')}</select></label>`;
+        b6r += `<div data-ritter-out>${ritterBlock(v, def.r, N.has(def.m) ? N.get(def.m) : def.m.N1)}</div>`;
+        if (withCut.length < v.members.length) {
+          const none = v.members.filter((m) => !withCut.some((o) => o.m === m)).map((m) => mName(v, m)).join(', ');
+          b6r += hint(`Na liście jest ${withCut.length} z ${v.members.length} prętów. Dla prętów ${none} nie ma przekroju przez dokładnie 3 pręty `
+            + 'z punktem Rittera, który by je wyodrębnił (np. wszystkie 3 przecięte pręty schodzą się w jednym węźle) – tam zostaje metoda węzłów.');
+        }
+      }
+      h += step(6, 'Metoda Rittera', b6r);
     }
 
     // ---- krok 6: nośność ----
@@ -1374,11 +1518,11 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     b6 += isFinite(v.mfail)
       ? line(`ciężar graniczny = 1 kg / ${fmt(u, 4)} = <b>${fmt(v.mfail, 2)} kg</b>   (decyduje: ${v.weak.type === 'joint' ? v.weak.j.label : `${v.weak.m.role} ${mName(v, v.weak.m)}, ${v.weak.m.N1 < 0 ? 'wyboczenie' : 'zerwanie'}`})`, true)
       : line('ciężarek wisi nad podporą – pręty nie dostają sił, ciężar graniczny nie wynika z kratownicy', true);
-    h += step(deg === 0 ? 6 : 5, 'Nośność i ciężar graniczny', b6);
+    h += step(deg === 0 ? 7 : 5, 'Nośność i ciężar graniczny', b6);
     return h;
   }
 
-  globalThis.StatykaTrussSteps = { solveByJoints, buildHtml, reactions };
+  globalThis.StatykaTrussSteps = { solveByJoints, buildHtml, reactions, findCuts, ritterFor, ritterHtml };
 })();
 
 </script>
@@ -1818,6 +1962,12 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     recolor();
   }
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  // krok „Metoda Rittera”: wybór pręta z listy przelicza tylko ten jeden blok
+  document.getElementById('steps-body').addEventListener('change', (e) => {
+    if (!e.target.matches('select[data-ritter]')) return;
+    const out = e.target.closest('.step-body').querySelector('[data-ritter-out]');
+    out.innerHTML = globalThis.StatykaTrussSteps.ritterHtml(V, +e.target.value);
+  });
   document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => goView(b.dataset.view)));
   document.getElementById('c-threads').addEventListener('change', (e) => { threadGroup.visible = e.target.checked; });
   document.getElementById('c-env').addEventListener('change', (e) => { env.visible = e.target.checked; });
