@@ -501,6 +501,10 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
       <p class="kr-small">Siły i ugięcie liczy strona sama (<code>truss-engine.js</code>: węzły przegubowe, E = 2500 MPa, jednostki mm, N, MPa). Wykorzystanie to odwrotność zapasu: pręty ściskane N / P<sub>kr</sub> (wyboczenie Eulera), rozciągane σ / 8 MPa. Ugięcie porównuję z limitem L/250 = 3,9 mm. Klej CA na balsie trzyma tyle, ile balsa przy spoinie: przyjęte orientacyjnie 0,5 MPa na ścinanie i na odrywanie – to założenie, nie pomiar. Pręty ściskane tylko dociskają się w węzłach, więc ich kleju nie liczę. Suwak „Ugięcie ×” powiększa ugięcie, żeby było widać, jak kratownica się układa.</p>
     </section>
   </div>
+  <section class="card steps" aria-label="Krok po kroku">
+    <div class="section-head"><h2>Krok po kroku</h2><span class="hint" style="margin:0">Reakcje, metoda węzłów, kontrola i nośność, tak jak w zeszycie. Siły dla 1 kg, zmieniają się razem z wybraną wersją i rysunkiem w edytorze.</span></div>
+    <div id="steps-body"></div>
+  </section>
 </main>
 <!-- three.js z sieci (CDN): ta strona potrzebuje internetu także w wersji z dist/ -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -1114,6 +1118,271 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 
 </script>
 <script>
+// truss-steps.js — „krok po kroku” dla kratownicy ze strony „Kratownica” (wersje A, B, C i własna z edytora).
+// Czyste funkcje: solveByJoints liczy siły metodą węzłów (tak jak w zeszycie), buildHtml rozpisuje to szeroko:
+// dane, stopień wyznaczalności, reakcje, węzeł po węźle, kontrola z programem, nośność i ciężar graniczny.
+// Jednostki: mm, N, MPa. Siły liczone dla 1 kg (P = 9,81 / 2 N na jedną ścianę).
+//
+// Umowa znaków (jak w truss-engine.js): siła w pręcie N > 0 to rozciąganie. Na węzeł pręt rozciągany działa
+// siłą N skierowaną WZDŁUŻ pręta, od węzła w stronę drugiego końca. Kierunek pręta patrząc od węzła k to
+// wektor (cos, sin) = (Δx / L, Δy / L) liczony od k do drugiego końca.
+(() => {
+  'use strict';
+  const T = globalThis.StatykaTruss;
+
+  // liczba z przecinkiem; zero numeryczne (np. −1e−16) nie może dać „−0,000”
+  const fmt = (x, d = 3) => {
+    const r = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+    return (r < 0 ? '−' : '') + Math.abs(r).toFixed(d).replace('.', ',');
+  };
+  const par = (x, d = 3) => (x < -0.5 * Math.pow(10, -d) ? `(${fmt(x, d)})` : fmt(x, d));
+  const nm = (v, i) => v.nodes[i][2];
+  const mName = (v, m) => `${nm(v, m.i)}–${nm(v, m.j)}`;
+  const Nsym = (v, m) => `N<sub>${mName(v, m)}</sub>`;
+  const away = (m, k) => (m.i === k ? [m.c, m.s] : [-m.c, -m.s]);   // kierunek pręta patrząc od węzła k
+  const kind = (N) => (Math.abs(N) < 5e-4 ? 'pręt zerowy' : (N > 0 ? 'rozciąganie' : 'ściskanie'));
+  const degree = (v) => v.members.length + 3 - 2 * v.nodes.length;
+
+  // reakcje z równań równowagi całej kratownicy (obciążenie tylko pionowe P w węźle load)
+  function reactions(v, P) {
+    const xA = v.nodes[v.A][0], xE = v.nodes[v.Eidx][0], xP = v.nodes[v.load][0];
+    const RE = Math.abs(xE - xA) < 1e-9 ? NaN : P * (xP - xA) / (xE - xA);
+    return { HA: 0, RA: P - RE, RE, xA, xE, xP };
+  }
+
+  // siły zewnętrzne w węzłach: [{ x, y, terms }] (terms do rozpisania równań)
+  function external(v, R, P) {
+    const F = v.nodes.map(() => ({ x: 0, y: 0, terms: [] }));
+    const add = (k, name, x, y) => { F[k].x += x; F[k].y += y; F[k].terms.push({ name, x, y }); };
+    add(v.load, 'P', 0, -P);
+    add(v.A, 'H<sub>A</sub>', R.HA, 0);
+    add(v.A, 'R<sub>A</sub>', 0, R.RA);
+    add(v.Eidx, 'R<sub>E</sub>', 0, R.RE);
+    return F;
+  }
+
+  // metoda węzłów: bierzemy po kolei węzeł, w którym są najwyżej 2 nieznane pręty (nie w jednej linii)
+  function solveByJoints(v, P = T.P1) {
+    const R = reactions(v, P), F = external(v, R, P);
+    const N = new Map(), order = [];
+    const atNode = (k) => v.members.filter((m) => m.i === k || m.j === k);
+    // kolejność szukania: najpierw podpory (tam zwykle zaczyna się w zeszycie), potem reszta po numerach
+    const tryOrder = [v.A, v.Eidx, ...v.nodes.map((_, k) => k).filter((k) => k !== v.A && k !== v.Eidx)];
+    let stuck = false;
+    while (N.size < v.members.length) {
+      let pick = null;
+      for (const k of tryOrder) {
+        const unk = atNode(k).filter((m) => !N.has(m));
+        if (!unk.length || unk.length > 2) continue;
+        if (unk.length === 2) {
+          const [a, b] = unk.map((m) => away(m, k));
+          if (Math.abs(a[0] * b[1] - a[1] * b[0]) < 1e-9) continue;   // dwa nieznane pręty w jednej linii
+        }
+        pick = { k, unk }; break;
+      }
+      if (!pick) { stuck = true; break; }
+      const k = pick.k, known = atNode(k).filter((m) => N.has(m));
+      let Sx = F[k].x, Sy = F[k].y;                    // suma znanych składowych w węźle
+      known.forEach((m) => { const e = away(m, k); Sx += N.get(m) * e[0]; Sy += N.get(m) * e[1]; });
+      const u = pick.unk.map((m) => ({ m, e: away(m, k) }));
+      let how;
+      if (u.length === 1) {
+        const e = u[0].e, useX = Math.abs(e[0]) >= Math.abs(e[1]);
+        N.set(u[0].m, useX ? -Sx / e[0] : -Sy / e[1]);
+        how = { type: 'one', useX };
+      } else {
+        const [a, b] = u, det = a.e[0] * b.e[1] - b.e[0] * a.e[1];
+        N.set(a.m, (-Sx * b.e[1] + Sy * b.e[0]) / det);  // wzory Cramera dla dwóch równań
+        N.set(b.m, (-Sy * a.e[0] + Sx * a.e[1]) / det);
+        how = { type: 'two', det };
+      }
+      order.push({ k, known, unk: u, Sx, Sy, how });
+    }
+    // reszty równań we wszystkich węzłach (kontrola: powinny być zerami); gdy metoda utknęła, brakujące siły z programu
+    const resid = v.nodes.map((_, k) => {
+      let x = F[k].x, y = F[k].y;
+      atNode(k).forEach((m) => { const n = N.has(m) ? N.get(m) : m.N1, e = away(m, k); x += n * e[0]; y += n * e[1]; });
+      return { x, y };
+    });
+    return { R, F, N, order, stuck, resid, P };
+  }
+
+  // ---------- HTML ----------
+  const line = (html, result) => `<div class="eq${result ? ' eq-result' : ''}">${html}</div>`;
+  const hint = (html) => `<p class="hint">${html}</p>`;
+  const table = (head, rows, foot) => '<div class="calc-wrap"><table class="calc"><tr>' + head.map((c) => `<th>${c}</th>`).join('') + '</tr>'
+    + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('')
+    + (foot ? '<tr class="calc-sum">' + foot.map((c) => `<td>${c}</td>`).join('') + '</tr>' : '') + '</table></div>';
+  const step = (no, title, body) => `<details open class="step"><summary><b>${no}.</b> ${title}</summary><div class="step-body">${body}</div></details>`;
+  const signed = (x, d = 3) => (x < -0.5 * Math.pow(10, -d) ? ' − ' : ' + ') + fmt(Math.abs(x), d);
+
+  // równanie ΣX albo ΣY w węźle k: składniki znanych prętów, nieznanych prętów i sił zewnętrznych
+  function nodeEquation(v, s, F, axis, N) {
+    const c = axis === 'x' ? 0 : 1, parts = [];
+    s.known.forEach((m) => parts.push(`${par(N.get(m))}·${par(away(m, s.k)[c], 4)}`));
+    s.unk.forEach(({ m, e }) => parts.push(`${Nsym(v, m)}·${par(e[c], 4)}`));
+    // siły zewnętrzne: w górę i w prawo dodatnie (P w dół wchodzi z minusem)
+    F[s.k].terms.forEach((t) => { const val = axis === 'x' ? t.x : t.y; if (Math.abs(val) > 1e-12) parts.push(`(${t.name} = ${fmt(val)})`); });
+    return `<span class="eq-title">Σ${axis === 'x' ? 'X' : 'Y'} = 0:</span> ${parts.join(' + ') || '0'} = 0`;
+  }
+
+  function buildHtml(v, opts) {
+    if (!v || v.error) return hint('Najpierw popraw układ – programowi nie udało się go policzyć.');
+    const sol = solveByJoints(v), { R, F, N, P } = sol, deg = degree(v);
+    const E = T.E;
+    let h = hint('<b>Plan obliczeń.</b> (1) Spisujemy geometrię prętów: długości i kierunki. (2) Sprawdzamy, czy kratownica jest statycznie wyznaczalna. '
+      + '(3) Z równowagi całości liczymy reakcje. (4) Metodą węzłów, węzeł po węźle, liczymy siły w prętach. (5) Sprawdzamy wynik w węzłach, których nie użyliśmy, i porównujemy z programem. '
+      + '(6) Sprawdzamy nośność najbardziej wytężonych prętów i klejonych węzłów, a z tego ciężar graniczny.');
+
+    // ---- krok 1: dane ----
+    let b1 = hint('Po co: każdy pręt kratownicy przenosi tylko siłę osiową N, a do równań węzłów potrzebujemy kierunku pręta. '
+      + 'Dla pręta od węzła i do j: Δx = x<sub>j</sub> − x<sub>i</sub>, Δy = y<sub>j</sub> − y<sub>i</sub>, L = √(Δx² + Δy²), cos α = Δx / L, sin α = Δy / L. '
+      + 'Patrząc od drugiego końca (od j do i) oba znaki się odwracają.');
+    b1 += line(`obciążenie jednej ściany: P = m · g / 2 = 1 · 9,81 / 2 = <b>${fmt(P)} N</b> (ciężarek 1 kg wisi między dwiema ścianami; inny ciężar = wyniki razy masa w kg)`);
+    b1 += table(['węzeł', 'x [mm]', 'y [mm]', 'rola'], v.nodes.map((n, k) => [n[2], fmt(n[0], 1), fmt(n[1], 1),
+      [k === v.A ? 'podpora A (przegub)' : '', k === v.Eidx ? 'podpora E (przesuw)' : '', k === v.load ? 'ciężarek P' : ''].filter(Boolean).join(', ')]));
+    b1 += table(['pręt', 'przekrój', 'Δx [mm]', 'Δy [mm]', 'L [mm]', 'cos α', 'sin α'], v.members.map((m) => {
+      const [x1, y1] = v.nodes[m.i], [x2, y2] = v.nodes[m.j];
+      return [mName(v, m), `${m.b}x${m.b}`, fmt(x2 - x1, 1), fmt(y2 - y1, 1), `√(${par(x2 - x1, 1)}² + ${par(y2 - y1, 1)}²) = ${fmt(m.L, 1)}`, fmt(m.c, 4), fmt(m.s, 4)];
+    }));
+    h += step(1, 'Dane i geometria prętów', b1);
+
+    // ---- krok 2: stopień wyznaczalności ----
+    const w = v.nodes.length, mm = v.members.length;
+    let b2 = hint('Po co: w każdym węźle mamy 2 równania (ΣX = 0, ΣY = 0), czyli razem 2w równań. Niewiadome to siły w m prętach i r = 3 reakcje '
+      + '(przegub A daje 2, przesuw E daje 1). Gdy niewiadomych jest tyle co równań, siły wynikają z samej statyki.');
+    b2 += line(`węzły w = <b>${w}</b>,   pręty m = <b>${mm}</b>,   reakcje r = 2 + 1 = <b>3</b>`);
+    b2 += line(`n = m + r − 2w = ${mm} + 3 − 2·${w} = ${mm + 3} − ${2 * w} = <b>${deg}</b>`, true);
+    b2 += hint(deg === 0
+      ? 'n = 0: kratownica statycznie wyznaczalna. Program sprawdził też, że nie jest mechanizmem (żaden węzeł nie może się przesunąć bez wydłużania prętów).'
+      : `n = ${deg}: kratownica ${deg}-krotnie statycznie niewyznaczalna – prętów jest więcej, niż potrzeba. Reakcje policzymy ze statyki (są 3), `
+        + 'ale sił w prętach już nie: zależą od sztywności prętów (przekrojów). Program liczy je metodą sztywności; ręcznie trzeba by metody sił.');
+    h += step(2, 'Stopień statycznej niewyznaczalności', b2);
+
+    // ---- krok 3: reakcje ----
+    let b3 = hint('Po co: reakcje to siły, którymi podpory działają na kratownicę; są potrzebne w węzłach podporowych. '
+      + 'Obciążenie jest tylko pionowe, więc z ΣX od razu wychodzi H<sub>A</sub> = 0. Moment liczymy względem A, bo wtedy znika R<sub>A</sub> i zostaje jedna niewiadoma. '
+      + 'Ramię siły pionowej to tylko jej odległość w poziomie (x), wysokość podpór nie ma znaczenia.');
+    b3 += line(`<span class="eq-title">ΣX = 0:</span> H<sub>A</sub> = <b>0</b>`, true);
+    b3 += line(`<span class="eq-title">ΣM<sub>A</sub> = 0:</span> R<sub>E</sub> · (x<sub>E</sub> − x<sub>A</sub>) − P · (x<sub>P</sub> − x<sub>A</sub>) = 0`);
+    b3 += line(`⇒ R<sub>E</sub> = P · (x<sub>P</sub> − x<sub>A</sub>) / (x<sub>E</sub> − x<sub>A</sub>) = ${fmt(P)} · (${fmt(R.xP, 1)} − ${par(R.xA, 1)}) / (${fmt(R.xE, 1)} − ${par(R.xA, 1)}) `
+      + `= ${fmt(P)} · ${fmt(R.xP - R.xA, 1)} / ${fmt(R.xE - R.xA, 1)} = <b>${fmt(R.RE)} N</b>`, true);
+    b3 += line(`<span class="eq-title">ΣY = 0:</span> R<sub>A</sub> + R<sub>E</sub> − P = 0   ⇒   R<sub>A</sub> = P − R<sub>E</sub> = ${fmt(P)} − ${par(R.RE)} = <b>${fmt(R.RA)} N</b>`, true);
+    const chk = R.RA * (R.xE - R.xA) - P * (R.xE - R.xP);
+    b3 += line(`kontrola <span class="eq-title">ΣM<sub>E</sub> = 0:</span> −R<sub>A</sub> · (x<sub>E</sub> − x<sub>A</sub>) + P · (x<sub>E</sub> − x<sub>P</sub>) = −${par(R.RA)} · ${fmt(R.xE - R.xA, 1)} + ${fmt(P)} · ${fmt(R.xE - R.xP, 1)} = ${fmt(-chk)} ✓`);
+    h += step(3, 'Reakcje podporowe', b3);
+
+    // ---- krok 4: metoda węzłów ----
+    let b4 = '';
+    if (deg !== 0) {
+      b4 += hint('Kratownica jest statycznie niewyznaczalna, więc metoda węzłów nie wystarczy: w którymś momencie w każdym węźle zostają co najmniej 3 nieznane pręty, a równania są tylko 2. Siły z programu (metoda sztywności):');
+      b4 += table(['pręt', 'N [N]', 'praca'], v.members.map((m) => [mName(v, m), fmt(m.N1), kind(m.N1)]));
+      h += step(4, 'Siły w prętach', b4);
+    } else {
+      b4 += hint('Po co: wycinamy myślowo węzeł i piszemy dla niego ΣX = 0 i ΣY = 0. Bierzemy zawsze węzeł, w którym są najwyżej 2 nieznane pręty – wtedy 2 równania wystarczą. '
+        + 'Każdy nieznany pręt zakładamy jako <b>rozciągany</b>: jego siła ciągnie węzeł w stronę pręta, czyli ma składowe N·cos α i N·sin α, gdzie (cos α, sin α) to kierunek pręta '
+        + '<b>patrząc od tego węzła</b>. Wynik ujemny znaczy, że pręt jest ściskany. Znane już siły wstawiamy z ich znakiem.');
+      sol.order.forEach((s, idx) => {
+        const names = s.unk.map(({ m }) => Nsym(v, m)).join(', ');
+        let body = '';
+        body += line(nodeEquation(v, s, F, 'x', N));
+        body += line(nodeEquation(v, s, F, 'y', N));
+        const sx = s.Sx, sy = s.Sy;
+        if (s.how.type === 'one') {
+          const { m, e } = s.unk[0], useX = s.how.useX, val = N.get(m);
+          body += line(`suma znanych składowych: ${useX ? 'X' : 'Y'} = ${fmt(useX ? sx : sy)}`);
+          body += line(`⇒ ${Nsym(v, m)} = −(${fmt(useX ? sx : sy)}) / ${par(useX ? e[0] : e[1], 4)} = <b>${fmt(val)} N</b> (${kind(val)})`, true);
+          const other = useX ? sy + val * e[1] : sx + val * e[0];
+          body += line(`kontrola Σ${useX ? 'Y' : 'X'}: ${fmt(useX ? sy : sx)}${signed(val * (useX ? e[1] : e[0]))} = ${fmt(other)} ✓`);
+        } else {
+          const [a, b] = s.unk, na = N.get(a.m), nb = N.get(b.m);
+          body += line(`suma znanych składowych: X = ${fmt(sx)},   Y = ${fmt(sy)}`);
+          const A = Nsym(v, a.m), B = Nsym(v, b.m);
+          const simple = (p, q, ax) => {   // p ma zerową składową na osi ax – z tej osi od razu q
+            const c = ax === 'x' ? 0 : 1, o = 1 - c, sq = ax === 'x' ? sx : sy, so = ax === 'x' ? sy : sx;
+            const nq = N.get(q.m), np = N.get(p.m);
+            body += line(`pręt ${mName(v, p.m)} jest ${ax === 'x' ? 'pionowy' : 'poziomy'} (nie ma składowej ${ax.toUpperCase()}), więc z samego Σ${ax.toUpperCase()}: ${Nsym(v, q.m)} = −(${fmt(sq)}) / ${par(q.e[c], 4)} = <b>${fmt(nq)} N</b> (${kind(nq)})`, true);
+            body += line(`z Σ${o ? 'Y' : 'X'}: ${Nsym(v, p.m)} = −(${fmt(so)}${signed(nq * q.e[o])}) / ${par(p.e[o], 4)} = <b>${fmt(np)} N</b> (${kind(np)})`, true);
+          };
+          if (Math.abs(a.e[0]) < 1e-9) simple(a, b, 'x');
+          else if (Math.abs(b.e[0]) < 1e-9) simple(b, a, 'x');
+          else if (Math.abs(a.e[1]) < 1e-9) simple(a, b, 'y');
+          else if (Math.abs(b.e[1]) < 1e-9) simple(b, a, 'y');
+          else {
+            body += hint('Oba pręty są ukośne, więc rozwiązujemy dwa równania razem wzorami Cramera.');
+            body += line(`${A}·${par(a.e[0], 4)} + ${B}·${par(b.e[0], 4)} = ${fmt(-sx)}`);
+            body += line(`${A}·${par(a.e[1], 4)} + ${B}·${par(b.e[1], 4)} = ${fmt(-sy)}`);
+            body += line(`W = ${par(a.e[0], 4)}·${par(b.e[1], 4)} − ${par(b.e[0], 4)}·${par(a.e[1], 4)} = ${fmt(s.how.det, 4)}`);
+            body += line(`${A} = (${par(-sx)}·${par(b.e[1], 4)} − ${par(b.e[0], 4)}·${par(-sy)}) / W = <b>${fmt(na)} N</b> (${kind(na)})`, true);
+            body += line(`${B} = (${par(a.e[0], 4)}·${par(-sy)} − ${par(-sx)}·${par(a.e[1], 4)}) / W = <b>${fmt(nb)} N</b> (${kind(nb)})`, true);
+          }
+        }
+        b4 += `<div class="interval"><div class="iv-head">${idx + 1}) węzeł ${nm(v, s.k)}   →   ${names}</div>${body}</div>`;
+      });
+      if (sol.stuck) {
+        b4 += hint('<b>Tu metoda węzłów utyka:</b> w każdym węźle zostały co najmniej 3 nieznane pręty (albo dwa w jednej linii). Ręcznie trzeba by użyć metody Rittera '
+          + '(przekrój przez 3 pręty i równanie momentów) albo rozwiązać równania wszystkich węzłów naraz. Pozostałe siły biorę z programu:');
+        b4 += table(['pręt', 'N [N] (program)', 'praca'], v.members.filter((m) => !N.has(m)).map((m) => [mName(v, m), fmt(m.N1), kind(m.N1)]));
+      }
+      h += step(4, 'Siły w prętach – metoda węzłów', b4);
+
+      // ---- krok 5: kontrola ----
+      let b5 = hint('Po co: każdy węzeł daje 2 równania, a użyliśmy tylko tylu, ile było niewiadomych. Pozostałe równania nie były potrzebne, więc są sprawdzianem: '
+        + 'po wstawieniu wszystkich sił suma rzutów w każdym węźle musi wyjść zero. Na koniec porównanie z programem, który liczy zupełnie inaczej (metodą sztywności).');
+      const maxRes = Math.max(...sol.resid.map((r) => Math.max(Math.abs(r.x), Math.abs(r.y))));
+      b5 += table(['węzeł', 'ΣX [N]', 'ΣY [N]'], v.nodes.map((n, k) => [n[2], fmt(sol.resid[k].x, 4), fmt(sol.resid[k].y, 4)]),
+        ['największa reszta', fmt(maxRes, 4), maxRes < 1e-3 ? '✓' : '✗']);
+      const rows = v.members.map((m) => {
+        const nj = N.has(m) ? N.get(m) : m.N1;
+        return [mName(v, m), fmt(nj), fmt(m.N1), fmt(nj - m.N1, 4), kind(nj)];
+      });
+      b5 += table(['pręt', 'N metoda węzłów [N]', 'N program [N]', 'różnica', 'praca'], rows);
+      h += step(5, 'Kontrola', b5);
+    }
+
+    // ---- krok 6: nośność ----
+    const comp = v.members.filter((m) => m.N1 < -1e-6), tens = v.members.filter((m) => m.N1 > 1e-6);
+    const wc = comp.length ? comp.reduce((a, m) => (m.util1 > a.util1 ? m : a)) : null;
+    const wt = tens.length ? tens.reduce((a, m) => (m.util1 > a.util1 ? m : a)) : null;
+    const wj = v.joints.length ? v.joints.reduce((a, j) => (j.util1 > a.util1 ? j : a)) : null;
+    let b6 = hint('Po co: siła w pręcie to jeszcze nie odpowiedź, czy wytrzyma. Pręt ściskany sprawdzamy na wyboczenie (wzór Eulera, długość wyboczeniowa = długość pręta, '
+      + `bo końce są przegubowe), pręt rozciągany na naprężenie (σ ≤ f<sub>t</sub> = ${fmt(T.FT, 0)} MPa), a klejony koniec rozciąganego pręta na nośność kleju. `
+      + 'Wykorzystanie = siła / nośność; ciężar graniczny to 1 kg podzielone przez największe wykorzystanie (wszystkie siły rosną proporcjonalnie do ciężaru).');
+    if (wc) {
+      const I = Math.pow(wc.b, 4) / 12;
+      b6 += `<div class="interval"><div class="iv-head">najbardziej wytężony pręt ściskany: ${mName(v, wc)} (${wc.b}x${wc.b}, l = ${fmt(wc.L, 1)} mm)</div>`
+        + line(`I = b⁴ / 12 = ${wc.b}⁴ / 12 = ${fmt(Math.pow(wc.b, 4), 0)} / 12 = <b>${fmt(I, 3)} mm⁴</b>`)
+        + line(`P<sub>kr</sub> = π² · E · I / l² = 9,8696 · ${fmt(E, 0)} · ${fmt(I, 3)} / ${fmt(wc.L, 1)}² = ${fmt(Math.PI * Math.PI * E * I, 1)} / ${fmt(wc.L * wc.L, 1)} = <b>${fmt(wc.Pkr)} N</b>`, true)
+        + line(`wykorzystanie = |N| / P<sub>kr</sub> = ${fmt(-wc.N1)} / ${fmt(wc.Pkr)} = <b>${Math.round(wc.util1 * 100)}%</b>`, true) + '</div>';
+    }
+    if (wt) {
+      b6 += `<div class="interval"><div class="iv-head">najbardziej wytężony pręt rozciągany: ${mName(v, wt)} (${wt.b}x${wt.b})</div>`
+        + line(`σ = N / A = N / b² = ${fmt(wt.N1)} / ${wt.b}² = ${fmt(wt.N1)} / ${wt.b * wt.b} = <b>${fmt(wt.N1 / (wt.b * wt.b))} MPa</b>`, true)
+        + line(`wykorzystanie = σ / f<sub>t</sub> = ${fmt(wt.N1 / (wt.b * wt.b))} / ${fmt(T.FT, 0)} = <b>${Math.round(wt.util1 * 100)}%</b>`, true) + '</div>';
+    }
+    if (wj) {
+      const js = v.jointSpec || {}, b = wj.m.b, len = js.diag || js.tension;
+      const formula = wj.kind === 'heel'
+        ? `τ · 2 · (l<sub>stopy</sub> + l<sub>nakładki</sub>) = ${fmt(T.TAU, 1)} · 2 · (${js.heel.foot} + ${js.heel.gus})`
+        : `σ<sub>kl</sub> · b² + τ · b · l<sub>nakładki</sub> = ${fmt(T.SIG, 1)} · ${b}² + ${fmt(T.TAU, 1)} · ${b} · ${len} = ${fmt(T.SIG * b * b, 2)} + ${fmt(T.TAU * b * len, 2)}`;
+      b6 += `<div class="interval"><div class="iv-head">najbardziej wytężony klejony węzeł: ${wj.label}</div>`
+        + hint(`${wj.how}; klej przyjęty σ<sub>kl</sub> = τ = 0,5 MPa (założenie, nie pomiar)`)
+        + line(`N<sub>kl</sub> = ${formula} = <b>${fmt(wj.cap, 2)} N</b>`, true)
+        + line(`wykorzystanie = ${fmt(wj.d1)} / ${fmt(wj.cap, 2)} = <b>${Math.round(wj.util1 * 100)}%</b>`, true) + '</div>';
+    }
+    const u = v.weak.util1;
+    b6 += isFinite(v.mfail)
+      ? line(`ciężar graniczny = 1 kg / ${fmt(u, 4)} = <b>${fmt(v.mfail, 2)} kg</b>   (decyduje: ${v.weak.type === 'joint' ? v.weak.j.label : `${v.weak.m.role} ${mName(v, v.weak.m)}, ${v.weak.m.N1 < 0 ? 'wyboczenie' : 'zerwanie'}`})`, true)
+      : line('ciężarek wisi nad podporą – pręty nie dostają sił, ciężar graniczny nie wynika z kratownicy', true);
+    h += step(deg === 0 ? 6 : 5, 'Nośność i ciężar graniczny', b6);
+    return h;
+  }
+
+  globalThis.StatykaTrussSteps = { solveByJoints, buildHtml, reactions };
+})();
+
+</script>
+<script>
 // truss-app.js — strona „Kratownica”: model 3D (three.js) kratownicy z balsy, tryby Model / Siły / Naprężenia /
 // Ugięcie, animacja obciążania ciężarkiem, pękanie pręta albo klejonego węzła po przekroczeniu nośności, dźwięk.
 // Obliczenia są w truss-engine.js (StatykaTruss); tutaj tylko rysowanie i obsługa przycisków.
@@ -1282,6 +1551,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
       mk.userData = { j, side }; truss.add(mk); markers.push(mk);
     }));
     update(); recolor(); fillPage();
+    // krok po kroku liczy się dla 1 kg, więc odświeżamy go tylko przy zmianie kratownicy, nie przy zmianie ciężaru
+    document.getElementById('steps-body').innerHTML = globalThis.StatykaTrussSteps.buildHtml(v);
   }
   function jointPos(j, side) {
     const [x, y] = pos(j.n);
