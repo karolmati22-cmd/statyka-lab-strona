@@ -1,0 +1,2683 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — rama płaska</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5h14v14"/><path d="M2 19h4M16 19h4"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Rama płaska: N, T, M i odkształcenie na żywo</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html" class="on">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+<div class="presets-bar"><span class="lbl">Schematy</span><span id="presets" style="display:contents"></span></div>
+<main>
+  <div class="col">
+    <section class="card canvas">
+      <div class="modebar">
+        <div class="seg" id="modes"></div>
+        <span class="hint" style="margin:0" id="modeHint"></span>
+      </div>
+      <div class="canvas-scroll"><svg id="svg" viewBox="0 0 960 640" xmlns="http://www.w3.org/2000/svg" aria-label="Schemat ramy i wykresy"></svg></div>
+      <div class="canvas-foot">
+        <div>Przeciągaj węzły (skok 0,5 m). Najedź na pręt, żeby odczytać N, T, M w danym miejscu.</div>
+        <div>M rysowany po stronie włókien rozciąganych. N dodatnie = rozciąganie.</div>
+      </div>
+    </section>
+    <section class="card steps">
+      <div class="section-head"><h2>Krok po kroku</h2><span class="hint" style="margin:0">Równania równowagi, metoda sił i metoda przekrojów, tak jak w zeszycie. Zmienia się razem ze schematem.</span></div>
+      <div id="steps-body"></div>
+    </section>
+  </div>
+  <aside class="panel" id="panel"></aside>
+</main>
+<script>
+/*
+  engine.js — silnik obliczeniowy konstrukcji prętowych 2D
+  Metoda sztywności bezpośredniej (to samo, co robi każdy program MES do ram).
+
+  Jednostki: kN, m, kNm. Osie: x w prawo, y w górę, obrót dodatni przeciwnie
+  do ruchu wskazówek zegara (CCW).
+
+  Konwencje znaków w wynikach (jak na polskich uczelniach):
+   - M dodatni = rozciągane włókna dolne (wykres rysuje się po stronie rozciąganej)
+   - T dodatni = lewa część pręta "idzie do góry" względem prawej
+   - w dodatnie = w górę (ugięcie w dół ma znak ujemny)
+
+  Obsługiwane:
+   - obciążenie ciągłe liniowo zmienne na elemencie (qa na początku, qb na końcu)
+   - przeguby wewnętrzne: węzeł z flagą hinge dostaje osobny obrót dla każdego pręta
+
+  Plik jest zwykłym skryptem (bez import/export), żeby index.html dało się
+  otworzyć podwójnym kliknięciem. Eksportuje się przez globalThis.StatykaEngine.
+*/
+(() => {
+  // ---------- algebra ----------
+  function zeros(r, c) {
+    const m = [];
+    for (let i = 0; i < r; i++) m.push(new Array(c).fill(0));
+    return m;
+  }
+
+  // Rozwiązuje A x = b eliminacją Gaussa z wyborem elementu głównego.
+  // Zwraca null, gdy macierz jest osobliwa (= konstrukcja jest mechanizmem).
+  function solveLinear(A, b) {
+    const n = b.length;
+    if (n === 0) return [];
+    const M = A.map((row, i) => [...row, b[i]]);
+    let maxDiag = 0;
+    for (let i = 0; i < n; i++) maxDiag = Math.max(maxDiag, Math.abs(A[i][i]));
+    const tol = 1e-10 * (maxDiag || 1);
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      if (Math.abs(M[piv][col]) < tol) return null;
+      const tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
+      for (let r = col + 1; r < n; r++) {
+        const f = M[r][col] / M[col][col];
+        if (f === 0) continue;
+        for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = M[i][n];
+      for (let c = i + 1; c < n; c++) s -= M[i][c] * x[c];
+      x[i] = s / M[i][i];
+    }
+    return x;
+  }
+
+  // ---------- element pręta (rama 2D, 3 stopnie swobody w węźle) ----------
+  // el = { i, j, E, A, I, qa, qb }  (qa/qb: obciążenie prostopadłe na początku/końcu, dodatnie w lokalnym +y)
+  function prepElement(model, el) {
+    const ni = model.nodes[el.i], nj = model.nodes[el.j];
+    const dx = nj.x - ni.x, dy = nj.y - ni.y;
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-12) throw new Error('Element o zerowej dlugosci');
+    const c = dx / L, s = dy / L;
+    const E = el.E, A = el.A, I = el.I;
+    const qa = el.qa !== undefined ? el.qa : (el.q || 0);
+    const qb = el.qb !== undefined ? el.qb : (el.q || 0);
+    const dq = qb - qa; // część trójkątna (0 na początku, dq na końcu)
+    // obciążenie ciągłe WZDŁUŻ osi pręta (dodatnie w lokalnym +x), też liniowo zmienne: pa na początku, pb na końcu
+    const pa = el.pa || 0, pb = el.pb === undefined ? pa : el.pb, dp = pb - pa;
+    const EA = E * A, EI = E * I;
+
+    // lokalna macierz sztywności 6x6
+    const k = zeros(6, 6);
+    const a = EA / L, b = 12 * EI / (L * L * L), cc = 6 * EI / (L * L), d = 4 * EI / L, e = 2 * EI / L;
+    k[0][0] = a; k[0][3] = -a; k[3][0] = -a; k[3][3] = a;
+    k[1][1] = b; k[1][4] = -b; k[4][1] = -b; k[4][4] = b;
+    k[1][2] = cc; k[2][1] = cc; k[1][5] = cc; k[5][1] = cc;
+    k[2][4] = -cc; k[4][2] = -cc; k[4][5] = -cc; k[5][4] = -cc;
+    k[2][2] = d; k[5][5] = d; k[2][5] = e; k[5][2] = e;
+
+    // macierz transformacji global -> lokal
+    const T = zeros(6, 6);
+    for (const o of [0, 3]) {
+      T[o][o] = c; T[o][o + 1] = s;
+      T[o + 1][o] = -s; T[o + 1][o + 1] = c;
+      T[o + 2][o + 2] = 1;
+    }
+    // zastępcze siły węzłowe (lokalnie): część równomierna qa + część trójkątna dq
+    const L2 = L * L;
+    const feqL = [
+      pa * L / 2 + dp * L / 6,
+      qa * L / 2 + 3 * dq * L / 20,
+      qa * L2 / 12 + dq * L2 / 30,
+      pa * L / 2 + dp * L / 3,
+      qa * L / 2 + 7 * dq * L / 20,
+      -(qa * L2 / 12 + dq * L2 / 20),
+    ];
+
+    // kg = T^T k T ; feq = T^T feqL
+    const kT = zeros(6, 6), kg = zeros(6, 6), feq = new Array(6).fill(0);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      let sum = 0; for (let m = 0; m < 6; m++) sum += k[i][m] * T[m][j]; kT[i][j] = sum;
+    }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      let sum = 0; for (let m = 0; m < 6; m++) sum += T[m][i] * kT[m][j]; kg[i][j] = sum;
+    }
+    for (let i = 0; i < 6; i++) { let sum = 0; for (let m = 0; m < 6; m++) sum += T[m][i] * feqL[m]; feq[i] = sum; }
+
+    return { i: el.i, j: el.j, L, c, s, EI, qa, qb, dq, pa, dp, k, T, kg, feq, feqL, x0: ni.x, y0: ni.y };
+  }
+
+  function elementResults(e, ug) {
+    const ul = new Array(6).fill(0);
+    for (let i = 0; i < 6; i++) for (let m = 0; m < 6; m++) ul[i] += e.T[i][m] * ug[m];
+    // siły na końcach elementu (lokalnie): f = k u - feq
+    const f = new Array(6).fill(0);
+    for (let i = 0; i < 6; i++) { let s = 0; for (let m = 0; m < 6; m++) s += e.k[i][m] * ul[m]; f[i] = s - e.feqL[i]; }
+    const Fxi = f[0], Fyi = f[1], Mi = f[2];
+    const L = e.L, EI = e.EI, qa = e.qa, dq = e.dq;
+    const vi = ul[1], ti = ul[2], vj = ul[4], tj = ul[5];
+    // N dodatnie = rozciąganie; obciążenie osiowe p zmniejsza N wzdłuż pręta
+    const N = (x = 0) => -Fxi - e.pa * x - e.dp * x * x / (2 * L);
+    // q(x) = qa + dq*x/L  ->  T = Fyi + ∫q,  M = Fyi*x - Mi + ∫∫q
+    const T = (x) => Fyi + qa * x + dq * x * x / (2 * L);
+    const M = (x) => Fyi * x - Mi + qa * x * x / 2 + dq * x * x * x / (6 * L);
+    const w = (x) => {
+      const xi = x / L, xi2 = xi * xi, xi3 = xi2 * xi;
+      const N1 = 1 - 3 * xi2 + 2 * xi3, N2 = L * (xi - 2 * xi2 + xi3);
+      const N3 = 3 * xi2 - 2 * xi3, N4 = L * (-xi2 + xi3);
+      const lx = L - x;
+      // rozwiązanie szczególne dla belki obustronnie utwierdzonej: część równomierna + trójkątna
+      const wp = qa * x * x * lx * lx / 24
+        + dq * (x * x * x * x * x / (120 * L) - L * x * x * x / 40 + L * L * x * x / 60);
+      return N1 * vi + N2 * ti + N3 * vj + N4 * tj + wp / EI;
+    };
+    // ekstrema M wewnątrz elementu: tam, gdzie T = 0 (równanie kwadratowe, gdy q zmienne)
+    const extrema = [];
+    const roots = [];
+    if (Math.abs(dq) > 1e-12) {
+      const A2 = dq / (2 * L), B1 = qa, C0 = Fyi;
+      const disc = B1 * B1 - 4 * A2 * C0;
+      if (disc >= 0) { const sq = Math.sqrt(disc); roots.push((-B1 + sq) / (2 * A2), (-B1 - sq) / (2 * A2)); }
+    } else if (Math.abs(qa) > 1e-12) {
+      roots.push(-Fyi / qa);
+    }
+    for (const x0 of roots) if (x0 > 1e-9 && x0 < L - 1e-9) extrema.push({ x: x0, M: M(x0) });
+    // przemieszczenie wzdłuż osi pręta (liniowe między końcami) – potrzebne do rysowania odkształconej ramy
+    const ux = (x) => ul[0] + (ul[3] - ul[0]) * x / L;
+    return { i: e.i, j: e.j, L, x0: e.x0, endForces: f, N, T, M, w, ux, ul, extrema, extremum: extrema[0] || null };
+  }
+
+  // ---------- główny solver ----------
+  // model = { nodes:[{x,y,hinge?}], elements:[{i,j,E,A,I,qa,qb}], supports:{ [idx]: {ux,uy,rz} },
+  //           loads:[{node,fx,fy,mz} | {elem,end:'i'|'j',mz}] }
+  function solveFrame(model) {
+    const nodes = model.nodes;
+    // Numeracja stopni swobody. Zwykły węzeł: ux, uy, rz. Węzeł z przegubem: ux, uy wspólne,
+    // a obrót osobny dla każdego dochodzącego pręta (pręty obracają się niezależnie).
+    // Przegub może być też tylko na jednym końcu pręta (el.hi = początek, el.hj = koniec) – typowe w ramach.
+    // Wspólny obrót węzła istnieje tylko wtedy, gdy korzysta z niego choć jeden pręt (inaczej macierz byłaby osobliwa).
+    const shared = nodes.map(() => 0);
+    model.elements.forEach((el) => {
+      if (!nodes[el.i].hinge && !el.hi) shared[el.i]++;
+      if (!nodes[el.j].hinge && !el.hj) shared[el.j]++;
+    });
+    let ndof = 0;
+    const nodeDof = nodes.map((n, k) => { const d = { ux: ndof++, uy: ndof++, rz: -1 }; if (shared[k] > 0) d.rz = ndof++; return d; });
+    const nodeRz = nodes.map((n, k) => (nodeDof[k].rz >= 0 ? [nodeDof[k].rz] : []));
+    const elDofs = model.elements.map((el) => {
+      const di = nodeDof[el.i], dj = nodeDof[el.j];
+      let rzi = di.rz, rzj = dj.rz;
+      if (nodes[el.i].hinge || el.hi) { rzi = ndof++; nodeRz[el.i].push(rzi); }
+      if (nodes[el.j].hinge || el.hj) { rzj = ndof++; nodeRz[el.j].push(rzj); }
+      return [di.ux, di.uy, rzi, dj.ux, dj.uy, rzj];
+    });
+
+    const K = zeros(ndof, ndof), F = new Array(ndof).fill(0);
+    const elems = model.elements.map((el) => prepElement(model, el));
+    elems.forEach((e, idx) => {
+      const dofs = elDofs[idx];
+      for (let a = 0; a < 6; a++) {
+        F[dofs[a]] += e.feq[a];
+        for (let b = 0; b < 6; b++) K[dofs[a]][dofs[b]] += e.kg[a][b];
+      }
+    });
+    for (const ld of model.loads || []) {
+      // moment przyłożony do samego końca elementu (po stronie przegubu), a nie do węzła – potrzebny w metodzie sił
+      if (ld.elem !== undefined) { F[elDofs[ld.elem][ld.end === 'j' ? 5 : 2]] += ld.mz || 0; continue; }
+      const d = nodeDof[ld.node];
+      F[d.ux] += ld.fx || 0; F[d.uy] += ld.fy || 0;
+      if (ld.mz && nodeRz[ld.node].length) F[nodeRz[ld.node][0]] += ld.mz;
+    }
+    const fixed = new Array(ndof).fill(false);
+    for (const key of Object.keys(model.supports || {})) {
+      const s = model.supports[key], ni = +key, d = nodeDof[ni];
+      if (s.ux) fixed[d.ux] = true;
+      if (s.uy) fixed[d.uy] = true;
+      // utwierdzenie blokuje wspólny obrót węzła; koniec pręta z przegubem zostaje swobodny
+      if (s.rz && d.rz >= 0) fixed[d.rz] = true;
+    }
+    const free = [];
+    for (let d = 0; d < ndof; d++) if (!fixed[d]) free.push(d);
+    const Kff = free.map((r) => free.map((c) => K[r][c]));
+    const Ff = free.map((r) => F[r]);
+    const uf = solveLinear(Kff, Ff);
+    if (!uf) return { ok: false, reason: 'mechanizm' };
+    const u = new Array(ndof).fill(0);
+    free.forEach((d, k) => { u[d] = uf[k]; });
+
+    const reactionAt = (d) => { let s = 0; for (let c = 0; c < ndof; c++) s += K[d][c] * u[c]; return s - F[d]; };
+    const reactions = {};
+    nodes.forEach((n, k) => {
+      const d = nodeDof[k];
+      const R = { node: k, rx: 0, ry: 0, mz: 0 };
+      let any = false;
+      if (fixed[d.ux]) { R.rx = reactionAt(d.ux); any = true; }
+      if (fixed[d.uy]) { R.ry = reactionAt(d.uy); any = true; }
+      nodeRz[k].forEach((r) => { if (fixed[r]) { R.mz += reactionAt(r); any = true; } });
+      if (any) reactions[k] = R;
+    });
+    const elements = elems.map((e, idx) => elementResults(e, elDofs[idx].map((d) => u[d])));
+    return { ok: true, u, reactions, elements };
+  }
+
+  // ---------- belka: budowa modelu z opisu "studenckiego" ----------
+  // beam = { L, EI, supports:[{x,type:'pin'|'roller'|'fixed'}], hinges:[{x}],
+  //          pointLoads:[{x,P}] (P dodatnie = w dół), moments:[{x,M}] (M dodatnie = CCW),
+  //          distLoads:[{x1,x2,q1,q2}] (q dodatnie = w dół; q1 przy x1, q2 przy x2, liniowo pomiędzy) }
+  function buildBeamModel(beam) {
+    const L = beam.L;
+    const hinges = beam.hinges || [];
+    const clampX = (x) => Math.min(L, Math.max(0, x));
+    const keyOf = (x) => Math.round(x * 1e6);
+    const xsMap = new Map();
+    const addX = (x) => { const xc = clampX(x); xsMap.set(keyOf(xc), xc); };
+    addX(0); addX(L);
+    beam.supports.forEach((s) => addX(s.x));
+    hinges.forEach((h) => addX(h.x));
+    beam.pointLoads.forEach((p) => addX(p.x));
+    beam.moments.forEach((m) => addX(m.x));
+    beam.distLoads.forEach((d) => { addX(d.x1); addX(d.x2); });
+    const xs = Array.from(xsMap.values()).sort((a, b) => a - b);
+    const nodeIdx = (x) => xs.findIndex((v) => keyOf(v) === keyOf(clampX(x)));
+
+    // przegub tylko wewnątrz belki (na końcu nie ma sensu) i nie w miejscu podpory (tam nic by nie zmieniał)
+    const supportKeys = new Set(beam.supports.map((s) => keyOf(clampX(s.x))));
+    const hingeKeys = new Set(hinges.filter((h) => h.x > 1e-9 && h.x < L - 1e-9).map((h) => keyOf(clampX(h.x))).filter((k) => !supportKeys.has(k)));
+    const nodes = xs.map((x) => ({ x, y: 0, hinge: hingeKeys.has(keyOf(x)) }));
+
+    // wartość sumaryczna obciążenia ciągłego w punkcie x (liniowa interpolacja w każdym obciążeniu)
+    const qAt = (x, forElementBetween) => {
+      let q = 0;
+      for (const d of beam.distLoads) {
+        const a = Math.min(d.x1, d.x2), b = Math.max(d.x1, d.x2);
+        if (b - a < 1e-9) continue;
+        const xm = forElementBetween; // środek elementu decyduje, czy obciążenie "obejmuje" element
+        if (!(xm > a && xm < b)) continue;
+        const qa = d.x1 <= d.x2 ? d.q1 : d.q2, qb = d.x1 <= d.x2 ? d.q2 : d.q1;
+        q += qa + (qb - qa) * (x - a) / (b - a);
+      }
+      return q;
+    };
+    const elements = [];
+    for (let k = 0; k < xs.length - 1; k++) {
+      const xm = (xs[k] + xs[k + 1]) / 2;
+      // minus, bo q "w dół" a lokalne +y jest w górę
+      elements.push({ i: k, j: k + 1, E: 1, A: 1, I: beam.EI, qa: -qAt(xs[k], xm), qb: -qAt(xs[k + 1], xm) });
+    }
+    const supports = {};
+    nodes.forEach((_, k) => { supports[k] = { ux: true, uy: false, rz: false }; }); // belka: brak przesuwu poziomego
+    let r = 0, hasHorizontal = false;
+    for (const s of beam.supports) {
+      const k = nodeIdx(s.x);
+      if (s.type === 'pin') { supports[k].uy = true; r += 2; hasHorizontal = true; }
+      else if (s.type === 'roller') { supports[k].uy = true; r += 1; }
+      else if (s.type === 'fixed') { supports[k].uy = true; supports[k].rz = true; r += 3; hasHorizontal = true; }
+    }
+    const loads = [];
+    for (const p of beam.pointLoads) loads.push({ node: nodeIdx(p.x), fy: -p.P });
+    for (const m of beam.moments) loads.push({ node: nodeIdx(m.x), mz: m.M });
+    const p = hingeKeys.size;
+    return { nodes, elements, supports, loads, r, hingeCount: p, degree: r - 3 - p, hasHorizontal };
+  }
+
+  // Pełna analiza belki + próbkowanie wykresów do rysowania.
+  function analyzeBeam(beam, nPer) {
+    if (!nPer) nPer = 40;
+    const model = buildBeamModel(beam);
+    const sol = solveFrame(model);
+    const out = {
+      ok: sol.ok, reason: sol.reason, degree: model.degree, r: model.r, hingeCount: model.hingeCount,
+      hasHorizontal: model.hasHorizontal, nodesX: model.nodes.map((n) => n.x),
+    };
+    if (!sol.ok) return out;
+
+    out.reactions = beam.supports.map((s) => {
+      const sx = Math.min(beam.L, Math.max(0, s.x));
+      const k = model.nodes.findIndex((n) => Math.abs(n.x - sx) < 1e-6);
+      const R = sol.reactions[k] || { ry: 0, mz: 0 };
+      return { x: s.x, type: s.type, ry: R.ry, mz: s.type === 'fixed' ? R.mz : 0 };
+    });
+
+    let maxT = 0, maxM = 0, maxW = 0, wMin = { x: 0, w: 0 }, wMax = { x: 0, w: 0 };
+    out.segments = sol.elements.map((el) => {
+      const pts = [];
+      for (let k = 0; k <= nPer; k++) {
+        const xl = el.L * k / nPer;
+        const T = el.T(xl), M = el.M(xl), w = el.w(xl);
+        pts.push({ x: el.x0 + xl, T, M, w });
+        maxT = Math.max(maxT, Math.abs(T)); maxM = Math.max(maxM, Math.abs(M)); maxW = Math.max(maxW, Math.abs(w));
+        if (w < wMin.w) wMin = { x: el.x0 + xl, w };
+        if (w > wMax.w) wMax = { x: el.x0 + xl, w };
+      }
+      el.extrema.forEach((ex) => { maxM = Math.max(maxM, Math.abs(ex.M)); });
+      const extrema = el.extrema.map((ex) => ({ x: el.x0 + ex.x, M: ex.M }));
+      return {
+        x0: el.x0, x1: el.x0 + el.L, pts,
+        T0: el.T(0), T1: el.T(el.L), M0: el.M(0), M1: el.M(el.L),
+        extrema, extremum: extrema[0] || null,
+        fn: { T: el.T, M: el.M, w: el.w },
+      };
+    });
+    out.max = { T: maxT, M: maxM, w: maxW };
+    out.wMin = wMin; out.wMax = wMax;
+    return out;
+  }
+
+  // Analiza ramy płaskiej (analyzeFrame) jest w frame-engine.js i korzysta z solveFrame poniżej.
+  globalThis.StatykaEngine = { solveFrame, buildBeamModel, analyzeBeam, solveLinear };
+})();
+
+</script>
+<script>
+/*
+  frame-engine.js — analiza ramy płaskiej na bazie solveFrame z engine.js.
+
+  frame = {
+    EI,
+    nodes:   [{ x, y }],
+    members: [{ i, j, k, hi, hj }]        k = mnożnik sztywności (2 = 2EI), hi/hj = przegub na początku/końcu
+    supports:[{ node, type }]             'fixed' | 'pin' | 'rollerX' (wolny przesuw poziomy) | 'rollerY' (wolny pionowy)
+                                          oraz (powstają w układzie podstawowym metody sił): 'slideX' / 'slideY'
+                                          (utwierdzenie przesuwne w poziomie / w pionie), 'rot' (blokuje tylko obrót)
+    nodeLoads:   [{ node, Fx, Fy, M }]    Fx w prawo, Fy W DÓŁ, M przeciwnie do wskazówek zegara
+    memberLoads: [{ member, type, dir, a, b, v1, v2, P, M }]
+        type 'q' – obciążenie ciągłe od a do b (m od początku pręta; b puste = do końca), v1 przy a, v2 przy b [kN/m pręta]
+        type 'P' – siła skupiona P w odległości a
+        type 'M' – moment skupiony M w odległości a (↺ dodatni)
+        dir  'perp' – prostopadle do pręta; dodatnie działa "w prawo" patrząc od początku do końca pręta
+             'gy'   – pionowo, dodatnie W DÓŁ;   'gx' – poziomo, dodatnie w prawo
+    endMoments:  [{ member, end, M }]     moment na samym końcu pręta ('i' początek, 'j' koniec) po stronie przegubu,
+                                          bez wejścia do węzła – para momentów X = 1 w metodzie sił (force-method.js)
+  }
+  Stary zapis q1/q2 na pręcie (prostopadłe, na całej długości) nadal działa.
+
+  Jak to liczymy: pręt dzielimy na odcinki w miejscach sił i końców obciążeń (dodatkowe węzły wewnętrzne),
+  obciążenia rozkładamy na składową prostopadłą i osiową, a wyniki odcinków sklejamy z powrotem w jeden pręt.
+*/
+(() => {
+  const E = globalThis.StatykaEngine;
+  const DIRS = { gy: [0, -1], gx: [1, 0] };
+  // które przemieszczenia blokuje podpora: [przesuw poziomy, przesuw pionowy, obrót]; tyle też daje reakcji (H, V, M)
+  const SUPPORT_FIX = {
+    fixed: [1, 1, 1], pin: [1, 1, 0], rollerX: [0, 1, 0], rollerY: [1, 0, 0],
+    slideX: [0, 1, 1], slideY: [1, 0, 1], rot: [0, 0, 1],
+  };
+
+  function memberGeom(frame, m) {
+    const mb = frame.members[m], a = frame.nodes[mb.i], b = frame.nodes[mb.j];
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    return { a, b, L, c: (b.x - a.x) / L, s: (b.y - a.y) / L };
+  }
+  const dirVec = (dir, g) => (DIRS[dir] ? DIRS[dir] : [g.s, -g.c]); // 'perp': w prawo patrząc wzdłuż pręta
+
+  // Ujednolicona lista obciążeń prętowych (używa jej też frame-steps.js).
+  // q: { type:'q', member, lo, hi, vlo, vhi, d }   P/M: { type, member, a, P|M, d } albo z polem node, gdy a wypada na końcu pręta
+  function normalizeMemberLoads(frame) {
+    const out = [];
+    frame.members.forEach((mb, m) => {
+      const q1 = mb.q1 || 0, q2 = mb.q2 || 0;
+      if (Math.abs(q1) > 1e-12 || Math.abs(q2) > 1e-12) { const g = memberGeom(frame, m); out.push({ type: 'q', member: m, lo: 0, hi: g.L, vlo: q1, vhi: q2, d: dirVec('perp', g), dir: 'perp' }); }
+    });
+    (frame.memberLoads || []).forEach((ld, idx) => {
+      const mb = frame.members[ld.member]; if (!mb || !frame.nodes[mb.i] || !frame.nodes[mb.j]) return;
+      const g = memberGeom(frame, ld.member); if (!(g.L > 1e-9)) return;
+      const clamp = (v) => Math.min(g.L, Math.max(0, v));
+      const d = dirVec(ld.dir, g), a = clamp(+ld.a || 0);
+      if (ld.type === 'q') {
+        const b = (ld.b === null || ld.b === undefined || ld.b === '' || !isFinite(+ld.b)) ? g.L : clamp(+ld.b);
+        const lo = Math.min(a, b), hi = Math.max(a, b); if (hi - lo < 1e-9) return;
+        const v1 = +ld.v1 || 0, v2 = ld.v2 === undefined || ld.v2 === null || ld.v2 === '' ? v1 : (+ld.v2 || 0);
+        if (Math.abs(v1) < 1e-12 && Math.abs(v2) < 1e-12) return;
+        out.push({ type: 'q', member: ld.member, lo, hi, vlo: a <= b ? v1 : v2, vhi: a <= b ? v2 : v1, d, dir: ld.dir || 'perp', idx });
+      } else if (ld.type === 'P' || ld.type === 'M') {
+        const val = +(ld.type === 'P' ? ld.P : ld.M) || 0; if (Math.abs(val) < 1e-12) return;
+        const item = { type: ld.type, member: ld.member, a, d, dir: ld.dir || 'perp', idx }; item[ld.type] = val;
+        if (a < 1e-9) item.node = mb.i; else if (a > g.L - 1e-9) item.node = mb.j; // na końcu pręta = obciążenie węzła
+        out.push(item);
+      }
+    });
+    return out;
+  }
+
+  function analyzeFrame(frame, nPer) {
+    if (!nPer) nPer = 24;
+    const EI = frame.EI > 0 ? frame.EI : 1;
+    const EA = 1e5 * EI; // pręty praktycznie nieściśliwe, jak w obliczeniach ręcznych
+    const out = { ok: false, reason: '', degree: 0, r: 0 };
+    for (let m = 0; m < frame.members.length; m++) {
+      const mb = frame.members[m], a = frame.nodes[mb.i], b = frame.nodes[mb.j];
+      if (!a || !b || mb.i === mb.j || Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) { out.reason = 'zly-pret'; out.member = m; return out; }
+    }
+    if (!frame.members.length) { out.reason = 'brak-pretow'; return out; }
+
+    const nodes = frame.nodes.map((n) => ({ x: n.x, y: n.y }));
+    const nOrig = nodes.length;
+    const geo = frame.members.map((_, m) => memberGeom(frame, m));
+    const mloads = normalizeMemberLoads(frame);
+
+    // punkty podziału każdego pręta
+    const key = (t) => Math.round(t * 1e6);
+    const cuts = frame.members.map((_, m) => new Map([[0, 0], [key(geo[m].L), geo[m].L]]));
+    mloads.forEach((ld) => {
+      if (ld.type === 'q') { cuts[ld.member].set(key(ld.lo), ld.lo); cuts[ld.member].set(key(ld.hi), ld.hi); }
+      else if (ld.node === undefined) cuts[ld.member].set(key(ld.a), ld.a);
+    });
+
+    const attached = nodes.map(() => 0), released = nodes.map(() => 0);
+    const elements = [], loads = [], innerNode = frame.members.map(() => new Map());
+    const firstEl = [], lastEl = []; // pierwszy i ostatni odcinek każdego pręta (do momentów na końcach prętów)
+    frame.members.forEach((mb, m) => {
+      attached[mb.i]++; attached[mb.j]++;
+      if (mb.hi) released[mb.i]++;
+      if (mb.hj) released[mb.j]++;
+      const g = geo[m], ts = [...cuts[m].values()].sort((p, q) => p - q), k = mb.k > 0 ? mb.k : 1;
+      const nodeAt = (t) => {
+        if (t < 1e-9) return mb.i; if (t > g.L - 1e-9) return mb.j;
+        if (!innerNode[m].has(key(t))) { nodes.push({ x: g.a.x + g.c * t, y: g.a.y + g.s * t }); innerNode[m].set(key(t), nodes.length - 1); }
+        return innerNode[m].get(key(t));
+      };
+      firstEl[m] = elements.length; lastEl[m] = elements.length + ts.length - 2;
+      for (let p = 0; p < ts.length - 1; p++) {
+        const t0 = ts[p], t1 = ts[p + 1], tm = (t0 + t1) / 2;
+        let qa = 0, qb = 0, pa = 0, pb = 0;
+        mloads.forEach((ld) => {
+          if (ld.type !== 'q' || ld.member !== m || !(tm > ld.lo && tm < ld.hi)) return;
+          const at = (t) => ld.vlo + (ld.vhi - ld.vlo) * (t - ld.lo) / (ld.hi - ld.lo);
+          const ax = ld.d[0] * g.c + ld.d[1] * g.s, ay = -ld.d[0] * g.s + ld.d[1] * g.c; // rzut kierunku na oś pręta i prostopadle
+          qa += at(t0) * ay; qb += at(t1) * ay; pa += at(t0) * ax; pb += at(t1) * ax;
+        });
+        elements.push({ i: nodeAt(t0), j: nodeAt(t1), E: 1, A: EA, I: EI * k, qa, qb, pa, pb, hi: p === 0 && !!mb.hi, hj: p === ts.length - 2 && !!mb.hj, member: m, t0, t1 });
+      }
+      mloads.forEach((ld) => {
+        if (ld.member !== m || ld.type === 'q') return;
+        const node = ld.node !== undefined ? ld.node : nodeAt(ld.a);
+        if (ld.type === 'P') loads.push({ node, fx: ld.P * ld.d[0], fy: ld.P * ld.d[1], mz: 0 });
+        else loads.push({ node, fx: 0, fy: 0, mz: ld.M });
+      });
+    });
+
+    (frame.endMoments || []).forEach((em) => {
+      if (!(em.member >= 0 && em.member < frame.members.length) || !em.M) return;
+      loads.push(em.end === 'j' ? { elem: lastEl[em.member], end: 'j', mz: em.M } : { elem: firstEl[em.member], end: 'i', mz: em.M });
+    });
+
+    const supports = {};
+    let r = 0;
+    const hasRz = nodes.map(() => false);
+    for (const sp of frame.supports) {
+      if (!(sp.node >= 0 && sp.node < nOrig)) continue;
+      const fx = SUPPORT_FIX[sp.type]; if (!fx) continue;
+      const s = supports[sp.node] || (supports[sp.node] = { ux: false, uy: false, rz: false });
+      if (fx[0]) { s.ux = true; r++; }
+      if (fx[1]) { s.uy = true; r++; }
+      if (fx[2]) { s.rz = true; r++; hasRz[sp.node] = true; }
+    }
+    const orphans = [];
+    for (let k = 0; k < nOrig; k++) if (attached[k] === 0) { supports[k] = { ux: true, uy: true, rz: true }; orphans.push(k); }
+    (frame.nodeLoads || []).forEach((l) => { if (l.node >= 0 && l.node < nOrig && attached[l.node] > 0) loads.push({ node: l.node, fx: l.Fx || 0, fy: -(l.Fy || 0), mz: l.M || 0 }); });
+
+    // n = 3·pręty + reakcje − 3·węzły − warunki przegubowe (liczone na prętach użytkownika, nie na odcinkach)
+    let cond = 0, usedNodes = 0;
+    for (let k = 0; k < nOrig; k++) {
+      if (attached[k] === 0) continue;
+      usedNodes++;
+      if (released[k] === attached[k]) cond += (attached[k] - 1) + (hasRz[k] ? 1 : 0);
+      else cond += released[k];
+    }
+    out.r = r; out.hingeConditions = cond; out.orphans = orphans;
+    out.degree = 3 * frame.members.length + r - 3 * usedNodes - cond;
+
+    const sol = E.solveFrame({ nodes, elements, supports, loads });
+    if (!sol.ok) { out.reason = 'mechanizm'; return out; }
+    out.ok = true;
+
+    let maxN = 0, maxT = 0, maxM = 0, maxD = 0, dMax = { member: 0, s: 0, d: 0 };
+    out.members = frame.members.map((mb, m) => {
+      const g = geo[m], parts = [], pts = [], extrema = [];
+      elements.forEach((elx, e) => {
+        if (elx.member !== m) return;
+        const r0 = sol.elements[e], l = elx.t1 - elx.t0, n = Math.max(4, Math.round(nPer * l / g.L));
+        for (let k = 0; k <= n; k++) {
+          const xl = l * k / n, N = r0.N(xl), T = r0.T(xl), M = r0.M(xl), v = r0.w(xl), u = r0.ux(xl);
+          const dx = g.c * u - g.s * v, dy = g.s * u + g.c * v, d = Math.hypot(dx, dy), s = elx.t0 + xl;
+          pts.push({ s, x: g.a.x + g.c * s, y: g.a.y + g.s * s, N, T, M, dx, dy, d });
+          maxN = Math.max(maxN, Math.abs(N)); maxT = Math.max(maxT, Math.abs(T)); maxM = Math.max(maxM, Math.abs(M));
+          if (d > maxD) { maxD = d; dMax = { member: m, s, d }; }
+        }
+        const ex = r0.extrema.map((x) => ({ s: elx.t0 + x.x, M: x.M }));
+        ex.forEach((x) => { maxM = Math.max(maxM, Math.abs(x.M)); extrema.push(x); });
+        parts.push({ t0: elx.t0, t1: elx.t1, l, qa: elx.qa, qb: elx.qb, pa: elx.pa, pb: elx.pb, r: r0,
+          N0: r0.N(0), T0: r0.T(0), M0: r0.M(0), N1: r0.N(l), T1: r0.T(l), M1: r0.M(l), extrema: ex });
+      });
+      const partAt = (s) => { let p = parts[0]; for (const q of parts) if (s >= q.t0 - 1e-12) p = q; return p; };
+      const f = (name) => (s) => { const p = partAt(s); return p.r[name](Math.min(p.l, Math.max(0, s - p.t0))); };
+      const breaks = [];
+      for (let p = 0; p < parts.length - 1; p++) breaks.push({ s: parts[p].t1, N: [parts[p].N1, parts[p + 1].N0], T: [parts[p].T1, parts[p + 1].T0], M: [parts[p].M1, parts[p + 1].M0] });
+      const first = parts[0], last = parts[parts.length - 1];
+      return {
+        i: mb.i, j: mb.j, L: g.L, c: g.c, s: g.s, pts, parts: parts.map(({ r: _r, ...rest }) => rest), breaks, extrema,
+        N: first.N0, N0: first.N0, N1: last.N1, T0: first.T0, T1: last.T1, M0: first.M0, M1: last.M1,
+        fn: { N: f('N'), T: f('T'), M: f('M'), w: f('w'), ux: f('ux') },
+      };
+    });
+    out.max = { N: maxN, T: maxT, M: maxM, d: maxD };
+    out.dMax = dMax;
+    const seen = new Set();
+    out.reactions = [];
+    for (const sp of frame.supports) {
+      if (!(sp.node >= 0 && sp.node < nOrig) || seen.has(sp.node) || attached[sp.node] === 0) continue;
+      seen.add(sp.node);
+      const R = sol.reactions[sp.node] || { rx: 0, ry: 0, mz: 0 };
+      out.reactions.push({ node: sp.node, type: sp.type, rx: R.rx, ry: R.ry, mz: R.mz });
+    }
+    return out;
+  }
+
+  E.analyzeFrame = analyzeFrame;
+  E.normalizeMemberLoads = normalizeMemberLoads;
+  E.memberGeom = memberGeom;
+  E.SUPPORT_FIX = SUPPORT_FIX;
+})();
+
+</script>
+<script>
+/*
+  frame-steps.js — "krok po kroku" dla ramy płaskiej.
+  1. stopień statycznej niewyznaczalności,
+  2. reakcje z równań równowagi: ΣX = 0, ΣY = 0, ΣM = 0 oraz warunek M = 0 w każdym przegubie
+     (moment części ramy po jednej stronie przegubu), rozwiązywane po kolei,
+  3. siły przekrojowe w prętach metodą przekrojów: siły działające na część ramy "przed prętem"
+     rzutujemy na oś pręta (N), prostopadle do niej (T) i liczymy ich moment (M); pręt z obciążeniami
+     prętowymi rozpisujemy odcinkami (między siłami i końcami obciążeń ciągłych).
+
+  Zasada rozpisywania (jak w section-steps.js): wzór na literach = podstawienie liczb = wartości pośrednie = wynik,
+  na początku kroku zdanie "po co", sumy w tabelkach (table.calc), na końcu kontrole.
+
+  Konwencje: x w prawo, y w górę, momenty ↺ dodatnie. H w prawo, V w górę.
+  Dla pręta od węzła i do j: cos α = (xj − xi)/L, sin α = (yj − yi)/L.
+  Działa dla ram "otwartych" (bez zamkniętych obwodów prętów); dla pozostałych pokazuje wartości z solvera.
+  Wymaga engine.js i frame-engine.js.
+*/
+(() => {
+  const E = globalThis.StatykaEngine;
+  const fmt = (v, d) => {
+    if (Math.abs(v) < 5e-4) v = 0;
+    let s = v.toFixed(d === undefined ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' ? '0' : s.replace('-', '−');
+  };
+  const SUBD = '₀₁₂₃₄₅₆₇₈₉';
+  const sub = (n) => String(n).split('').map((ch) => SUBD[+ch]).join('');
+  // liczba w nawiasie, gdy ujemna: "(−2.5)"
+  const par = (v, d) => (v < -5e-4 ? `(${fmt(v, d)})` : fmt(v, d));
+  const sg = (v) => (v < -5e-4 ? '−' : '+'); // próg jak w fmt: zero numeryczne (−1e−15) nie może dać "−0"
+  // łączy składniki "+ a", "− b" w jedno wyrażenie bez plusa na początku
+  const join = (terms) => (terms.length ? terms.join(' ').replace(/^\+ /, '').replace(/^− /, '−') : '0');
+  const LET = 'ABCDEFGHIJKL';
+  const DIRNAME = { perp: 'prostopadle do pręta', gy: 'pionowo', gx: 'poziomo' };
+  const SUP_INFO = {
+    fixed: ['utwierdzenie', 3, 'H, V i moment M'], pin: ['podpora przegubowa nieprzesuwna', 2, 'H i V'],
+    rollerX: ['podpora przegubowa przesuwna w poziomie', 1, 'tylko V'], rollerY: ['podpora przegubowa przesuwna w pionie', 1, 'tylko H'],
+    slideX: ['utwierdzenie przesuwne w poziomie', 2, 'V i moment M'], slideY: ['utwierdzenie przesuwne w pionie', 2, 'H i moment M'],
+    rot: ['więź blokująca tylko obrót', 1, 'tylko moment M'],
+  };
+  // jakie reakcje daje podpora danego rodzaju
+  const REACT = { fixed: 'HVM', pin: 'HV', rollerX: 'V', rollerY: 'H', slideX: 'VM', slideY: 'HM', rot: 'M' };
+  const hasR = (type, kind) => (REACT[type] || '').includes(kind);
+
+  function supportLetters(frame) {
+    // układ podstawowy metody sił niesie litery z ramy wyjściowej (podpora D zostaje D, nawet gdy zniknie C)
+    if (Array.isArray(frame.letters) && frame.letters.length === frame.supports.length) return frame.letters.slice();
+    const order = frame.supports.map((s, i) => ({ i, n: frame.nodes[s.node] })).filter((o) => o.n).sort((p, q) => (p.n.x - q.n.x) || (p.n.y - q.n.y));
+    const out = []; order.forEach((o, r) => { out[o.i] = LET[r] || '?'; }); return out;
+  }
+
+  // węzły osiągalne z "start" bez przechodzenia przez pręt skipMember i bez wchodzenia do węzła blockNode
+  function reach(frame, start, skipMember, blockNode) {
+    const seen = new Set([start]), queue = [start];
+    while (queue.length) {
+      const k = queue.shift();
+      frame.members.forEach((mb, idx) => {
+        if (idx === skipMember) return;
+        const o = mb.i === k ? mb.j : mb.j === k ? mb.i : -1;
+        if (o < 0 || o === blockNode || seen.has(o)) return;
+        seen.add(o); queue.push(o);
+      });
+    }
+    return seen;
+  }
+  const isTree = (frame) => {
+    const used = new Set(); frame.members.forEach((m) => { used.add(m.i); used.add(m.j); });
+    if (!used.size || frame.members.length !== used.size - 1) return false;
+    return reach(frame, frame.members[0].i, -1, -1).size === used.size;
+  };
+
+  // Wszystkie siły czynne: forces = [{ x, y, fx, fy, name, label, desc, node | member }], couples = [{ M, name, label, node | member }].
+  // Obciążenie ciągłe zamieniamy na wypadkowe: część równomierną (w środku odcinka) i trójkątną (w 2/3 odcinka).
+  // desc = wiersze rozpisania; znak § zastępuje nazwę siły (F₁, F₂…), nadawaną na końcu wg kolejności.
+  function activeLoads(frame) {
+    const forces = [], couples = [];
+    (frame.nodeLoads || []).forEach((l) => {
+      const n = frame.nodes[l.node]; if (!n) return;
+      const pt = `punkt (${fmt(n.x)}; ${fmt(n.y)})`;
+      if (Math.abs(l.Fx || 0) > 1e-12) forces.push({ node: l.node, x: n.x, y: n.y, fx: l.Fx, fy: 0, label: `F<sub>x</sub> = ${fmt(l.Fx)} kN w węźle ${l.node + 1}`,
+        desc: [`§: siła pozioma ${fmt(l.Fx)} kN w węźle ${l.node + 1}, ${pt}. Składowe: §<sub>x</sub> = <b>${fmt(l.Fx)} kN</b> (w prawo dodatnia), §<sub>y</sub> = 0`] });
+      if (Math.abs(l.Fy || 0) > 1e-12) forces.push({ node: l.node, x: n.x, y: n.y, fx: 0, fy: -l.Fy, label: `F<sub>y</sub> = ${fmt(l.Fy)} kN (w dół) w węźle ${l.node + 1}`,
+        desc: [`§: siła pionowa ${fmt(l.Fy)} kN skierowana w dół w węźle ${l.node + 1}, ${pt}. W równaniach oś y jest w górę, więc: §<sub>x</sub> = 0, §<sub>y</sub> = <b>${fmt(-l.Fy)} kN</b>`] });
+      if (Math.abs(l.M || 0) > 1e-12) couples.push({ node: l.node, M: l.M, label: `M = ${fmt(l.M)} kNm w węźle ${l.node + 1}`, desc: `§ = ${fmt(l.M)} kNm: moment skupiony w węźle ${l.node + 1} (dodatni ↺)` });
+    });
+    E.normalizeMemberLoads(frame).forEach((ld) => {
+      const g = E.memberGeom(frame, ld.member), m = ld.member;
+      const at = (t) => ({ x: g.a.x + g.c * t, y: g.a.y + g.s * t });
+      const comp = (F) => `składowe: F<sub>x</sub> = ${fmt(F * ld.d[0])}, F<sub>y</sub> = ${fmt(F * ld.d[1])} kN`;
+      const where = (t, p) => `Punkt przyłożenia: s = ${fmt(t)} m od początku pręta ${m + 1}, czyli (x; y) = (${fmt(g.a.x)} + ${fmt(t)}·${par(g.c, 3)}; ${fmt(g.a.y)} + ${fmt(t)}·${par(g.s, 3)}) = <b>(${fmt(p.x)}; ${fmt(p.y)})</b>`;
+      const comps = (F) => `składowe (obciążenie działa ${DIRNAME[ld.dir]}, wektor kierunku (${fmt(ld.d[0], 3)}; ${fmt(ld.d[1], 3)})): §<sub>x</sub> = ${par(F)}·${par(ld.d[0], 3)} = <b>${fmt(F * ld.d[0])} kN</b>, §<sub>y</sub> = ${par(F)}·${par(ld.d[1], 3)} = <b>${fmt(F * ld.d[1])} kN</b>`;
+      if (ld.type === 'q') {
+        const l = ld.hi - ld.lo, wh = `pręt ${m + 1}, odcinek ${fmt(ld.lo)}–${fmt(ld.hi)} m, ${DIRNAME[ld.dir]}`;
+        const push = (Q, t, text, long, posText) => {
+          if (Math.abs(Q) < 1e-12) return; const p = at(t);
+          forces.push({ member: m, x: p.x, y: p.y, fx: Q * ld.d[0], fy: Q * ld.d[1], q: true, label: `${text} = ${fmt(Q)} kN (${wh}), w punkcie (${fmt(p.x)}; ${fmt(p.y)}), ${comp(Q)}`,
+            desc: [`§ = ${long} = <b>${fmt(Q)} kN</b>   (${wh}, l = ${fmt(l)} m)`, `${posText} ${where(t, p)}`, comps(Q)] });
+        };
+        if (Math.abs(ld.vhi - ld.vlo) < 1e-9) push(ld.vlo * l, ld.lo + l / 2, `Q = ${fmt(ld.vlo)}·${fmt(l)}`, `q·l = ${par(ld.vlo)}·${fmt(l)}`, 'Obciążenie równomierne: wypadkowa w środku odcinka.');
+        else {
+          push(ld.vlo * l, ld.lo + l / 2, `Q (część równomierna) = ${fmt(ld.vlo)}·${fmt(l)}`, `q<sub>a</sub>·l = ${par(ld.vlo)}·${fmt(l)} (część równomierna trapezu)`, 'Prostokąt: wypadkowa w środku odcinka.');
+          push((ld.vhi - ld.vlo) * l / 2, ld.lo + 2 * l / 3, `Q (część trójkątna) = (${fmt(ld.vhi)} − ${fmt(ld.vlo)})·${fmt(l)}/2`, `(q<sub>b</sub> − q<sub>a</sub>)·l/2 = (${par(ld.vhi)} − ${par(ld.vlo)})·${fmt(l)}/2 (część trójkątna trapezu)`, 'Trójkąt rosnący ku końcowi odcinka: wypadkowa w 2/3 jego długości.');
+        }
+      } else if (ld.type === 'P') {
+        const p = at(ld.a), base = { x: p.x, y: p.y, fx: ld.P * ld.d[0], fy: ld.P * ld.d[1], label: `P = ${fmt(ld.P)} kN (pręt ${m + 1}, s = ${fmt(ld.a)} m, ${DIRNAME[ld.dir]}), ${comp(ld.P)}`,
+          desc: [`§ = <b>${fmt(ld.P)} kN</b>: siła skupiona na pręcie ${m + 1}`, where(ld.a, p), comps(ld.P)] };
+        forces.push(ld.node !== undefined ? Object.assign(base, { node: ld.node }) : Object.assign(base, { member: m, s: ld.a }));
+      } else {
+        const base = { M: ld.M, label: `M = ${fmt(ld.M)} kNm (pręt ${m + 1}, s = ${fmt(ld.a)} m)`, desc: `§ = ${fmt(ld.M)} kNm: moment skupiony na pręcie ${m + 1}, s = ${fmt(ld.a)} m od jego początku (dodatni ↺)` };
+        couples.push(ld.node !== undefined ? Object.assign(base, { node: ld.node }) : Object.assign(base, { member: m, s: ld.a }));
+      }
+    });
+    // stan jednostkowy metody sił: moment na samym końcu pręta, po stronie przegubu (połowa pary X = 1)
+    (frame.endMoments || []).forEach((em) => {
+      const mb = frame.members[em.member]; if (!mb || !em.M) return;
+      const g = E.memberGeom(frame, em.member), node = em.end === 'j' ? mb.j : mb.i;
+      couples.push({ member: em.member, s: em.end === 'j' ? g.L : 0, M: em.M, label: `M = ${fmt(em.M)} kNm (koniec pręta ${em.member + 1} przy węźle ${node + 1})`,
+        desc: `§ = ${fmt(em.M)}: moment przyłożony do pręta ${em.member + 1} tuż przy przegubie w węźle ${node + 1}, po stronie pręta (dodatni ↺)` });
+    });
+    forces.forEach((f, i) => { f.name = `F${sub(i + 1)}`; });
+    couples.forEach((c, i) => { c.name = `M${sub(i + 1)}`; });
+    return { forces, couples };
+  }
+  const belongs = (it, inNode, inMember) => (it.member !== undefined ? inMember(it.member) : inNode(it.node));
+
+  // ---------- reakcje z równań równowagi ----------
+  // Każde równanie ma: coef, known (jak dotąd) oraz do rozpisania: parts = [{ k, coef, sym } | { val, num }],
+  // why = zdanie objaśnienia, rows = wiersze tabelki "siła, ramię, kierunek obrotu, moment" (tylko równania momentów).
+  function equilibrium(frame, degree) {
+    if (degree > 0) return { ok: false, reason: 'niewyznaczalna' };
+    if (degree < 0) return { ok: false, reason: 'mechanizm' };
+    if (!isTree(frame)) return { ok: false, reason: 'zamknieta' };
+    const letters = supportLetters(frame);
+    const nodesWithSupport = new Set();
+    for (const s of frame.supports) { if (nodesWithSupport.has(s.node)) return { ok: false, reason: 'podwojna-podpora' }; nodesWithSupport.add(s.node); }
+
+    const unknowns = [];
+    frame.supports.forEach((s, i) => {
+      const n = frame.nodes[s.node], L = letters[i];
+      const add = (kind, unit) => unknowns.push({ key: kind + L, name: `${kind}<sub>${L}</sub>`, kind, node: s.node, x: n.x, y: n.y, unit });
+      if (hasR(s.type, 'H')) add('H', 'kN');
+      if (hasR(s.type, 'V')) add('V', 'kN');
+      if (hasR(s.type, 'M')) add('M', 'kNm');
+    });
+    const { forces, couples } = activeLoads(frame);
+    const equations = [];
+    const sgn = (v) => (v >= 0 ? '+' : '−');
+
+    const forceEq = (title, comp) => {
+      const coef = unknowns.map((u) => (u.kind === (comp === 'fx' ? 'H' : 'V') ? 1 : 0));
+      const parts = []; let known = 0; const list = [];
+      unknowns.forEach((u, k) => { if (coef[k]) parts.push({ k, coef: 1, sym: `+ ${u.name}` }); });
+      forces.forEach((f) => { if (Math.abs(f[comp]) > 1e-12) { known += f[comp]; parts.push({ val: f[comp], num: `${sgn(f[comp])} ${fmt(Math.abs(f[comp]))}` }); list.push(`${f.name}<sub>${comp === 'fx' ? 'x' : 'y'}</sub> = ${fmt(f[comp])}`); } });
+      const axis = comp === 'fx' ? 'poziomą (w prawo z plusem)' : 'pionową (w górę z plusem)';
+      equations.push({ title, coef, known, parts, terms: parts.map((p) => p.num || p.sym),
+        why: `Suma rzutów wszystkich sił na oś ${axis}. Momenty skupione nie mają rzutu, więc tu nie występują.${list.length ? ` Składowe obciążeń: ${list.join(', ')} kN.` : ' Żadne obciążenie nie ma składowej w tym kierunku.'}` });
+    };
+    const momentEq = (title, P, inNode, inMember, why) => {
+      const coef = unknowns.map(() => 0), parts = [], rows = []; let known = 0;
+      const pt = (o) => `(${fmt(o.x)}; ${fmt(o.y)})`, rot = (v) => (v > 0 ? '↺ (+)' : '↻ (−)');
+      unknowns.forEach((u, k) => {
+        if (!inNode(u.node)) return;
+        const c = u.kind === 'V' ? (u.x - P.x) : u.kind === 'H' ? -(u.y - P.y) : 1;
+        if (Math.abs(c) < 1e-12) return;
+        coef[k] = c; parts.push({ k, coef: c, sym: u.kind === 'M' ? `+ ${u.name}` : `${sgn(c)} ${u.name}·${fmt(Math.abs(c))}` });
+        rows.push(u.kind === 'M' ? [u.name, '?', pt(u), '—', '↺ (+), tak założyliśmy', `+ ${u.name}`]
+          : [u.name, `? (założona ${u.kind === 'V' ? 'w górę' : 'w prawo'})`, pt(u), u.kind === 'V' ? `poziome |${fmt(u.x)} − ${par(P.x)}| = ${fmt(Math.abs(c))}` : `pionowe |${fmt(u.y)} − ${par(P.y)}| = ${fmt(Math.abs(c))}`, rot(c), `${sgn(c)} ${fmt(Math.abs(c))}·${u.name}`]);
+      });
+      forces.forEach((f) => {
+        if (!belongs(f, inNode, inMember)) return;
+        const my = (f.x - P.x) * f.fy, mx = -(f.y - P.y) * f.fx;
+        if (Math.abs(my) > 1e-12) {
+          known += my; parts.push({ val: my, num: `${sgn(my)} ${fmt(Math.abs(f.fy))}·${fmt(Math.abs(f.x - P.x))}` });
+          rows.push([`${f.name}<sub>y</sub>`, `${fmt(Math.abs(f.fy))} ${f.fy > 0 ? 'w górę' : 'w dół'}`, pt(f), `poziome |${fmt(f.x)} − ${par(P.x)}| = ${fmt(Math.abs(f.x - P.x))}`, rot(my), fmt(my)]);
+        }
+        if (Math.abs(mx) > 1e-12) {
+          known += mx; parts.push({ val: mx, num: `${sgn(mx)} ${fmt(Math.abs(f.fx))}·${fmt(Math.abs(f.y - P.y))}` });
+          rows.push([`${f.name}<sub>x</sub>`, `${fmt(Math.abs(f.fx))} ${f.fx > 0 ? 'w prawo' : 'w lewo'}`, pt(f), `pionowe |${fmt(f.y)} − ${par(P.y)}| = ${fmt(Math.abs(f.y - P.y))}`, rot(mx), fmt(mx)]);
+        }
+      });
+      couples.forEach((cp) => {
+        if (!belongs(cp, inNode, inMember)) return;
+        known += cp.M; parts.push({ val: cp.M, num: `${sgn(cp.M)} ${fmt(Math.abs(cp.M))}` });
+        rows.push([cp.name, `${fmt(cp.M)} kNm`, '—', '— (moment skupiony nie ma ramienia)', rot(cp.M), fmt(cp.M)]);
+      });
+      equations.push({ title, coef, known, parts, rows, why, terms: parts.map((p) => p.num || p.sym), point: P });
+    };
+
+    // warunki przegubowe
+    const attached = frame.nodes.map(() => []), hasRz = frame.nodes.map(() => false);
+    frame.members.forEach((mb, m) => { attached[mb.i].push({ m, rel: !!mb.hi, other: mb.j }); attached[mb.j].push({ m, rel: !!mb.hj, other: mb.i }); });
+    frame.supports.forEach((s) => { if (hasR(s.type, 'M')) hasRz[s.node] = true; });
+    for (let h = 0; h < frame.nodes.length; h++) {
+      const list = attached[h], rel = list.filter((e) => e.rel);
+      if (!rel.length) continue;
+      const full = rel.length === list.length;
+      const use = full ? rel.slice(1) : rel; // przegub pełny: k − 1 niezależnych warunków
+      for (const e of use) {
+        const part = reach(frame, e.other, e.m, h);
+        const members = new Set([e.m]);
+        frame.members.forEach((mb, m) => { if (m !== e.m && part.has(mb.i) && part.has(mb.j)) members.add(m); });
+        const names = [...members].map((m) => m + 1).sort((p, q) => p - q).join(', ');
+        momentEq(`ΣM<sub>przegub ${h + 1}</sub> = 0 (część ramy za przegubem w węźle ${h + 1}: pręty ${names})`, frame.nodes[h], (n) => part.has(n), (m) => members.has(m),
+          `Przegub nie przenosi momentu zginającego. Przecinamy myślowo ramę w przegubie (węzeł ${h + 1}) i bierzemy tylko tę część, która wisi na pręcie ${e.m + 1} (pręty: ${names}). Suma momentów sił działających na tę część, liczona względem przegubu (${fmt(frame.nodes[h].x)}; ${fmt(frame.nodes[h].y)}), musi być zerem. Siły z drugiej strony przegubu do równania nie wchodzą.`);
+      }
+      if (full && hasRz[h]) {
+        const coef = unknowns.map((u) => (u.kind === 'M' && u.node === h ? 1 : 0));
+        const parts = []; unknowns.forEach((u, k) => { if (coef[k]) parts.push({ k, coef: 1, sym: `+ ${u.name}` }); });
+        equations.push({ title: `Przegub przy utwierdzeniu w węźle ${h + 1}`, coef, known: 0, parts, terms: parts.map((p) => p.sym),
+          why: 'Wszystkie pręty dochodzą do utwierdzenia przez przegub, więc żaden nie przekaże na nie momentu: moment utwierdzenia jest zerem.' });
+      }
+    }
+    forceEq('ΣX = 0', 'fx');
+    const A = unknowns.length ? frame.supports.map((s, i) => ({ s, L: letters[i] })).sort((p, q) => (p.L < q.L ? -1 : 1))[0] : null;
+    if (A) {
+      const nA = frame.nodes[A.s.node];
+      momentEq(`ΣM<sub>${A.L}</sub> = 0`, nA, () => true, () => true,
+        `Suma momentów WSZYSTKICH sił względem podpory ${A.L}, punkt (${fmt(nA.x)}; ${fmt(nA.y)}). Punkt wybieramy w podporze, bo jej reakcje H i V mają wtedy ramię zero i wypadają z równania. Moment siły = siła × ramię, gdzie ramię to odległość punktu od PROSTEJ działania siły: dla siły pionowej liczy się odległość pozioma, dla poziomej odległość pionowa. Znak: plus, gdy siła kręci wokół punktu przeciwnie do wskazówek zegara (↺).`);
+    }
+    forceEq('ΣY = 0', 'fy');
+    if (equations.length !== unknowns.length) return { ok: false, reason: 'liczba-rownan', equations, unknowns };
+
+    // rozwiązywanie po kolei: zawsze równanie z jedną brakującą niewiadomą
+    const solution = {}, order = [], done = new Set();
+    let progress = true;
+    while (progress && done.size < equations.length) {
+      progress = false;
+      for (let e = 0; e < equations.length; e++) {
+        if (done.has(e)) continue;
+        const eq = equations[e];
+        const open = eq.coef.map((c, k) => (Math.abs(c) > 1e-12 && solution[unknowns[k].key] === undefined ? k : -1)).filter((k) => k >= 0);
+        if (open.length !== 1) continue;
+        const k = open[0]; let rhs = -eq.known;
+        eq.coef.forEach((c, j) => { if (j !== k && Math.abs(c) > 1e-12) rhs -= c * solution[unknowns[j].key]; });
+        solution[unknowns[k].key] = rhs / eq.coef[k];
+        order.push({ eq: e, k, rhs, coef: eq.coef[k] }); done.add(e); progress = true;
+      }
+    }
+    if (done.size < equations.length) {
+      const rest = equations.map((_, e) => e).filter((e) => !done.has(e));
+      const keys = unknowns.map((_, k) => k).filter((k) => solution[unknowns[k].key] === undefined);
+      if (rest.length !== keys.length) return { ok: false, reason: 'uklad' };
+      const A2 = rest.map((e) => keys.map((k) => equations[e].coef[k]));
+      const b2 = rest.map((e) => { let rhs = -equations[e].known; equations[e].coef.forEach((c, j) => { if (solution[unknowns[j].key] !== undefined) rhs -= c * solution[unknowns[j].key]; }); return rhs; });
+      const sol = E.solveLinear(A2, b2);
+      if (!sol) return { ok: false, reason: 'uklad' };
+      keys.forEach((k, j) => { solution[unknowns[k].key] = sol[j]; });
+      order.push({ system: rest, keys });
+    }
+    return { ok: true, unknowns, equations, solution, order, forces, couples, letters };
+  }
+
+  // Rozpisanie jednego równania w kolejnych wierszach: jak zapisane, z podstawionymi wcześniej policzonymi reakcjami, po wymnożeniu.
+  function equationLines(q, unknowns, solved) {
+    const first = [], nums = [], vals = [];
+    for (const p of q.parts) {
+      if (p.k !== undefined) {
+        const u = unknowns[p.k], v = solved[u.key];
+        first.push(p.sym);
+        if (v === undefined) {
+          nums.push(p.sym);
+          vals.push(Math.abs(Math.abs(p.coef) - 1) < 1e-12 ? `${sg(p.coef)} ${u.name}` : `${sg(p.coef)} ${fmt(Math.abs(p.coef))}·${u.name}`);
+        } else {
+          nums.push(Math.abs(Math.abs(p.coef) - 1) < 1e-12 ? `${sg(p.coef)} ${par(v)}` : `${sg(p.coef)} ${par(v)}·${fmt(Math.abs(p.coef))}`);
+          vals.push(`${sg(p.coef * v)} ${fmt(Math.abs(p.coef * v))}`);
+        }
+      } else { first.push(p.num); nums.push(p.num); vals.push(`${sg(p.val)} ${fmt(Math.abs(p.val))}`); }
+    }
+    const lines = [join(first), join(nums), join(vals)];
+    return lines.filter((l, i) => i === 0 || l !== lines[i - 1]);
+  }
+
+  // ---------- siły na początku pręta z równowagi części ramy "przed prętem" ----------
+  // rows = wiersze tabelki: [siła, Fx, Fy, punkt, moment względem początku pręta]
+  function startForces(frame, reactions, m) {
+    const mb = frame.members[m], g = E.memberGeom(frame, m);
+    const part = reach(frame, mb.i, m, -1);
+    if (part.has(mb.j)) return null;
+    const P = g.a, items = [], rows = []; let Rx = 0, Ry = 0, Mz = 0;
+    const addForce = (x, y, fx, fy, label, name) => {
+      const mom = (x - P.x) * fy - (y - P.y) * fx;
+      Rx += fx; Ry += fy; Mz += mom; items.push(label);
+      rows.push([name, fmt(fx), fmt(fy), `(${fmt(x)}; ${fmt(y)})`, `${par(x - P.x)}·${par(fy)} − ${par(y - P.y)}·${par(fx)} = ${fmt(mom)}`]);
+    };
+    const letters = supportLetters(frame);
+    reactions.forEach((R) => {
+      if (!part.has(R.node)) return;
+      const n = frame.nodes[R.node], L = letters[frame.supports.findIndex((s) => s.node === R.node)] || '?';
+      if (Math.abs(R.rx) > 1e-9 || Math.abs(R.ry) > 1e-9) addForce(n.x, n.y, R.rx, R.ry, `H<sub>${L}</sub> = ${fmt(R.rx)}, V<sub>${L}</sub> = ${fmt(R.ry)} kN`, `reakcje H<sub>${L}</sub>, V<sub>${L}</sub>`);
+      if (Math.abs(R.mz) > 1e-9) { Mz += R.mz; items.push(`M<sub>${L}</sub> = ${fmt(R.mz)} kNm`); rows.push([`moment utwierdzenia M<sub>${L}</sub>`, '—', '—', '—', fmt(R.mz)]); }
+    });
+    const { forces, couples } = activeLoads(frame);
+    const members = new Set(); frame.members.forEach((o, k) => { if (k !== m && part.has(o.i) && part.has(o.j)) members.add(k); });
+    const inNode = (n) => part.has(n), inMember = (k) => members.has(k);
+    forces.forEach((f) => {
+      if (!belongs(f, inNode, inMember)) return;
+      const src = f.member !== undefined ? `pręt ${f.member + 1}` : `węzeł ${f.node + 1}`;
+      addForce(f.x, f.y, f.fx, f.fy, `${src}: F<sub>x</sub> = ${fmt(f.fx)}, F<sub>y</sub> = ${fmt(f.fy)} kN`, `${f.name} (${src})`);
+    });
+    // moment przyłożony na samym początku tego pręta też należy do części „przed przekrojem”
+    const atStart = (cp) => cp.member === m && cp.s !== undefined && cp.s < 1e-9;
+    couples.forEach((cp) => { if (belongs(cp, inNode, inMember) || atStart(cp)) { Mz += cp.M; items.push(`para sił ${fmt(cp.M)} kNm`); rows.push([`moment skupiony ${cp.name}${atStart(cp) ? ' (na początku pręta)' : ''}`, '—', '—', '—', fmt(cp.M)]); } });
+    return { items, rows, Rx, Ry, Mz, c: g.c, s: g.s, L: g.L, N: -(Rx * g.c + Ry * g.s), T0: -Rx * g.s + Ry * g.c, M0: -Mz };
+  }
+
+  // wielomiany N, T, M na odcinku pręta w lokalnej współrzędnej liczonej od początku odcinka
+  function partPolys(p) {
+    const dq = p.qb - p.qa, dp = p.pb - p.pa;
+    return { N: [p.N0, -p.pa, -dp / (2 * p.l)], T: [p.T0, p.qa, dq / (2 * p.l)], M: [p.M0, p.T0, p.qa / 2, dq / (6 * p.l)] };
+  }
+  const evalPoly = (c, x) => c.reduce((s, v, k) => s + v * x ** k, 0);
+  const poly = (c, x) => {
+    const parts = [];
+    c.forEach((v, p) => {
+      if (Math.abs(v) < 5e-4) return;
+      const mag = fmt(Math.abs(v), p >= 2 ? 4 : 2), xs = p === 0 ? '' : p === 1 ? x : `${x}${p === 2 ? '²' : '³'}`;
+      parts.push({ sign: v < 0 ? '−' : '+', body: p === 0 ? mag : (Math.abs(Math.abs(v) - 1) < 5e-4 ? xs : `${mag}${xs}`) });
+    });
+    if (!parts.length) return '0';
+    return parts.map((p, i) => (i === 0 ? (p.sign === '−' ? '−' : '') + p.body : ` ${p.sign} ${p.body}`)).join('');
+  };
+  // wielomian z podstawioną liczbą: "5 − 2·3 + 0.5·3²"
+  const polySub = (c, x) => {
+    const xs = fmt(x), terms = [];
+    c.forEach((v, p) => {
+      if (Math.abs(v) < 5e-4) return;
+      const mag = fmt(Math.abs(v), p >= 2 ? 4 : 2); // przy s², s³ więcej miejsc: potęga wzmacnia błąd zaokrągleń
+      terms.push(`${sg(v)} ${p === 0 ? mag : `${mag}·${xs}${p === 1 ? '' : p === 2 ? '²' : '³'}`}`);
+    });
+    return join(terms);
+  };
+
+  // "podstawienie = " do wstawienia przed wynikiem; puste, gdy nie ma czego liczyć (sama liczba)
+  const subEq = (c, x) => { const s = polySub(c, x); return /[·+]| − /.test(s) ? `${s} = ` : ''; };
+
+  // rozpisanie równania kwadratowego T = 0: a·s² + b·s + c = 0 → Δ, oba pierwiastki, wybór tego z odcinka
+  const quadLines = (t, xn, xe, l) => {
+    const a = t[2], b = t[1], c = t[0], D = b * b - 4 * a * c, r = Math.sqrt(Math.max(D, 0));
+    return [`T(${xn}) = 0:   ${poly(t, xn)} = 0 to równanie kwadratowe a·${xn}² + b·${xn} + c = 0, gdzie a = ${fmt(a, 4)}, b = ${fmt(b)}, c = ${fmt(c)}`,
+      `Δ = b² − 4ac = ${par(b)}² − 4·${par(a, 4)}·${par(c)} = ${fmt(b * b)} − ${par(4 * a * c)} = <b>${fmt(D)}</b>,   √Δ = ${fmt(r, 3)}`,
+      `${xn} = (−b ± √Δ) / (2a) = (${fmt(-b)} ± ${fmt(r, 3)}) / ${par(2 * a, 4)}   →   ${fmt((-b - r) / (2 * a), 3)} oraz ${fmt((-b + r) / (2 * a), 3)}`,
+      `na odcinku od 0 do ${fmt(l)} m leży tylko <b>${xn} = ${fmt(xe)} m</b>`];
+  };
+
+  // ---------- HTML ----------
+  // opts.forceHtml = gotowy HTML metody sił (force-method.js); wstawiamy go jako krok 2, dalsze kroki przesuwamy o jeden
+  function buildHtml(frame, res, opts) {
+    if (!res.ok) return '<p class="hint">Najpierw popraw schemat – solver nie znalazł rozwiązania.</p>';
+    const fm = opts && opts.forceHtml, nR = fm ? 3 : 2, nS = fm ? 4 : 3;
+    const line = (html, result, style) => `<div class="eq${result ? ' eq-result' : ''}"${style ? ` style="${style}"` : ''}>${html}</div>`;
+    const hint = (html) => `<p class="hint">${html}</p>`;
+    const table = (head, rows, foot) => '<div class="calc-wrap"><table class="calc"><tr>' + head.map((c) => `<th>${c}</th>`).join('') + '</tr>'
+      + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('')
+      + (foot ? '<tr class="calc-sum">' + foot.map((c) => `<td>${c}</td>`).join('') + '</tr>' : '') + '</table></div>';
+    const letters = supportLetters(frame);
+    let h = hint('<b>Plan obliczeń.</b> (1) Sprawdzamy, czy reakcje da się wyznaczyć z samej statyki. (2) Obciążenia zamieniamy na siły skupione ze składowymi x, y i z równań równowagi liczymy reakcje. (3) Dla każdego pręta metodą przekrojów wyznaczamy siły na jego początku, a potem funkcje N(s), T(s), M(s) wzdłuż pręta.');
+
+    // krok 1
+    const mCount = frame.members.length, used = new Set(); frame.members.forEach((m) => { used.add(m.i); used.add(m.j); });
+    const c = res.hingeConditions || 0;
+    h += '<details open class="step"><summary><b>1.</b> Stopień statycznej niewyznaczalności</summary><div class="step-body">'
+      + hint('Po co: sprawdzamy, czy niewiadomych jest tyle samo co równań. Każdy pręt po myślowym przecięciu ma 3 nieznane siły wewnętrzne (N, T, M), stąd 3p, do tego r reakcji podpór. Równań jest 3 na każdy węzeł (ΣX, ΣY, ΣM), stąd 3w, plus po jednym na każdy warunek przegubowy (M = 0), stąd c.')
+      + frame.supports.map((s, i) => { const inf = SUP_INFO[s.type] || ['podpora', 0, '']; return line(`podpora ${letters[i]} w węźle ${s.node + 1}: ${inf[0]}, ${inf[1]} ${inf[1] === 1 ? 'reakcja' : 'reakcje'} (${inf[2]})`); }).join('')
+      + line(`pręty p = <b>${mCount}</b>,   reakcje r = ${frame.supports.map((s) => (SUP_INFO[s.type] || [0, 0])[1]).join(' + ') || '0'} = <b>${res.r}</b>,   węzły w = <b>${used.size}</b>,   warunki przegubowe c = <b>${c}</b>`)
+      + (c ? hint('Warunki przegubowe: przegub na końcu pręta daje jeden warunek M = 0. Gdy w węźle WSZYSTKIE k prętów mają przegub, niezależnych warunków jest k − 1 (ostatni wynika z równowagi węzła).') : '')
+      + line(`n = 3p + r − 3w − c = 3·${mCount} + ${res.r} − 3·${used.size} − ${c} = ${3 * mCount} + ${res.r} − ${3 * used.size} − ${c} = <b>${res.degree}</b>`, true)
+      + hint(res.degree === 0 ? 'n = 0: rama statycznie wyznaczalna, reakcje wynikają z równań równowagi.'
+        : `n = ${res.degree}: rama ${res.degree}-krotnie statycznie niewyznaczalna, czyli niewiadomych jest o ${res.degree} więcej niż równań. Same równania równowagi nie wystarczą${fm ? ': brakujące równania da metoda sił (krok 2).' : ' – potrzebna metoda sił. Reakcje poniżej pochodzą z solvera.'}`)
+      + '</div></details>';
+    if (fm) h += fm;
+
+    // krok 2 (albo 3 po metodzie sił)
+    const eq = equilibrium(frame, res.degree);
+    const { forces, couples } = activeLoads(frame);
+    h += `<details open class="step"><summary><b>${nR}.</b> Reakcje podporowe</summary><div class="step-body">`;
+    if (eq.ok) {
+      h += hint('Po co: reakcje to siły, którymi podpory działają na ramę. Bez nich nie policzymy sił wewnętrznych. Rama jest w spoczynku, więc obciążenia i reakcje razem muszą spełniać ΣX = 0, ΣY = 0, ΣM = 0.');
+      if (forces.length || couples.length) {
+        h += hint('Najpierw porządkujemy obciążenia: każde zapisujemy jako siłę skupioną F<sub>i</sub> o składowych F<sub>ix</sub> (w prawo dodatnia) i F<sub>iy</sub> (w górę dodatnia), zaczepioną w znanym punkcie. Obciążenie ciągłe zastępujemy wypadkową: jej wartość to pole wykresu obciążenia, a położenie to środek ciężkości tego wykresu (trapez dzielimy na prostokąt i trójkąt). Wolno tak robić tylko w równaniach równowagi całości lub odciętej części, nie przy wykresach.');
+        forces.forEach((f) => { h += '<div class="interval">' + f.desc.map((d) => line(d.split('§').join(f.name))).join('') + '</div>'; });
+        couples.forEach((cp) => { h += line(cp.desc.split('§').join(cp.name)); });
+      }
+      h += hint(`Niewiadome: ${eq.unknowns.map((u) => u.name).join(', ')}. Zakładamy zwroty: H w prawo, V w górę, M przeciwnie do wskazówek zegara (↺); wynik ujemny znaczy, że zwrot jest przeciwny. Równania rozwiązujemy w takiej kolejności, żeby w każdym była tylko jedna niewiadoma.`);
+      const solved = {};
+      for (const st of eq.order) {
+        if (st.system) {
+          h += hint('W pozostałych równaniach jest po kilka niewiadomych naraz, więc rozwiązujemy je jako układ równań:');
+          st.system.forEach((e) => {
+            const q = eq.equations[e], ls = equationLines(q, eq.unknowns, solved);
+            h += `<div class="interval"><div class="iv-head">${q.title}</div>` + hint(q.why) + (q.rows ? table(['siła', 'wartość [kN]', 'punkt', 'ramię [m]', 'obrót', 'moment [kNm]'], q.rows) : '')
+              + ls.map((l, i) => line(`${i === 0 ? '' : '⇒  '}${l} = 0`)).join('') + '</div>';
+          });
+          st.keys.forEach((k) => { const u = eq.unknowns[k]; h += line(`→ <b>${u.name} = ${fmt(eq.solution[u.key])} ${u.unit}</b>`, true); solved[u.key] = eq.solution[u.key]; });
+          continue;
+        }
+        const q = eq.equations[st.eq], u = eq.unknowns[st.k], val = eq.solution[u.key];
+        h += `<div class="interval"><div class="iv-head">${q.title}   →   ${u.name}</div>` + hint(q.why);
+        if (q.rows) h += table(['siła', 'wartość [kN]', 'punkt', 'ramię [m]', 'obrót', 'moment [kNm]'], q.rows);
+        equationLines(q, eq.unknowns, solved).forEach((l, i) => { h += line(`${i === 0 ? `<span class="eq-title">${q.title}:</span> ` : '⇒  '}${l} = 0`); });
+        const expl = Math.abs(st.coef - 1) < 1e-12 ? `${u.name} = ` : `${u.name} = ${fmt(st.rhs)} / ${par(st.coef)} = `;
+        h += line(`→ ${expl}<b>${fmt(val)} ${u.unit}</b>${val < -5e-4 ? ' <span class="hint">(ujemna: zwrot przeciwny do założonego)</span>' : ''}`, true) + '</div>';
+        solved[u.key] = val;
+      }
+      // kontrola niezależna: momenty względem punktu, którego nie używaliśmy
+      const usedPts = eq.equations.filter((q) => q.point).map((q) => q.point);
+      const C = [...frame.nodes].reverse().find((n, i) => used.has(frame.nodes.length - 1 - i) && !usedPts.includes(n)) || frame.nodes[frame.nodes.length - 1];
+      const ctrl = []; let sumM = 0;
+      const add = (val, text) => { if (Math.abs(val) < 1e-9) return; sumM += val; ctrl.push(`${sg(val)} ${text}`); };
+      eq.unknowns.forEach((u) => {
+        const v = eq.solution[u.key];
+        if (u.kind === 'V') add(v * (u.x - C.x), `${fmt(Math.abs(v))}·${fmt(Math.abs(u.x - C.x))}`);
+        else if (u.kind === 'H') add(-v * (u.y - C.y), `${fmt(Math.abs(v))}·${fmt(Math.abs(u.y - C.y))}`);
+        else add(v, fmt(Math.abs(v)));
+      });
+      forces.forEach((f) => { add((f.x - C.x) * f.fy, `${fmt(Math.abs(f.fy))}·${fmt(Math.abs(f.x - C.x))}`); add(-(f.y - C.y) * f.fx, `${fmt(Math.abs(f.fx))}·${fmt(Math.abs(f.y - C.y))}`); });
+      couples.forEach((cp) => add(cp.M, fmt(Math.abs(cp.M))));
+      const scale = Math.max(1, res.max.M || 0, res.max.T || 0);
+      h += hint(`Kontrola równaniem, którego nie używaliśmy: suma momentów wszystkich sił (z policzonymi reakcjami) względem węzła ${frame.nodes.indexOf(C) + 1}, punkt (${fmt(C.x)}; ${fmt(C.y)}), musi wyjść zero.`)
+        + line(`ΣM<sub>węzeł ${frame.nodes.indexOf(C) + 1}</sub> = ${join(ctrl)} = <b>${fmt(sumM)}</b> ${Math.abs(sumM) < 1e-6 * scale ? '✓' : '– nie zgadza się!'}`);
+      let maxDiff = 0;
+      res.reactions.forEach((R) => {
+        const L = eq.letters[frame.supports.findIndex((s) => s.node === R.node)];
+        [['H', R.rx], ['V', R.ry], ['M', R.mz]].forEach(([k, v]) => { if (eq.solution[k + L] !== undefined) maxDiff = Math.max(maxDiff, Math.abs(eq.solution[k + L] - v)); });
+      });
+      h += hint(`Druga kontrola: te same wartości daje solver (metoda sztywności)${maxDiff < 1e-4 * Math.max(1, res.max.T, res.max.N) ? ' ✓' : ` – różnica ${fmt(maxDiff, 4)}!`}.`);
+    } else {
+      const why = { niewyznaczalna: fm ? 'Reakcje ramy niewyznaczalnej wynikają z metody sił: R = R<sub>P</sub> + ΣX<sub>i</sub>·R<sub>i</sub> (krok 2). Te same wartości daje solver:' : 'Rama jest statycznie niewyznaczalna: niewiadomych jest więcej niż równań równowagi, więc samą statyką reakcji nie policzymy. Brakujące równania daje warunek zgodności przemieszczeń (metoda sił).', zamknieta: 'Rama ma zamknięty obwód prętów – reakcji i sił wewnętrznych nie da się rozpisać prostą metodą przekrojów.', 'podwojna-podpora': 'W jednym węźle są dwie podpory.' }[eq.reason] || 'Reakcje policzone przez solver.';
+      h += hint(`${why} Wartości z solvera:`);
+      res.reactions.forEach((R) => {
+        const L = letters[frame.supports.findIndex((s) => s.node === R.node)] || '?';
+        h += line(`<b>H<sub>${L}</sub> = ${fmt(R.rx)} kN, V<sub>${L}</sub> = ${fmt(R.ry)} kN${hasR(R.type, 'M') ? `, M<sub>${L}</sub> = ${fmt(R.mz)} kNm` : ''}</b>`);
+      });
+    }
+    h += '</div></details>';
+
+    // krok 3
+    h += `<details open class="step"><summary><b>${nS}.</b> Siły przekrojowe w prętach (metoda przekrojów)</summary><div class="step-body">`
+      + hint('Po co: N, T, M w każdym przekroju są potrzebne do wykresów i wymiarowania. Dla każdego pręta przecinamy ramę tuż za jego początkiem i bierzemy część ramy „przed prętem” (wszystko, co jest połączone z początkiem pręta, gdy sam pręt usuniemy). Siły tej części muszą zostać zrównoważone przez siły wewnętrzne w przekroju.')
+      + hint('Sumę sił tej części (ΣF<sub>x</sub>, ΣF<sub>y</sub>) rzutujemy na oś pręta i na kierunek do niej prostopadły, a sumę momentów liczymy względem początku pręta: <b>N = −(ΣF<sub>x</sub>·cos α + ΣF<sub>y</sub>·sin α)</b>, <b>T = −ΣF<sub>x</sub>·sin α + ΣF<sub>y</sub>·cos α</b>, <b>M = −ΣM</b>. Minus przy N: wypadkowa skierowana wzdłuż pręta ku jego końcowi ściska pręt, a N dodatnie to rozciąganie. M dodatni rozciąga włókna po prawej stronie pręta, patrząc od jego początku do końca (dla rygla rysowanego od lewej do prawej są to włókna dolne).')
+      + hint('Wzdłuż pręta (współrzędna s od początku pręta albo odcinka): <b>N(s) = N₀ − p·s</b>, <b>T(s) = T₀ − q·s</b>, <b>M(s) = M₀ + T₀·s − q·s²/2</b>, gdzie q to składowa obciążenia ciągłego prostopadła do pręta (dodatnia, gdy działa w prawo patrząc od początku do końca pręta), a p składowa wzdłuż pręta (dodatnia w stronę końca). Dla obciążenia liniowo zmiennego dochodzą wyrazy −Δq·s²/(2l) w T i −Δq·s³/(6l) w M. Pręt z siłami skupionymi lub obciążeniem na części długości dzielimy na odcinki: siła skupiona daje skok T (i N), moment skupiony skok M.');
+    const SUPL = 'ᵃᵇᶜᵈᵉᶠᵍʰ';
+    res.members.forEach((mr, m) => {
+      const mb = frame.members[m], sf = startForces(frame, res.reactions, m);
+      const ni = frame.nodes[mb.i], nj = frame.nodes[mb.j];
+      h += `<div class="interval"><div class="iv-head">Pręt ${m + 1} (węzeł ${mb.i + 1} → ${mb.j + 1})${mb.hi ? ', przegub na początku' : ''}${mb.hj ? ', przegub na końcu' : ''}</div>`
+        + line(`L = √((${fmt(nj.x)} − ${par(ni.x)})² + (${fmt(nj.y)} − ${par(ni.y)})²) = <b>${fmt(mr.L)} m</b>,   cos α = (${fmt(nj.x)} − ${par(ni.x)})/${fmt(mr.L)} = <b>${fmt(mr.c, 3)}</b>,   sin α = (${fmt(nj.y)} − ${par(ni.y)})/${fmt(mr.L)} = <b>${fmt(mr.s, 3)}</b>`);
+      if (sf) {
+        if (sf.rows.length) {
+          h += hint(`Siły działające na część ramy przed prętem. Moment każdej siły względem początku pręta, punkt (${fmt(ni.x)}; ${fmt(ni.y)}): (x − x₀)·F<sub>y</sub> − (y − y₀)·F<sub>x</sub>.`)
+            + table(['siła', 'F<sub>x</sub> [kN]', 'F<sub>y</sub> [kN]', 'punkt', 'moment względem początku pręta [kNm]'], sf.rows, ['Σ', `<b>${fmt(sf.Rx)}</b>`, `<b>${fmt(sf.Ry)}</b>`, '', `<b>${fmt(sf.Mz)}</b>`]);
+        } else h += hint('Na część ramy przed prętem nie działa żadna siła (początek pręta jest swobodnym końcem), więc ΣF<sub>x</sub> = ΣF<sub>y</sub> = ΣM = 0.');
+        h += line(`N₀ = −(ΣF<sub>x</sub>·cos α + ΣF<sub>y</sub>·sin α) = −(${par(sf.Rx)}·${par(sf.c, 3)} + ${par(sf.Ry)}·${par(sf.s, 3)}) = −(${fmt(sf.Rx * sf.c)} + ${par(sf.Ry * sf.s)}) = <b>${fmt(sf.N)} kN</b>${sf.N > 5e-4 ? ' (rozciąganie)' : sf.N < -5e-4 ? ' (ściskanie)' : ''}`, true)
+          + line(`T₀ = −ΣF<sub>x</sub>·sin α + ΣF<sub>y</sub>·cos α = −${par(sf.Rx)}·${par(sf.s, 3)} + ${par(sf.Ry)}·${par(sf.c, 3)} = ${fmt(-sf.Rx * sf.s)} + ${par(sf.Ry * sf.c)} = <b>${fmt(sf.T0)} kN</b>`, true)
+          + line(`M₀ = −ΣM = ${Math.abs(sf.Mz) < 5e-4 ? '' : `−${par(sf.Mz)} = `}<b>${fmt(sf.M0)} kNm</b>`, true);
+      } else {
+        h += line(`Wartości na początku pręta z solvera (rama z zamkniętym obwodem, części „przed prętem” nie da się odciąć): N₀ = ${fmt(mr.N0)} kN, T₀ = ${fmt(mr.T0)} kN, M₀ = ${fmt(mr.M0)} kNm`);
+      }
+      const many = mr.parts.length > 1;
+      mr.parts.forEach((p, k) => {
+        const sn = `s${sub(m + 1)}${many ? (SUPL[k] || '') : ''}`;
+        if (many) {
+          let head = `Odcinek ${k + 1}: od ${fmt(p.t0)} do ${fmt(p.t1)} m od początku pręta, 0 ≤ ${sn} ≤ ${fmt(p.l)} m`;
+          h += line(`<b>${head}</b>`, false, 'margin-top:8px');
+          if (k > 0) {
+            const prev = mr.parts[k - 1];
+            const here = [...forces.filter((f) => f.member === m && f.s !== undefined && Math.abs(f.s - p.t0) < 1e-6).map((f) => `siła ${f.name} = ${fmt(Math.hypot(f.fx, f.fy))} kN`),
+              ...couples.filter((cp) => cp.member === m && Math.abs(cp.s - p.t0) < 1e-6).map((cp) => `moment ${cp.name} = ${fmt(cp.M)} kNm`)];
+            const jumps = [['N', prev.N1, p.N0, 'kN'], ['T', prev.T1, p.T0, 'kN'], ['M', prev.M1, p.M0, 'kNm']].filter((j) => Math.abs(j[2] - j[1]) > 5e-4)
+              .map((j) => `${j[0]}: ${fmt(j[1])} → ${fmt(j[2])} (skok o ${fmt(j[2] - j[1])} ${j[3]})`);
+            h += hint(`Na początku odcinka ${here.length ? `działa: ${here.join(', ')}` : 'zaczyna się lub kończy obciążenie ciągłe'}. ${jumps.length ? `Skoki wartości: ${jumps.join('; ')}.` : 'N, T i M przechodzą bez skoku, zmienia się tylko kształt wykresów.'} Wartości startowe odcinka: N₀ = ${fmt(p.N0)} kN, T₀ = ${fmt(p.T0)} kN, M₀ = ${fmt(p.M0)} kNm.`);
+          }
+        }
+        const P = partPolys(p);
+        const q = -p.qa, dq = -(p.qb - p.qa), pa = p.pa, dp = p.pb - p.pa;
+        const hasQ = Math.abs(p.qa) > 1e-9 || Math.abs(p.qb) > 1e-9, hasP = Math.abs(p.pa) > 1e-9 || Math.abs(p.pb) > 1e-9;
+        if (hasQ || hasP) {
+          h += line(`Obciążenie ciągłe na odcinku w osiach pręta: prostopadłe q = ${fmt(q)}${Math.abs(dq) > 1e-9 ? ` → ${fmt(-p.qb)} (Δq = ${fmt(dq)})` : ''} kN/m, wzdłuż pręta p = ${fmt(pa)}${Math.abs(dp) > 1e-9 ? ` → ${fmt(p.pb)} (Δp = ${fmt(dp)})` : ''} kN/m`);
+        }
+        // N
+        const nS = ['+ N₀'], nN = [`${sg(p.N0)} ${fmt(Math.abs(p.N0))}`];
+        if (hasP) { nS.push(`− p·${sn}`); nN.push(`− ${par(pa)}·${sn}`); if (Math.abs(dp) > 1e-9) { nS.push(`− Δp·${sn}²/(2l)`); nN.push(`− ${par(dp)}·${sn}²/(2·${fmt(p.l)})`); } }
+        h += line(`N(${sn}) = ${join(nS)} = ${join(nN)}`)
+          + line(`N(${sn}) = <b>${poly(P.N, sn)}</b> [kN]${Math.abs(p.N0 - p.N1) < 5e-4 ? (p.N0 > 5e-4 ? ' (stałe, rozciąganie)' : p.N0 < -5e-4 ? ' (stałe, ściskanie)' : '') : `   →   N(0) = ${fmt(p.N0)},   N(${fmt(p.l)}) = ${subEq(P.N, p.l)}<b>${fmt(p.N1)} kN</b>`}`, true);
+        // T
+        const tS = ['+ T₀'], tN = [`${sg(p.T0)} ${fmt(Math.abs(p.T0))}`];
+        if (hasQ) { tS.push(`− q·${sn}`); tN.push(`− ${par(q)}·${sn}`); if (Math.abs(dq) > 1e-9) { tS.push(`− Δq·${sn}²/(2l)`); tN.push(`− ${par(dq)}·${sn}²/(2·${fmt(p.l)})`); } }
+        h += line(`T(${sn}) = ${join(tS)} = ${join(tN)}`)
+          + line(`T(${sn}) = <b>${poly(P.T, sn)}</b> [kN]   →   T(0) = ${fmt(p.T0)},   T(${fmt(p.l)}) = ${subEq(P.T, p.l)}<b>${fmt(p.T1)} kN</b>`, true);
+        // M
+        const mS = ['+ M₀', `+ T₀·${sn}`], mN = [`${sg(p.M0)} ${fmt(Math.abs(p.M0))}`, `+ ${par(p.T0)}·${sn}`];
+        if (hasQ) { mS.push(`− q·${sn}²/2`); mN.push(`− ${par(q)}·${sn}²/2`); if (Math.abs(dq) > 1e-9) { mS.push(`− Δq·${sn}³/(6l)`); mN.push(`− ${par(dq)}·${sn}³/(6·${fmt(p.l)})`); } }
+        h += line(`M(${sn}) = ${join(mS)} = ${join(mN)}`)
+          + line(`M(${sn}) = <b>${poly(P.M, sn)}</b> [kNm]   →   M(0) = ${fmt(p.M0)},   M(${fmt(p.l)}) = ${subEq(P.M, p.l)}<b>${fmt(p.M1)} kNm</b>`, true)
+          + line(`kontrola różniczkowa: dM/d${sn} = ${poly([P.M[1], 2 * P.M[2], 3 * P.M[3]], sn)} = T(${sn}) ✓`);
+        p.extrema.forEach((ex) => {
+          const se = ex.s - p.t0;
+          h += hint('Moment ma ekstremum tam, gdzie jego pochodna, czyli siła tnąca, jest zerem:')
+            + (Math.abs(P.T[2]) < 1e-9 && Math.abs(P.T[1]) > 1e-12
+              ? line(`T(${sn}) = 0:   ${poly(P.T, sn)} = 0   →   ${sn} = ${fmt(-P.T[0])} / ${par(P.T[1])} = <b>${fmt(se)} m</b>${many ? ` (${fmt(ex.s)} m od początku pręta)` : ''}`)
+              : quadLines(P.T, sn, se, p.l).map((l) => line(l)).join('') + (many ? line(`czyli ${fmt(p.t0)} + ${fmt(se)} = ${fmt(ex.s)} m od początku pręta`) : ''))
+            + line(`M<sub>ekstr</sub> = M(${fmt(se)}) = ${subEq(P.M, se)}<b>${fmt(ex.M)} kNm</b>`, true);
+        });
+      });
+      h += '</div>';
+    });
+    h += hint('Kontrole wykresów: w każdym węźle, w którym nie działa moment skupiony, momenty na końcach zbiegających się prętów muszą się równoważyć (w narożu dwóch prętów: ta sama wartość po tej samej stronie naroża); na końcu pręta z przegubem i na swobodnym końcu M = 0.')
+      + '</div></details>';
+    return h;
+  }
+
+  globalThis.StatykaFrameSteps = { buildHtml, equilibrium, equationLines, startForces, activeLoads, partPolys, evalPoly, polySub, isTree, supportLetters };
+})();
+
+</script>
+<script>
+/*
+  force-method.js — metoda sił krok po kroku dla ram płaskich statycznie niewyznaczalnych.
+
+  Przebieg (jak w zeszycie):
+   1. Układ podstawowy: student wybiera n więzów do usunięcia (reakcje podpór albo przeguby wstawione na końcach
+      prętów w węzłach). Sprawdzamy, że to dokładnie n więzów, że układ podstawowy ma n = 0 i nie jest mechanizmem.
+   2. Stan P: układ podstawowy z obciążeniem, wykres M_P.
+   3. Stany jednostkowe: w miejscu i-tego usuniętego więzu siła (albo para momentów) X_i = 1, wykres M_i.
+   4. Współczynniki: EI·δ_ik = Σ ∫ M_i·M_k ds / k,  EI·Δ_iP = Σ ∫ M_i·M_P ds / k  (k = mnożnik sztywności pręta),
+      całki wzorem Simpsona na odcinkach pręta; wpływ sił N i T pomijamy, jak w obliczeniach ręcznych ram.
+   5. Równania kanoniczne: Σ_k δ_ik·X_k + Δ_iP = 0.
+   6. Wynik: M = M_P + Σ X_i·M_i (porównany z solverem) i reakcje R = R_P + Σ X_i·R_i.
+   7. Kontrola kinematyczna: Σ ∫ M·M_s ds / k = 0, gdzie M_s = Σ M_i.
+
+  Każdy stan to zwykłe analyzeFrame (frame-engine.js) na układzie podstawowym, więc wykresy i liczby pochodzą z tego
+  samego silnika, co reszta strony. Wymaga engine.js, frame-engine.js i frame-steps.js.
+*/
+(() => {
+  const E = globalThis.StatykaEngine;
+  const FS = globalThis.StatykaFrameSteps;
+
+  // ---------- formatowanie (jak w frame-steps.js) ----------
+  const fmt = (v, d) => {
+    if (Math.abs(v) < 5e-4) v = 0;
+    let s = v.toFixed(d === undefined ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' ? '0' : s.replace('-', '−');
+  };
+  const par = (v, d) => (v < -5e-4 ? `(${fmt(v, d)})` : fmt(v, d));
+  const sg = (v) => (v < -5e-4 ? '−' : '+');
+  const join = (terms) => (terms.length ? terms.join(' ').replace(/^\+ /, '').replace(/^− /, '−') : '0');
+  const SUBD = '₀₁₂₃₄₅₆₇₈₉';
+  const sub = (n) => String(n).split('').map((ch) => SUBD[+ch]).join('');
+  const xh = (i) => `X<sub>${i + 1}</sub>`;          // nazwa niewiadomej w HTML
+  const xs = (i) => `X${sub(i + 1)}`;                 // ta sama nazwa w SVG
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const TYPE_OF = { 111: 'fixed', 110: 'pin', '010': 'rollerX', 100: 'rollerY', '011': 'slideX', 101: 'slideY', '001': 'rot' };
+
+  // ---------- wielomiany (współczynniki od wyrazu wolnego) ----------
+  const pmul = (a, b) => { const r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return r; };
+  const pint = (c, l) => c.reduce((s, v, k) => s + v * l ** (k + 1) / (k + 1), 0);
+  const pval = (c, x) => c.reduce((s, v, k) => s + v * x ** k, 0);
+  const padd = (a, b, f) => { const r = a.slice(); b.forEach((v, k) => { r[k] = (r[k] || 0) + f * v; }); return r; };
+  const poly = (c, x) => {
+    const parts = [];
+    c.forEach((v, p) => {
+      if (Math.abs(v) < 5e-4) return;
+      const mag = fmt(Math.abs(v), p >= 2 ? 4 : 3), xx = p === 0 ? '' : p === 1 ? x : `${x}${p === 2 ? '²' : '³'}`;
+      parts.push({ sign: v < 0 ? '−' : '+', body: p === 0 ? mag : (Math.abs(Math.abs(v) - 1) < 5e-4 ? xx : `${mag}${xx}`) });
+    });
+    if (!parts.length) return '0';
+    return parts.map((p, i) => (i === 0 ? (p.sign === '−' ? '−' : '') + p.body : ` ${p.sign} ${p.body}`)).join('');
+  };
+
+  // ---------- więzy, które student może usunąć ----------
+  // { id, type:'support', sup, kind:'H'|'V'|'M', node }  albo  { id, type:'end', member, end:'i'|'j', node }
+  function candidates(frame) {
+    const out = [], letters = FS.supportLetters(frame);
+    frame.supports.forEach((s, si) => {
+      const fx = E.SUPPORT_FIX[s.type]; if (!fx || !frame.nodes[s.node]) return;
+      const L = letters[si];
+      [['H', 0, 'reakcja pozioma'], ['V', 1, 'reakcja pionowa'], ['M', 2, 'moment utwierdzenia']].forEach(([kind, k, what]) => {
+        if (fx[k]) out.push({ id: `S${si}${kind}`, type: 'support', sup: si, kind, node: s.node, unit: kind === 'M' ? 'kNm' : 'kN',
+          name: `${kind}<sub>${L}</sub>`, label: `${kind}<sub>${L}</sub>: ${what} podpory ${L} (węzeł ${s.node + 1})` });
+      });
+    });
+    const att = frame.nodes.map(() => 0);
+    frame.members.forEach((mb) => { if (att[mb.i] !== undefined) att[mb.i]++; if (att[mb.j] !== undefined) att[mb.j]++; });
+    frame.members.forEach((mb, m) => {
+      [['i', mb.i, mb.hi], ['j', mb.j, mb.hj]].forEach(([end, node, hinged]) => {
+        // przy jednym pręcie w węźle przegub niczego nie przerywa (albo jest tym samym, co usunięcie momentu podpory)
+        if (hinged || !(att[node] >= 2)) return;
+        out.push({ id: `E${m}${end}`, type: 'end', member: m, end, node, unit: 'kNm',
+          name: `M w węźle ${node + 1} (pręt ${m + 1})`, label: `przegub w węźle ${node + 1} na ${end === 'i' ? 'początku' : 'końcu'} pręta ${m + 1}: niewiadomą jest moment zginający w pręcie ${m + 1} przy węźle ${node + 1}` });
+      });
+    });
+    return out;
+  }
+
+  // układ podstawowy: rama bez wybranych więzów (podpory zmieniają rodzaj, na końcach prętów pojawiają się przeguby)
+  function basicFrame(frame, chosen) {
+    const f = clone(frame), letters = FS.supportLetters(frame);
+    f.endMoments = [];
+    const rem = frame.supports.map(() => ({ H: false, V: false, M: false }));
+    chosen.forEach((c) => { if (c.type === 'support') rem[c.sup][c.kind] = true; else f.members[c.member][c.end === 'i' ? 'hi' : 'hj'] = true; });
+    f.supports = []; f.letters = []; // litery podpór zostają jak w ramie wyjściowej, nawet gdy jakaś podpora zniknie
+    frame.supports.forEach((s, si) => {
+      const fx = E.SUPPORT_FIX[s.type]; if (!fx) return;
+      const left = [fx[0] && !rem[si].H, fx[1] && !rem[si].V, fx[2] && !rem[si].M].map((b) => (b ? 1 : 0)).join('');
+      if (left !== '000') { f.supports.push({ node: s.node, type: TYPE_OF[left] }); f.letters.push(letters[si]); }
+    });
+    return f;
+  }
+
+  // stan jednostkowy: układ podstawowy bez obciążeń, w miejscu usuniętego więzu X = 1
+  function unitFrame(basic, c, sign) {
+    const f = clone(basic);
+    f.nodeLoads = []; f.memberLoads = []; f.endMoments = [];
+    f.members.forEach((mb) => { delete mb.q1; delete mb.q2; });
+    if (c.type === 'support') {
+      // H w prawo, V w górę (Fy w modelu jest dodatnie w dół), M przeciwnie do wskazówek zegara
+      f.nodeLoads.push({ node: c.node, Fx: c.kind === 'H' ? 1 : 0, Fy: c.kind === 'V' ? -1 : 0, M: c.kind === 'M' ? 1 : 0 });
+    } else {
+      // para momentów: jeden na końcu pręta (po stronie przegubu), drugi na resztę węzła;
+      // gdy w węźle nie zostaje żaden pręt bez przegubu, drugi moment przejmuje utwierdzenie
+      f.endMoments.push({ member: c.member, end: c.end, M: sign });
+      const shared = f.members.some((mb) => (mb.i === c.node && !mb.hi) || (mb.j === c.node && !mb.hj));
+      if (shared) f.nodeLoads.push({ node: c.node, Fx: 0, Fy: 0, M: -sign });
+    }
+    return f;
+  }
+
+  // propozycja układu podstawowego: najpierw więzy ostatniej podpory (M, H, V), potem przeguby w węzłach;
+  // każdy więz bierzemy tylko wtedy, gdy obniża n o jeden i nie robi z ramy mechanizmu
+  function suggest(frame) {
+    const res0 = E.analyzeFrame(frame); if (!res0.ok || res0.degree <= 0) return [];
+    const cands = candidates(frame), letters = FS.supportLetters(frame);
+    const sup = cands.filter((c) => c.type === 'support').sort((a, b) => (letters[b.sup] < letters[a.sup] ? -1 : letters[b.sup] > letters[a.sup] ? 1 : 'MHV'.indexOf(a.kind) - 'MHV'.indexOf(b.kind)));
+    const order = sup.concat(cands.filter((c) => c.type === 'end'));
+    const chosen = []; let deg = res0.degree;
+    for (const c of order) {
+      if (deg === 0) break;
+      const r = E.analyzeFrame(basicFrame(frame, chosen.concat([c])));
+      if (r.ok && r.degree === deg - 1) { chosen.push(c); deg--; }
+    }
+    return deg === 0 ? chosen.map((c) => c.id) : [];
+  }
+
+  // ---------- obliczenia ----------
+  function analyze(frame, ids, res0) {
+    res0 = res0 || E.analyzeFrame(frame);
+    const cands = candidates(frame);
+    const chosen = (ids || []).map((id) => cands.find((c) => c.id === id)).filter(Boolean);
+    const out = { ok: false, n: res0.degree, cands, chosen, res0 };
+    if (!res0.ok) { out.reason = 'mechanizm-wyjsciowy'; return out; }
+    if (res0.degree <= 0) { out.reason = 'wyznaczalna'; return out; }
+    const basic = basicFrame(frame, chosen), resP = E.analyzeFrame(basic);
+    Object.assign(out, { basic, resP });
+    if (chosen.length !== res0.degree) { out.reason = 'liczba'; return out; }
+    if (!resP.ok) { out.reason = 'mechanizm'; return out; }
+    if (resP.degree !== 0) { out.reason = 'stopien'; return out; }
+
+    // stany jednostkowe; dla przegubu zwrot pary momentów dobieramy tak, żeby M w przekroju przy przegubie było +1
+    out.units = chosen.map((c) => {
+      let f = unitFrame(basic, c, 1), r = E.analyzeFrame(f);
+      if (c.type === 'end' && r.ok) {
+        const v = c.end === 'i' ? r.members[c.member].M0 : r.members[c.member].M1;
+        if (v < 0) { f = unitFrame(basic, c, -1); r = E.analyzeFrame(f); }
+      }
+      return { c, frame: f, res: r };
+    });
+    if (out.units.some((u) => !u.res.ok)) { out.reason = 'mechanizm'; return out; }
+
+    // odcinki całkowania: odcinki pręta ze stanu P (tam zmienia się obciążenie); wykresy M_i są na nich liniowe
+    out.pieces = [];
+    frame.members.forEach((mb, m) => {
+      const k = mb.k > 0 ? mb.k : 1, many = resP.members[m].parts.length > 1;
+      resP.members[m].parts.forEach((p, pi) => {
+        const P = FS.partPolys(p).M;
+        const U = out.units.map((u) => { const a = u.res.members[m].fn.M(p.t0), b = u.res.members[m].fn.M(p.t1); return [a, (b - a) / p.l]; });
+        out.pieces.push({ m, pi, many, k, t0: p.t0, t1: p.t1, l: p.l, P, U, cubic: Math.abs(P[3] || 0) > 1e-12 });
+      });
+    });
+    // wartości wykresu na odcinku: początek, środek, koniec
+    const tri = (c, l) => [pval(c, 0), pval(c, l / 2), pval(c, l)];
+    const integral = (pc, f, g) => {
+      const exact = pint(pmul(f, g), pc.l) / pc.k, a = tri(f, pc.l), b = tri(g, pc.l);
+      const simpson = pc.l / 6 * (a[0] * b[0] + 4 * a[1] * b[1] + a[2] * b[2]) / pc.k;
+      return { exact, simpson, a, b, isSimpson: Math.abs(exact - simpson) <= 1e-9 * Math.max(1, Math.abs(exact)) };
+    };
+    const coef = (fi, gi) => {
+      const rows = []; let sum = 0;
+      out.pieces.forEach((pc) => {
+        const f = pc.U[fi], g = gi === 'P' ? pc.P : pc.U[gi];
+        const r = integral(pc, f, g); sum += r.exact;
+        rows.push(Object.assign(r, { pc, f, g }));
+      });
+      return { value: sum, rows };
+    };
+    const n = chosen.length;
+    out.delta = []; out.deltaRows = []; out.DP = []; out.DPRows = [];
+    for (let i = 0; i < n; i++) {
+      out.delta.push([]); out.deltaRows.push([]);
+      for (let k = 0; k < n; k++) {
+        if (k < i) { out.delta[i][k] = out.delta[k][i]; out.deltaRows[i][k] = null; continue; } // δ_ik = δ_ki (twierdzenie Maxwella)
+        const c = coef(i, k); out.delta[i][k] = c.value; out.deltaRows[i][k] = c.rows;
+      }
+      const d = coef(i, 'P'); out.DP.push(d.value); out.DPRows.push(d.rows);
+    }
+    const X = E.solveLinear(out.delta.map((r) => r.slice()), out.DP.map((v) => -v));
+    if (!X) { out.reason = 'osobliwa'; return out; }
+    out.X = X;
+
+    // wykres końcowy na każdym odcinku: M = M_P + Σ X_i·M_i
+    out.pieces.forEach((pc) => {
+      let c = pc.P.slice(); pc.U.forEach((u, i) => { c = padd(c, u, X[i]); });
+      pc.F = c;
+      const d = [c[1] || 0, 2 * (c[2] || 0), 3 * (c[3] || 0)], roots = [];
+      if (Math.abs(d[2]) > 1e-12) { const D = d[1] * d[1] - 4 * d[2] * d[0]; if (D >= 0) { const q = Math.sqrt(D); roots.push((-d[1] + q) / (2 * d[2]), (-d[1] - q) / (2 * d[2])); } }
+      else if (Math.abs(d[1]) > 1e-12) roots.push(-d[0] / d[1]);
+      pc.extrema = roots.filter((x) => x > 1e-6 * pc.l && x < pc.l * (1 - 1e-6)).map((x) => ({ s: x, M: pval(c, x) }));
+    });
+    // porównanie z solverem ramy wyjściowej
+    let diff = 0;
+    out.pieces.forEach((pc) => {
+      const fn = res0.members[pc.m].fn.M;
+      [[1e-7, 1e-7 * pc.l], [0.5, pc.l / 2], [1 - 1e-7, pc.l * (1 - 1e-7)]].forEach(([w, s]) => { diff = Math.max(diff, Math.abs(pval(pc.F, s) - fn(pc.t0 + w * pc.l))); });
+    });
+    out.maxDiff = diff; out.solverOk = diff <= 1e-3 * Math.max(1, res0.max.M);
+
+    // reakcje: R = R_P + Σ X_i·R_i; usunięta reakcja to sama niewiadoma X_i
+    const reactAt = (res, node) => res.reactions.find((R) => R.node === node) || { rx: 0, ry: 0, mz: 0 };
+    const letters = FS.supportLetters(frame);
+    out.reactions = [];
+    frame.supports.forEach((s, si) => {
+      const fx = E.SUPPORT_FIX[s.type]; if (!fx) return;
+      [['H', 0, 'rx'], ['V', 1, 'ry'], ['M', 2, 'mz']].forEach(([kind, k, key]) => {
+        if (!fx[k]) return;
+        const xi = chosen.findIndex((c) => c.type === 'support' && c.sup === si && c.kind === kind);
+        const terms = xi >= 0 ? [] : [{ v: reactAt(resP, s.node)[key], name: 'R<sub>P</sub>' }];
+        if (xi < 0) out.units.forEach((u, i) => terms.push({ v: X[i] * reactAt(u.res, s.node)[key], f: reactAt(u.res, s.node)[key], i }));
+        const value = xi >= 0 ? X[xi] : terms.reduce((a, t) => a + t.v, 0);
+        out.reactions.push({ name: `${kind}<sub>${letters[si]}</sub>`, unit: kind === 'M' ? 'kNm' : 'kN', value, xi, terms, solver: reactAt(res0, s.node)[key] });
+      });
+    });
+
+    // kontrola kinematyczna z M_s = Σ M_i
+    let kin = 0, kinScale = 0;
+    out.kinRows = out.pieces.map((pc) => {
+      let s = [0, 0]; pc.U.forEach((u) => { s = padd(s, u, 1); });
+      const r = integral(pc, s, pc.F); kin += r.exact; kinScale += Math.abs(pint(pmul(s.map(Math.abs), pc.F.map(Math.abs)), pc.l) / pc.k);
+      return Object.assign(r, { pc, f: s, g: pc.F });
+    });
+    out.kin = kin; out.kinOk = Math.abs(kin) <= 1e-6 * Math.max(1, kinScale);
+    out.ok = true;
+    return out;
+  }
+
+  // ---------- rysunki (małe SVG) ----------
+  function arrowTo(x1, y1, x2, y2, cls) {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, bx = x2 - ux * 9, by = y2 - uy * 9;
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x2 - ux * 7).toFixed(1)}" y2="${(y2 - uy * 7).toFixed(1)}" class="${cls}"/>`
+      + `<polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(bx - uy * 4).toFixed(1)},${(by + ux * 4).toFixed(1)} ${(bx + uy * 4).toFixed(1)},${(by - ux * 4).toFixed(1)}" class="${cls}-head"/>`;
+  }
+  const arcCCW = (x, y, r, cls) => `<path d="M ${(x + r).toFixed(1)} ${(y + 4).toFixed(1)} A ${r} ${r} 0 1 0 ${(x + r).toFixed(1)} ${(y - 4).toFixed(1)}" class="${cls}"/>`
+    + `<polygon points="${(x + r).toFixed(1)},${(y - 9).toFixed(1)} ${(x + r - 4).toFixed(1)},${(y - 2).toFixed(1)} ${(x + r + 4).toFixed(1)},${(y - 2).toFixed(1)}" class="${cls}-head"/>`;
+
+  function miniSvg(frame, o) {
+    const W = 340, H = 230, MG = 46;
+    const used = new Set(); frame.members.forEach((mb) => { used.add(mb.i); used.add(mb.j); });
+    const pts = frame.nodes.filter((_, k) => used.has(k)); if (!pts.length) return '';
+    const minx = Math.min(...pts.map((p) => p.x)), maxx = Math.max(...pts.map((p) => p.x));
+    const miny = Math.min(...pts.map((p) => p.y)), maxy = Math.max(...pts.map((p) => p.y));
+    const sc = Math.min((W - 2 * MG) / Math.max(maxx - minx, 1), (H - 2 * MG) / Math.max(maxy - miny, 1), 70);
+    const ox = (W - (maxx - minx) * sc) / 2, oy = H - (H - (maxy - miny) * sc) / 2;
+    const X = (x) => ox + (x - minx) * sc, Y = (y) => oy - (y - miny) * sc;
+    const boxes = [];
+    const pill = (x, y, str, anchor, cls) => {
+      const w = Math.round(str.length * 6.4 + 10), h = 17, rx = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+      const b = { x: rx, y: y - h / 2, w, h };
+      if (b.x < 1 || b.y < 1 || b.x + w > W - 1 || b.y + h > H - 1) return '';
+      for (const u of boxes) if (b.x < u.x + u.w + 2 && u.x < b.x + w + 2 && b.y < u.y + u.h + 2 && u.y < b.y + h + 2) return '';
+      boxes.push(b);
+      return `<rect x="${rx.toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="${w}" height="${h}" rx="8" class="pill${cls ? ' pill-' + cls : ''}"/>`
+        + `<text x="${(rx + w / 2).toFixed(1)}" y="${(y + 4).toFixed(1)}" class="pill-text${cls ? ' pill-text-' + cls : ''}" text-anchor="middle">${esc(str)}</text>`;
+    };
+    let g = '', top = '';
+    // wykres M po stronie włókien rozciąganych: przesunięcie (sin α, cos α) na ekranie, jak na głównym rysunku
+    if (o.diag) {
+      let maxv = 0; o.diag.forEach((d) => d.pts.forEach((p) => { maxv = Math.max(maxv, Math.abs(p.v)); }));
+      if (maxv > 1e-9) {
+        const kk = 32 / maxv;
+        o.diag.forEach((d) => {
+          const g0 = E.memberGeom(frame, d.m), at = (s) => [X(g0.a.x + g0.c * s), Y(g0.a.y + g0.s * s)];
+          const poly = d.pts.map((p) => { const q = at(p.s); return `${(q[0] + g0.s * p.v * kk).toFixed(1)},${(q[1] + g0.c * p.v * kk).toFixed(1)}`; });
+          const a = at(0), b = at(g0.L);
+          g += `<polygon points="${a[0].toFixed(1)},${a[1].toFixed(1)} ${poly.join(' ')} ${b[0].toFixed(1)},${b[1].toFixed(1)}" class="diag-M"/>`;
+          d.labels.forEach((lb) => {
+            if (Math.abs(lb.v) < 5e-3) return;
+            const q = at(lb.s), off = lb.v * kk + Math.sign(lb.v) * 11, al = lb.along || 0;
+            top += pill(q[0] + g0.s * off + g0.c * al, q[1] + g0.c * off - g0.s * al, fmt(lb.v), 'middle');
+          });
+        });
+      }
+    }
+    frame.members.forEach((mb) => {
+      const a = frame.nodes[mb.i], b = frame.nodes[mb.j]; if (!a || !b) return;
+      g += `<line x1="${X(a.x).toFixed(1)}" y1="${Y(a.y).toFixed(1)}" x2="${X(b.x).toFixed(1)}" y2="${Y(b.y).toFixed(1)}" class="fm-member"/>`;
+    });
+    frame.members.forEach((mb) => {
+      const a = frame.nodes[mb.i], b = frame.nodes[mb.j]; if (!a || !b) return;
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, c = (b.x - a.x) / L, s = (b.y - a.y) / L;
+      if (mb.hi) g += `<circle cx="${(X(a.x) + c * 8).toFixed(1)}" cy="${(Y(a.y) - s * 8).toFixed(1)}" r="4" class="hinge"/>`;
+      if (mb.hj) g += `<circle cx="${(X(b.x) - c * 8).toFixed(1)}" cy="${(Y(b.y) + s * 8).toFixed(1)}" r="4" class="hinge"/>`;
+    });
+    // podpory (uproszczone symbole)
+    frame.supports.forEach((sp) => {
+      const n = frame.nodes[sp.node]; if (!n) return;
+      const x = X(n.x), y = Y(n.y), hatch = (yy) => `<line x1="${x - 13}" y1="${yy}" x2="${x + 13}" y2="${yy}" class="hatch"/>`;
+      const tri = `<polygon points="${x},${y + 3} ${x - 9},${y + 18} ${x + 9},${y + 18}" class="support"/>`;
+      const wheels = (cy) => `<circle cx="${x - 5}" cy="${cy}" r="3" class="support"/><circle cx="${x + 5}" cy="${cy}" r="3" class="support"/>`;
+      if (sp.type === 'fixed') g += `<rect x="${x - 13}" y="${y + 1}" width="26" height="5" class="beam"/>` + hatch(y + 8);
+      else if (sp.type === 'pin') g += tri + hatch(y + 19);
+      else if (sp.type === 'rollerX') g += tri + wheels(y + 22) + hatch(y + 26);
+      else if (sp.type === 'rollerY') g += `<polygon points="${x - 3},${y} ${x - 18},${y - 9} ${x - 18},${y + 9}" class="support"/><line x1="${x - 25}" y1="${y - 13}" x2="${x - 25}" y2="${y + 13}" class="hatch"/>`;
+      else if (sp.type === 'slideX') g += `<rect x="${x - 13}" y="${y + 1}" width="26" height="5" class="beam"/>` + wheels(y + 10) + hatch(y + 14);
+      else if (sp.type === 'slideY') g += `<rect x="${x - 6}" y="${y - 13}" width="5" height="26" class="beam"/><circle cx="${x - 10}" cy="${y - 6}" r="3" class="support"/><circle cx="${x - 10}" cy="${y + 6}" r="3" class="support"/><line x1="${x - 14}" y1="${y - 15}" x2="${x - 14}" y2="${y + 15}" class="hatch"/>`;
+      else if (sp.type === 'rot') g += `<rect x="${x - 7}" y="${y - 7}" width="14" height="14" class="support" fill-opacity="0"/>`;
+    });
+    // niewiadome X_i (albo X_i = 1) w miejscach usuniętych więzów
+    (o.marks || []).forEach((mk) => {
+      const c = mk.c, n = frame.nodes[c.node]; if (!n) return;
+      const x = X(n.x), y = Y(n.y);
+      if (c.type === 'support' && c.kind === 'H') { g += arrowTo(x - 38, y, x - 4, y, 'react'); top += pill(x - 22, y - 13, mk.text, 'middle', 'react'); }
+      else if (c.type === 'support' && c.kind === 'V') { g += arrowTo(x, y + 40, x, y + 4, 'react'); top += pill(x + 8, y + 30, mk.text, 'start', 'react'); }
+      else if (c.type === 'support') { g += arcCCW(x, y, 13, 'react'); top += pill(x + 16, y - 20, mk.text, 'start', 'react'); }
+      else {
+        const mb = frame.members[c.member], a = frame.nodes[mb.i], b = frame.nodes[mb.j];
+        const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, cx = (b.x - a.x) / L, sx = (b.y - a.y) / L, dir = c.end === 'i' ? 1 : -1;
+        const px = x + dir * cx * 8, py = y - dir * sx * 8;
+        g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="11" class="react" fill="none" stroke-dasharray="3 3"/>`;
+        top += pill(px + dir * cx * 26 + sx * 14, py - dir * sx * 26 + cx * 14, mk.text, 'middle', 'react');
+      }
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" class="fm-svg" role="img" aria-label="${esc(o.title || '')}">${g}${top}</svg>`;
+  }
+
+  // dane do rysunku wykresu M z wyniku analyzeFrame
+  const diagOf = (res) => res.members.map((mr, m) => {
+    const labels = [{ s: 0, v: mr.M0 }, { s: mr.L, v: mr.M1 }];
+    mr.breaks.forEach((br) => { const j = Math.abs(br.M[0] - br.M[1]) > 1e-6; labels.push({ s: br.s, v: br.M[0], along: j ? -20 : 0 }); if (j) labels.push({ s: br.s, v: br.M[1], along: 20 }); });
+    mr.extrema.forEach((ex) => labels.push({ s: ex.s, v: ex.M }));
+    return { m, pts: mr.pts.map((p) => ({ s: p.s, v: p.M })), labels };
+  });
+  // wykres końcowy z wielomianów na odcinkach
+  const diagFinal = (A, frame) => frame.members.map((_, m) => {
+    const ps = A.pieces.filter((pc) => pc.m === m), pts = [], labels = [];
+    ps.forEach((pc, k) => {
+      for (let j = 0; j <= 12; j++) { const s = pc.l * j / 12; pts.push({ s: pc.t0 + s, v: pval(pc.F, s) }); }
+      if (k === 0) labels.push({ s: 0, v: pval(pc.F, 0) });
+      else { const prev = pval(ps[k - 1].F, ps[k - 1].l), here = pval(pc.F, 0), j = Math.abs(prev - here) > 1e-6; labels.push({ s: pc.t0, v: prev, along: j ? -20 : 0 }); if (j) labels.push({ s: pc.t0, v: here, along: 20 }); }
+      pc.extrema.forEach((ex) => labels.push({ s: pc.t0 + ex.s, v: ex.M }));
+      if (k === ps.length - 1) labels.push({ s: pc.t1, v: pval(pc.F, pc.l) });
+    });
+    return { m, pts, labels };
+  });
+
+  // ---------- HTML ----------
+  const line = (html, result) => `<div class="eq${result ? ' eq-result' : ''}">${html}</div>`;
+  const lineW = (html, result) => `<div class="eq wrap${result ? ' eq-result' : ''}">${html}</div>`; // długi opis: zawijany, bez paska przewijania
+  const hint = (html) => `<p class="hint">${html}</p>`;
+  const table = (head, rows, foot) => '<div class="calc-wrap"><table class="calc"><tr>' + head.map((c) => `<th>${c}</th>`).join('') + '</tr>'
+    + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('')
+    + (foot ? '<tr class="calc-sum">' + foot.map((c) => `<td>${c}</td>`).join('') + '</tr>' : '') + '</table></div>';
+  const fig = (svg, caption) => `<figure class="fm-fig">${svg}<figcaption>${caption}</figcaption></figure>`;
+  const pieceName = (pc) => `pręt ${pc.m + 1}${pc.many ? `, odc. ${fmt(pc.t0)}–${fmt(pc.t1)} m` : ''}`;
+  const triTxt = (a) => a.map((v) => fmt(v, 3)).join('; ');
+
+  // reguła Wereszczagina na jednym odcinku: wykres g (liniowy albo paraboliczny) dzielimy na trójkąt przy początku,
+  // trójkąt przy końcu i odcinek paraboli; każde pole mnożymy przez rzędną liniowego wykresu f pod jego środkiem ciężkości
+  function wereszczagin(r) {
+    const l = r.pc.l, g0 = r.b[0], g1 = r.b[2], hP = r.b[1] - (g0 + g1) / 2;
+    const figs = [
+      { name: 'trójkąt przy początku', A: g0 * l / 2, Atxt: `${par(g0, 3)}·${fmt(l)}/2`, s: l / 3, stxt: `l/3 = ${fmt(l / 3, 3)}` },
+      { name: 'trójkąt przy końcu', A: g1 * l / 2, Atxt: `${par(g1, 3)}·${fmt(l)}/2`, s: 2 * l / 3, stxt: `2l/3 = ${fmt(2 * l / 3, 3)}` },
+      { name: 'parabola od q', A: 2 / 3 * hP * l, Atxt: `2/3·${par(hP, 3)}·${fmt(l)}`, s: l / 2, stxt: `l/2 = ${fmt(l / 2, 3)}`, h: hP },
+    ].filter((fg) => Math.abs(fg.A) > 1e-9);
+    figs.forEach((fg) => { fg.y = pval(r.f, fg.s); fg.v = fg.A * fg.y / r.pc.k; });
+    return figs;
+  }
+
+  // tabelka jednej całki Σ ∫ f·g ds / k: wzór Simpsona albo reguła Wereszczagina (mode 'wer');
+  // gdy g jest wielomianem 3. stopnia (trapez), oba zawodzą i całkujemy iloczyn wielomianów wprost
+  function integralTable(rows, fName, gName, mode) {
+    if (mode === 'wer') return werTable(rows, fName, gName);
+    const body = [], notes = [];
+    rows.forEach((r) => {
+      if (Math.abs(r.exact) < 1e-9 && r.a.every((v) => Math.abs(v) < 1e-9)) return; // f = 0 na całym odcinku: nic nie wnosi
+      if (Math.abs(r.exact) < 1e-9 && r.b.every((v) => Math.abs(v) < 1e-9)) return;
+      const k = r.pc.k, den = Math.abs(k - 1) < 1e-12 ? '6' : `(6·${fmt(k)})`;
+      const calc = r.isSimpson
+        ? `${fmt(r.pc.l)}/${den}·(${par(r.a[0], 3)}·${par(r.b[0], 3)} + 4·${par(r.a[1], 3)}·${par(r.b[1], 3)} + ${par(r.a[2], 3)}·${par(r.b[2], 3)})`
+        : `∫₀<sup>${fmt(r.pc.l)}</sup> (${poly(r.f, 's')})·(${poly(r.g, 's')}) ds${Math.abs(k - 1) < 1e-12 ? '' : ` / ${fmt(k)}`} *`;
+      if (!r.isSimpson) notes.push(r);
+      body.push([pieceName(r.pc), fmt(r.pc.l), Math.abs(k - 1) < 1e-12 ? 'EI' : `${fmt(k)}EI`, triTxt(r.a), triTxt(r.b), calc, `<b>${fmt(r.exact, 3)}</b>`]);
+    });
+    const sum = rows.reduce((s, r) => s + r.exact, 0);
+    if (!body.length) return { html: hint(`Wykresy ${fName} i ${gName} nie mają wspólnego odcinka, na którym oba są różne od zera, więc całka jest zerem.`), sum };
+    return { sum, html: table(['odcinek', 'l [m]', 'sztywność', `${fName}: pocz.; środek; koniec`, `${gName}: pocz.; środek; koniec`, 'obliczenie', 'wynik'], body, ['Σ', '', '', '', '', '', `<b>${fmt(sum, 3)}</b>`])
+      + (notes.length ? hint('* Na odcinku z obciążeniem trapezowym M<sub>P</sub> jest wielomianem 3. stopnia, a iloczyn 4. stopnia: wzór Simpsona nie byłby dokładny, więc całkujemy iloczyn wielomianów wprost (s mierzone od początku odcinka).') : '') };
+  }
+
+  function werTable(rows, fName, gName) {
+    const body = [], notes = []; let sum = 0;
+    rows.forEach((r) => {
+      sum += r.exact;
+      if (r.a.every((v) => Math.abs(v) < 1e-9) || r.b.every((v) => Math.abs(v) < 1e-9)) return;
+      const k = r.pc.k, kTxt = Math.abs(k - 1) < 1e-12 ? '' : ` / ${fmt(k)}`;
+      if (Math.abs(r.g[3] || 0) > 1e-12) { // wykres 3. stopnia: brak prostego pola i środka ciężkości
+        notes.push(r);
+        body.push([pieceName(r.pc), '—', `∫₀<sup>${fmt(r.pc.l)}</sup> (${poly(r.f, 's')})·(${poly(r.g, 's')}) ds${kTxt} *`, '—', '—', `<b>${fmt(r.exact, 3)}</b>`]);
+        return;
+      }
+      wereszczagin(r).forEach((fg, i) => body.push([i === 0 ? pieceName(r.pc) : '', fg.name, `${fg.Atxt} = ${fmt(fg.A, 3)}`, fg.stxt,
+        fmt(fg.y, 3), `${par(fg.A, 3)}·${par(fg.y, 3)}${kTxt} = <b>${fmt(fg.v, 3)}</b>`]));
+    });
+    if (!body.length) return { html: hint(`Wykresy ${fName} i ${gName} nie mają wspólnego odcinka, na którym oba są różne od zera, więc całka jest zerem.`), sum };
+    return { sum, html: table(['odcinek', `figura ${gName}`, 'pole A', 'środek ciężk. s', `rzędna y z ${fName}`, 'A·y / k'], body, ['Σ', '', '', '', '', `<b>${fmt(sum, 3)}</b>`])
+      + hint(`s mierzymy od początku odcinka; y to wartość wykresu ${fName} w tym miejscu.`)
+      + (notes.length ? hint('* Na odcinku z obciążeniem trapezowym wykres M jest krzywą 3. stopnia, której pola i środka ciężkości nie ma w tablicach: całkujemy iloczyn wielomianów wprost (s od początku odcinka).') : '') };
+  }
+
+  // rozpisana eliminacja Gaussa dla układu δ·X = −Δ (macierz δ jest symetryczna i dodatnio określona,
+  // więc na przekątnej nigdy nie wypada zero i nie trzeba zamieniać wierszy)
+  function gaussHtml(A) {
+    const n = A.X.length, M = A.delta.map((r, i) => [...r, -A.DP[i]]);
+    const head = ['', ...A.chosen.map((_, i) => xh(i)), 'prawa strona'];
+    const mat = () => table(head, M.map((r, i) => [`w<sub>${i + 1}</sub>`, ...r.map((v) => fmt(v, 3))]));
+    let h = hint(`Zapisujemy układ jako tabelkę współczynników: wiersz w<sub>i</sub> to i-te równanie, ostatnia kolumna to −Δ<sub>iP</sub> przeniesione na prawą stronę. Eliminacja Gaussa: od kolejnych wierszy odejmujemy wielokrotność wiersza wyżej tak, żeby pod przekątną powstały zera; potem liczymy niewiadome od ostatniej.`) + mat();
+    for (let k = 0; k < n - 1; k++) {
+      h += `<div class="fm-gh">Krok ${k + 1}: zera w kolumnie ${xh(k)} pod wierszem w<sub>${k + 1}</sub></div>`;
+      for (let r = k + 1; r < n; r++) {
+        const f = M[r][k] / M[k][k];
+        // zero „numeryczne” (np. 84 − 3·28 = 1e−14 po zaokrągleniach) traktujemy jak prawdziwe zero
+        if (Math.abs(M[r][k]) < 1e-9 * Math.max(1, Math.abs(M[k][k]))) { h += line(`w<sub>${r + 1}</sub>: w kolumnie ${xh(k)} już jest zero, nic nie odejmujemy`); continue; }
+        h += line(`w<sub>${r + 1}</sub> := w<sub>${r + 1}</sub> − (${fmt(M[r][k], 3)} / ${par(M[k][k], 3)})·w<sub>${k + 1}</sub> = w<sub>${r + 1}</sub> ${sg(-f)} ${fmt(Math.abs(f), 4)}·w<sub>${k + 1}</sub>`);
+        for (let c = k; c <= n; c++) M[r][c] -= f * M[k][c];
+        M[r][k] = 0;
+      }
+      h += mat();
+    }
+    h += '<div class="fm-gh">Podstawianie wstecz (od ostatniego wiersza)</div>';
+    const X = new Array(n);
+    for (let i = n - 1; i >= 0; i--) {
+      let rhs = M[i][n]; const terms = [];
+      for (let j = i + 1; j < n; j++) { rhs -= M[i][j] * X[j]; if (Math.abs(M[i][j]) > 5e-4) terms.push(`${sg(-M[i][j])} ${fmt(Math.abs(M[i][j]), 3)}·${par(X[j], 3)}`); }
+      X[i] = rhs / M[i][i];
+      const num = terms.length ? `(${fmt(M[i][n], 3)} ${terms.join(' ')})` : par(M[i][n], 3);
+      h += line(`${xh(i)} = ${num} / ${par(M[i][i], 3)} = <b>${fmt(X[i], 3)} ${A.chosen[i].unit}</b>`, true);
+    }
+    return h;
+  }
+
+  // opts.integration: 'simpson' (domyślnie) albo 'wer' (reguła Wereszczagina) – wybiera student
+  function buildHtml(frame, res0, ids, opts) {
+    if (!res0 || !res0.ok || !(res0.degree > 0)) return '';
+    const A = analyze(frame, ids, res0), n = A.n;
+    const mode = opts && opts.integration === 'wer' ? 'wer' : 'simpson';
+    const chosenIds = new Set(A.chosen.map((c) => c.id));
+    let h = `<details open class="step"><summary><b>2.</b> Metoda sił (n = ${n})</summary><div class="step-body">`;
+    h += hint(`<b>Idea.</b> Usuwamy ${n} ${n === 1 ? 'więz' : 'więzy'} i w ich miejsce przykładamy nieznane siły X<sub>1</sub>…X<sub>${n}</sub>. Powstaje układ podstawowy, statycznie wyznaczalny. Niewiadome dobieramy tak, żeby układ podstawowy odkształcał się dokładnie jak rama rzeczywista: w miejscu i kierunku każdego usuniętego więzu przemieszczenie musi być zerem (podpora się nie przesuwa, w ciągłym pręcie oba brzegi przekroju obracają się razem). Te warunki to brakujące równania.`);
+
+    // 2.1 układ podstawowy
+    h += '<div class="interval"><div class="iv-head">2.1. Układ podstawowy: które więzy usuwamy</div>'
+      + hint(`Zaznacz dokładnie ${n} ${n === 1 ? 'więz' : n < 5 ? 'więzy' : 'więzów'}. Wolno usunąć reakcję podpory albo przerwać ciągłość pręta w węźle, wstawiając przegub (wtedy niewiadomą jest moment zginający w tym miejscu). Układ podstawowy musi zostać geometrycznie niezmienny: nie może stać się mechanizmem. Różne układy podstawowe dają ten sam wynik końcowy; sprawdź to, zmieniając zaznaczenie.`);
+    const box = (c) => `<label class="chk fm-opt"><input type="checkbox" data-release="${c.id}"${chosenIds.has(c.id) ? ' checked' : ''}><span>${c.label}</span></label>`;
+    const supC = A.cands.filter((c) => c.type === 'support'), endC = A.cands.filter((c) => c.type === 'end');
+    if (supC.length) h += '<div class="fm-group"><div class="fm-gh">Reakcje podpór</div>' + supC.map(box).join('') + '</div>';
+    if (endC.length) h += '<div class="fm-group"><div class="fm-gh">Przeguby w węzłach</div>' + endC.map(box).join('') + '</div>';
+    h += `<div class="fm-bar"><span class="badge${A.ok ? ' ok' : ' warn'}">wybrano ${A.chosen.length} z ${n}${A.ok ? ' ✓' : ''}</span> <button type="button" class="add" data-release-suggest="1">zaproponuj układ podstawowy</button></div>`;
+    if (A.reason === 'liczba') h += `<div class="warntext">Trzeba usunąć dokładnie ${n} ${n === 1 ? 'więz' : 'więzy'} (tyle, ile wynosi stopień niewyznaczalności). Teraz ${A.chosen.length < n ? 'brakuje' : 'jest za dużo o'} ${Math.abs(n - A.chosen.length)}.</div>`;
+    if (A.reason === 'mechanizm') h += '<div class="warntext">Po usunięciu tych więzów układ jest mechanizmem (może się przemieścić bez odkształcenia prętów), więc nie nadaje się na układ podstawowy. Wybierz inne więzy.</div>';
+    if (A.reason === 'stopien') h += `<div class="warntext">Któryś z wybranych więzów nic nie zmienia: układ podstawowy nadal ma n = ${A.resP.degree}. Zwykle to dwa przeguby na końcach prętów w węźle, w którym schodzą się tylko dwa pręty (drugi przegub jest wtedy zbędny).</div>`;
+    if (A.basic && A.chosen.length) {
+      h += `<div class="fm-figs">${fig(miniSvg(A.basic, { title: 'Układ podstawowy', marks: A.chosen.map((c, i) => ({ c, text: xs(i) })) }), 'Układ podstawowy z niewiadomymi X<sub>i</sub> (obciążenie jak w ramie wyjściowej)')}</div>`;
+    }
+    if (!A.ok) { h += '</div></div></details>'; return h; }
+    h += A.chosen.map((c, i) => lineW(`${xh(i)} = ${c.type === 'support' ? `${c.name} (reakcja usuniętego więzu, dodatnia ${c.kind === 'H' ? 'w prawo' : c.kind === 'V' ? 'w górę' : 'przeciwnie do wskazówek zegara ↺'})` : `${c.name}: para momentów po obu stronach wstawionego przegubu, dodatnia, gdy rozciąga włókna po prawej stronie pręta ${c.member + 1} (patrząc od jego początku do końca)`} [${c.unit}]`)).join('');
+    const rP = A.resP, b = A.basic, used = new Set(); b.members.forEach((m) => { used.add(m.i); used.add(m.j); });
+    h += lineW(`kontrola układu podstawowego: n<sub>0</sub> = 3p + r − 3w − c = 3·${b.members.length} + ${rP.r} − 3·${used.size} − ${rP.hingeConditions} = <b>0</b> ✓ (statycznie wyznaczalny)`, true)
+      + hint('Geometryczna niezmienność: dla tego układu da się jednoznacznie policzyć siły od dowolnego obciążenia (macierz sztywności nie jest osobliwa), więc nie jest on mechanizmem ✓.')
+      + '</div>';
+
+    // 2.2 stan P
+    h += '<div class="interval"><div class="iv-head">2.2. Stan P: układ podstawowy obciążony obciążeniem zewnętrznym</div>'
+      + hint('Po co: wykres M<sub>P</sub> to część momentów, którą daje samo obciążenie, gdy usuniętych więzów nie ma. Układ podstawowy jest wyznaczalny, więc liczymy go zwykłymi równaniami równowagi i metodą przekrojów (rozpisanie poniżej).')
+      + `<div class="fm-figs">${fig(miniSvg(b, { title: 'Wykres M_P', diag: diagOf(rP) }), 'Wykres M<sub>P</sub> [kNm]')}</div>`
+      + table(['pręt', 'M<sub>P</sub> na początku [kNm]', 'M<sub>P</sub> na końcu [kNm]'], rP.members.map((mr, m) => [`${m + 1} (węzeł ${frame.members[m].i + 1} → ${frame.members[m].j + 1})`, fmt(mr.M0), fmt(mr.M1)]));
+    try { h += `<details class="step fm-sub"><summary>Rozpisanie stanu P (reakcje i siły przekrojowe układu podstawowego)</summary><div class="step-body">${FS.buildHtml(b, rP)}</div></details>`; }
+    catch (err) { h += hint('Rozpisania stanu P nie udało się wygenerować; wartości powyżej są z solvera.'); }
+    h += '</div>';
+
+    // 2.3 stany jednostkowe
+    h += '<div class="interval"><div class="iv-head">2.3. Stany jednostkowe: X<sub>i</sub> = 1</div>'
+      + hint('Po co: wykres M<sub>i</sub> pokazuje, jakie momenty daje sama niewiadoma X<sub>i</sub> = 1 przyłożona do układu podstawowego (bez obciążenia). Prawdziwy wkład niewiadomej to X<sub>i</sub>·M<sub>i</sub>. Siła jednostkowa nie ma jednostki, więc M<sub>i</sub> wychodzi w metrach (dla siły) albo bez jednostki (dla momentu).')
+      + `<div class="fm-figs">${A.units.map((u, i) => fig(miniSvg(u.frame, { title: `Wykres M${sub(i + 1)}`, diag: diagOf(u.res), marks: [{ c: u.c, text: `${xs(i)} = 1` }] }), `Stan ${i + 1}: ${xh(i)} = 1, wykres M<sub>${i + 1}</sub>`)).join('')}</div>`
+      + table(['pręt', ...A.units.flatMap((_, i) => [`M<sub>${i + 1}</sub> na początku`, `M<sub>${i + 1}</sub> na końcu`])],
+        frame.members.map((mb, m) => [`${m + 1}`, ...A.units.flatMap((u) => [fmt(u.res.members[m].M0, 3), fmt(u.res.members[m].M1, 3)])]));
+    A.units.forEach((u, i) => {
+      try { h += `<details class="step fm-sub"><summary>Rozpisanie stanu ${i + 1} (${xh(i)} = 1): reakcje i momenty z równań równowagi</summary><div class="step-body">${FS.buildHtml(u.frame, u.res)}</div></details>`; }
+      catch (err) { h += hint(`Rozpisania stanu ${i + 1} nie udało się wygenerować; wartości powyżej są z solvera.`); }
+    });
+    h += '</div>';
+
+    // 2.4 współczynniki
+    h += '<div class="interval"><div class="iv-head">2.4. Przemieszczenia δ<sub>ik</sub> i Δ<sub>iP</sub> (całkowanie wykresów)</div>'
+      + hint('Po co: δ<sub>ik</sub> to przemieszczenie w miejscu i kierunku X<sub>i</sub> wywołane przez X<sub>k</sub> = 1, a Δ<sub>iP</sub> to przemieszczenie w tym samym miejscu od obciążenia. Liczymy je wzorem Maxwella–Mohra: <b>δ<sub>ik</sub> = Σ ∫ M<sub>i</sub>·M<sub>k</sub> ds / EI</b>, <b>Δ<sub>iP</sub> = Σ ∫ M<sub>i</sub>·M<sub>P</sub> ds / EI</b> (wpływ sił N i T w ramach pomijamy). Wszystko mnożymy przez EI pręta o mnożniku 1, więc na pręcie o sztywności k·EI całkę dzielimy przez k. EI się potem skraca.')
+      + `<div class="fm-bar"><span class="fm-gh" style="margin:0">Sposób całkowania:</span><div class="seg"><button type="button" data-int="simpson" class="${mode === 'simpson' ? 'on' : ''}">wzór Simpsona</button><button type="button" data-int="wer" class="${mode === 'wer' ? 'on' : ''}">reguła Wereszczagina</button></div></div>`
+      + (mode === 'wer'
+        ? hint('Reguła Wereszczagina: gdy jeden z wykresów (f) jest na odcinku liniowy, <b>∫ f·g ds = A<sub>g</sub>·y<sub>f</sub></b>, gdzie A<sub>g</sub> to pole drugiego wykresu, a y<sub>f</sub> rzędna wykresu liniowego pod środkiem ciężkości tego pola. Wykresy jednostkowe są liniowe, więc to one dają rzędne. Pole wykresu g dzielimy na figury o znanych środkach ciężkości: trapez na dwa trójkąty (środek ciężkości w 1/3 długości od wyższego boku), a wykres od obciążenia równomiernego dodatkowo na odcinek paraboli o strzałce h = g<sub>środek</sub> − (g<sub>pocz</sub> + g<sub>koniec</sub>)/2, polu 2/3·h·l i środku ciężkości w połowie. Pola i rzędne bierzemy ze znakiem.')
+        : hint('Całkę iloczynu dwóch wykresów na odcinku długości l liczymy wzorem Simpsona: <b>∫ f·g ds = l/6·(f<sub>pocz</sub>·g<sub>pocz</sub> + 4·f<sub>środek</sub>·g<sub>środek</sub> + f<sub>koniec</sub>·g<sub>koniec</sub>)</b>. Jest dokładny, gdy iloczyn jest wielomianem co najwyżej 3. stopnia, czyli dla wykresów liniowych i parabolicznych (od obciążenia równomiernego). Daje to samo co reguła Wereszczagina (przełącznik powyżej).'));
+    for (let i = 0; i < n; i++) for (let k = i; k < n; k++) {
+      const t = integralTable(A.deltaRows[i][k], `M<sub>${i + 1}</sub>`, `M<sub>${k + 1}</sub>`, mode);
+      h += `<div class="fm-coef"><div class="fm-gh">EI·δ<sub>${i + 1}${k + 1}</sub> = Σ ∫ M<sub>${i + 1}</sub>·M<sub>${k + 1}</sub> ds / k${i !== k ? `   (δ<sub>${k + 1}${i + 1}</sub> = δ<sub>${i + 1}${k + 1}</sub>, twierdzenie Maxwella o wzajemności przemieszczeń)` : ''}</div>${t.html}${line(`EI·δ<sub>${i + 1}${k + 1}</sub> = <b>${fmt(A.delta[i][k], 3)}</b>`, true)}</div>`;
+    }
+    for (let i = 0; i < n; i++) {
+      const t = integralTable(A.DPRows[i], `M<sub>${i + 1}</sub>`, 'M<sub>P</sub>', mode);
+      h += `<div class="fm-coef"><div class="fm-gh">EI·Δ<sub>${i + 1}P</sub> = Σ ∫ M<sub>${i + 1}</sub>·M<sub>P</sub> ds / k</div>${t.html}${line(`EI·Δ<sub>${i + 1}P</sub> = <b>${fmt(A.DP[i], 3)}</b>`, true)}</div>`;
+    }
+    h += '</div>';
+
+    // 2.5 równania kanoniczne
+    const eqTerms = (i, X) => {
+      const t = [];
+      for (let k = 0; k < n; k++) t.push(X ? `${sg(A.delta[i][k])} ${fmt(Math.abs(A.delta[i][k]), 3)}·${par(X[k], 3)}` : `${sg(A.delta[i][k])} ${fmt(Math.abs(A.delta[i][k]), 3)}·${xh(k)}`);
+      t.push(`${sg(A.DP[i])} ${fmt(Math.abs(A.DP[i]), 3)}`);
+      return join(t);
+    };
+    h += '<div class="interval"><div class="iv-head">2.5. Równania kanoniczne metody sił</div>'
+      + hint('Po co: to warunki zgodności przemieszczeń. Całkowite przemieszczenie w kierunku X<sub>i</sub> jest sumą wkładów wszystkich niewiadomych i obciążenia, a w ramie rzeczywistej musi być zerem: <b>δ<sub>i1</sub>·X<sub>1</sub> + … + δ<sub>in</sub>·X<sub>n</sub> + Δ<sub>iP</sub> = 0</b>. Mnożymy obie strony przez EI, więc EI znika.');
+    for (let i = 0; i < n; i++) h += line(`${eqTerms(i)} = 0`);
+    if (n === 1) {
+      h += line(`${xh(0)} = −EI·Δ<sub>1P</sub> / EI·δ<sub>11</sub> = −${par(A.DP[0], 3)} / ${par(A.delta[0][0], 3)} = <b>${fmt(A.X[0], 3)} ${A.chosen[0].unit}</b>`, true);
+    } else if (n === 2) {
+      const d = A.delta, D = d[0][0] * d[1][1] - d[0][1] * d[1][0];
+      h += hint('Układ dwóch równań rozwiązujemy wzorami Cramera (wyznaczniki):')
+        + line(`W = δ<sub>11</sub>·δ<sub>22</sub> − δ<sub>12</sub>·δ<sub>21</sub> = ${par(d[0][0], 3)}·${par(d[1][1], 3)} − ${par(d[0][1], 3)}·${par(d[1][0], 3)} = <b>${fmt(D, 3)}</b>`)
+        + line(`W<sub>1</sub> = (−Δ<sub>1P</sub>)·δ<sub>22</sub> − δ<sub>12</sub>·(−Δ<sub>2P</sub>) = ${par(-A.DP[0], 3)}·${par(d[1][1], 3)} − ${par(d[0][1], 3)}·${par(-A.DP[1], 3)} = <b>${fmt(-A.DP[0] * d[1][1] + d[0][1] * A.DP[1], 3)}</b>`)
+        + line(`W<sub>2</sub> = δ<sub>11</sub>·(−Δ<sub>2P</sub>) − (−Δ<sub>1P</sub>)·δ<sub>21</sub> = ${par(d[0][0], 3)}·${par(-A.DP[1], 3)} − ${par(-A.DP[0], 3)}·${par(d[1][0], 3)} = <b>${fmt(-d[0][0] * A.DP[1] + A.DP[0] * d[1][0], 3)}</b>`)
+        + line(`${xh(0)} = W<sub>1</sub>/W = <b>${fmt(A.X[0], 3)} ${A.chosen[0].unit}</b>,   ${xh(1)} = W<sub>2</sub>/W = <b>${fmt(A.X[1], 3)} ${A.chosen[1].unit}</b>`, true);
+    } else {
+      h += gaussHtml(A);
+    }
+    h += hint('Sprawdzenie: podstawiamy wynik do każdego równania.');
+    for (let i = 0; i < n; i++) {
+      let r = A.DP[i]; for (let k = 0; k < n; k++) r += A.delta[i][k] * A.X[k];
+      h += line(`${eqTerms(i, A.X)} = ${fmt(r, 3)} ✓`);
+    }
+    h += A.X.map((x, i) => (x < -5e-4 ? hint(`${xh(i)} wyszło ujemne: rzeczywisty zwrot jest przeciwny do założonego.`) : '')).join('') + '</div>';
+
+    // 2.6 wynik
+    h += '<div class="interval"><div class="iv-head">2.6. Wykres końcowy: M = M<sub>P</sub> + Σ X<sub>i</sub>·M<sub>i</sub></div>'
+      + hint('Po co: zasada superpozycji. Rama rzeczywista to układ podstawowy z obciążeniem i z siłami X<sub>i</sub> o policzonych wartościach, więc jej momenty są sumą wykresu M<sub>P</sub> i przeskalowanych wykresów jednostkowych.');
+    const rows = [];
+    A.pieces.forEach((pc) => {
+      const at = (s, label) => {
+        const terms = A.units.map((_, i) => A.X[i] * pval(pc.U[i], s)), tot = pval(pc.F, s);
+        rows.push([`${pieceName(pc)}, ${label}`, fmt(pval(pc.P, s)), ...terms.map((t, i) => `${par(A.X[i], 3)}·${par(pval(pc.U[i], s), 3)} = ${fmt(t)}`), `<b>${fmt(tot)}</b>`]);
+      };
+      at(0, `s = ${fmt(pc.t0)} m`);
+      pc.extrema.forEach((ex) => at(ex.s, `ekstremum s = ${fmt(pc.t0 + ex.s)} m`));
+      at(pc.l, `s = ${fmt(pc.t1)} m`);
+    });
+    h += table(['przekrój', 'M<sub>P</sub>', ...A.units.map((_, i) => `${xh(i)}·M<sub>${i + 1}</sub>`), 'M [kNm]'], rows)
+      + `<div class="fm-figs">${fig(miniSvg(frame, { title: 'Wykres M', diag: diagFinal(A, frame) }), 'Wykres końcowy M [kNm] ramy niewyznaczalnej')}</div>`
+      + lineW(`porównanie z solverem (metoda sztywności) całej ramy: największa różnica ${fmt(A.maxDiff, 4)} kNm ${A.solverOk ? '✓' : '– nie zgadza się!'}`)
+      + hint('Reakcje tą samą zasadą: R = R<sub>P</sub> + Σ X<sub>i</sub>·R<sub>i</sub> (reakcja, którą usunęliśmy, to po prostu jej niewiadoma X<sub>i</sub>).')
+      + table(['reakcja', 'R<sub>P</sub> + Σ X<sub>i</sub>·R<sub>i</sub>', 'wynik', 'solver'], A.reactions.map((R) => [R.name,
+        R.xi >= 0 ? `= ${xh(R.xi)} (usunięta reakcja)` : [fmt(R.terms[0].v, 3), ...R.terms.slice(1).map((t) => `+ ${par(A.X[t.i], 3)}·${par(t.f, 3)}`)].join(' '),
+        `<b>${fmt(R.value)} ${R.unit}</b>`, `${fmt(R.solver)} ${Math.abs(R.value - R.solver) <= 1e-3 * Math.max(1, Math.abs(R.solver)) ? '✓' : '≠'}`]))
+      + '</div>';
+
+    // 2.7 kontrola kinematyczna
+    h += '<div class="interval"><div class="iv-head">2.7. Kontrola kinematyczna</div>'
+      + hint('Po co: niezależne sprawdzenie wykresu końcowego. Rama rzeczywista nie przemieszcza się w kierunkach usuniętych więzów, więc całka wykresu końcowego M z sumą wykresów jednostkowych M<sub>s</sub> = M<sub>1</sub> + … + M<sub>n</sub> musi dać zero: <b>Σ ∫ M·M<sub>s</sub> ds / EI = 0</b>.');
+    const kt = integralTable(A.kinRows, 'M<sub>s</sub>', 'M', mode);
+    h += kt.html + line(`Σ ∫ M·M<sub>s</sub> ds / k = <b>${fmt(A.kin, 3)}</b> ${A.kinOk ? '✓' : '– nie zgadza się!'}`, true) + '</div>';
+    h += '</div></details>';
+    return h;
+  }
+  globalThis.StatykaForceMethod = { candidates, basicFrame, unitFrame, suggest, analyze, buildHtml, miniSvg, wereszczagin };
+})();
+
+</script>
+<script>
+/*
+  frame-app.js — interfejs ramy płaskiej. Matematyka jest w engine.js + frame-engine.js (analyzeFrame),
+  tu tylko rysowanie i edycja.
+
+  Układ: x w prawo, y W GÓRĘ (jak na kartce). Na ekranie y rośnie w dół, więc przy rysowaniu odwracamy znak.
+  Obciążenia węzłowe: Fx w prawo, Fy W DÓŁ (jak P w belce), M przeciwnie do wskazówek zegara.
+  Obciążenia prętowe (memberLoads): ciągłe q, siła P, moment M; kierunek 'perp' (prostopadle do pręta, dodatnie
+  "w prawo" patrząc od początku do końca pręta: rygiel od lewej -> w dół, słup od dołu -> w prawo),
+  'gy' (pionowo, dodatnie w dół) albo 'gx' (poziomo, dodatnie w prawo). Położenia w metrach od początku pręta.
+*/
+(() => {
+  const E = globalThis.StatykaEngine;
+
+  // ---------- schematy startowe ----------
+  const EI0 = 17548; // IPE 300 ze stali; IPE 200 dawało ramę tak wiotką, że przemieszczenia wyglądały jak błąd
+  const q = (member, v1, v2, dir, a, b) => ({ member, type: 'q', dir: dir || 'perp', a: a || 0, b: b === undefined ? null : b, v1, v2: v2 === undefined ? v1 : v2 });
+  const PRESETS = {
+    'Rama portalowa (wyznaczalna)': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 0 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2 }, { i: 2, j: 3 }],
+      supports: [{ node: 0, type: 'pin' }, { node: 3, type: 'rollerX' }],
+      nodeLoads: [{ node: 1, Fx: 10, Fy: 0, M: 0 }], memberLoads: [q(1, 5)],
+    },
+    'Obciążenia prętowe': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 0 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2 }, { i: 2, j: 3 }],
+      supports: [{ node: 0, type: 'pin' }, { node: 3, type: 'rollerX' }], nodeLoads: [],
+      memberLoads: [{ member: 1, type: 'P', dir: 'perp', a: 2, P: 12 }, { member: 1, type: 'M', a: 4.5, M: 9 }, q(0, 2, 6, 'gx', 1, 3)],
+    },
+    'Rama z dachem dwuspadowym': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 4 }, { x: 4, y: 6 }, { x: 8, y: 4 }, { x: 8, y: 0 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2 }, { i: 2, j: 3 }, { i: 3, j: 4 }],
+      supports: [{ node: 0, type: 'pin' }, { node: 4, type: 'rollerX' }], nodeLoads: [],
+      memberLoads: [q(1, 4, 4, 'gy'), q(2, 4, 4, 'gy'), q(0, 2, 2, 'gx')],
+    },
+    'Rama trójprzegubowa': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 4 }, { x: 3, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 0 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2, hj: true }, { i: 2, j: 3, hi: true }, { i: 3, j: 4 }],
+      supports: [{ node: 0, type: 'pin' }, { node: 4, type: 'pin' }], nodeLoads: [], memberLoads: [q(1, 10), q(2, 10)],
+    },
+    'Rama dwuprzegubowa (1× SN)': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 0 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2, k: 2 }, { i: 2, j: 3 }],
+      supports: [{ node: 0, type: 'pin' }, { node: 3, type: 'pin' }], nodeLoads: [], memberLoads: [q(1, 10)],
+    },
+    'Rama utwierdzona (3× SN)': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 4 }, { x: 6, y: 4 }, { x: 6, y: 0 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2, k: 2 }, { i: 2, j: 3 }],
+      supports: [{ node: 0, type: 'fixed' }, { node: 3, type: 'fixed' }],
+      nodeLoads: [{ node: 1, Fx: 8, Fy: 0, M: 0 }], memberLoads: [q(1, 12)],
+    },
+    'Wspornik w kształcie L': {
+      EI: EI0, nodes: [{ x: 0, y: 0 }, { x: 0, y: 3 }, { x: 2.5, y: 3 }],
+      members: [{ i: 0, j: 1 }, { i: 1, j: 2 }],
+      supports: [{ node: 0, type: 'fixed' }], nodeLoads: [{ node: 2, Fx: 0, Fy: 8, M: 0 }], memberLoads: [],
+    },
+  };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const norm = (f) => {
+    f.memberLoads = f.memberLoads || []; f.nodeLoads = f.nodeLoads || [];
+    f.members.forEach((m) => { m.k = m.k > 0 ? m.k : 1; m.hi = !!m.hi; m.hj = !!m.hj; });
+    return f;
+  };
+  let currentPreset = Object.keys(PRESETS)[0];
+  let state = norm(clone(PRESETS[currentPreset]));
+
+  // Model przekazany w adresie strony: rama.html#model=<JSON zakodowany w base64url (UTF-8)>.
+  // Tak otwiera ramę dodatek AutoCAD (narzędzie statyka_open). Zły lub uszkodzony model = zwykły start.
+  function modelFromHash() {
+    const m = /[#&]model=([^&]+)/.exec(location.hash || ''); if (!m) return null;
+    try {
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const json = new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+      const f = JSON.parse(json);
+      if (!Array.isArray(f.nodes) || !Array.isArray(f.members) || !f.nodes.length) return null;
+      if (!(f.EI > 0)) f.EI = EI0;
+      f.supports = Array.isArray(f.supports) ? f.supports : [];
+      // brakujące pola uzupełniamy jak w schematach — panel formatuje każde z nich i bez nich przestaje się rysować
+      f.nodeLoads = (f.nodeLoads || []).map((l) => ({ node: l.node, Fx: +l.Fx || 0, Fy: +l.Fy || 0, M: +l.M || 0 }));
+      f.memberLoads = (f.memberLoads || []).map((l) => {
+        const o = Object.assign({ dir: 'perp', a: 0 }, l);
+        if (o.type === 'q') { if (o.b === undefined) o.b = null; if (o.v2 === undefined || o.v2 === null) o.v2 = o.v1; }
+        return o;
+      });
+      return norm(f);
+    } catch (err) { return null; }
+  }
+  const fromHash = modelFromHash();
+  if (fromHash) { PRESETS['Z AutoCAD-a'] = fromHash; currentPreset = 'Z AutoCAD-a'; state = norm(clone(fromHash)); }
+  let mode = 'scheme'; // scheme | N | T | M | d
+  const MODES = [['scheme', 'Schemat'], ['N', 'N'], ['T', 'T'], ['M', 'M'], ['d', 'Odkształcenie']];
+  const MODE_HINT = {
+    scheme: 'Obciążenia i reakcje.', N: 'Siły osiowe [kN]: + rozciąganie, − ściskanie.', T: 'Siły tnące [kN].',
+    M: 'Momenty zginające [kNm], po stronie włókien rozciąganych.', d: 'Odkształcona rama (przeskalowana).',
+  };
+
+  const W = 960, H = 640, MARGIN = 110, SNAP = 0.5, AMP = 46;
+  const svg = document.getElementById('svg'), panel = document.getElementById('panel');
+  const presetsEl = document.getElementById('presets'), modesEl = document.getElementById('modes');
+
+  // ---------- pomocnicze ----------
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function el(tag, attrs, inner) {
+    let s = '<' + tag;
+    for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) s += ' ' + k + '="' + esc(attrs[k]) + '"';
+    return s + (inner === undefined ? '/>' : '>' + inner + '</' + tag + '>');
+  }
+  const txt = (x, y, str, cls, anchor) => el('text', { x, y, class: 'lbl ' + (cls || ''), 'text-anchor': anchor || 'start' }, esc(str));
+  const fmt = (v, d) => {
+    if (Math.abs(v) < 5e-3) v = 0;
+    let s = v.toFixed(d === undefined ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' ? '0' : s;
+  };
+  const snap = (v) => Math.round(v / SNAP) * SNAP;
+  const LETTERS = 'ABCDEFGHIJKL';
+  function pill(x, y, str, anchor, cls) {
+    const w = Math.round(str.length * 7.1 + 14), h = 21;
+    const rx = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+    const v = cls ? ' pill-' + cls : '', vt = cls ? ' pill-text-' + cls : '';
+    return { box: { x: rx, y: y - h / 2, w, h }, svg: el('g', {},
+      el('rect', { x: rx, y: y - h / 2, width: w, height: h, rx: 10, class: 'pill' + v }) +
+      el('text', { x: rx + w / 2, y: y + 4.5, class: 'pill-text' + vt, 'text-anchor': 'middle' }, esc(str))) };
+  }
+  // etykiety nie mogą na siebie nachodzić: pamiętamy zajęte prostokąty
+  function placer() {
+    const used = [];
+    return (p) => {
+      const b = p.box;
+      if (b.x < 2 || b.y < 2 || b.x + b.w > W - 2 || b.y + b.h > H - 2) return '';
+      for (const u of used) if (b.x < u.x + u.w + 3 && u.x < b.x + b.w + 3 && b.y < u.y + u.h + 3 && u.y < b.y + b.h + 3) return '';
+      used.push(b); return p.svg;
+    };
+  }
+
+  // ---------- widok: dopasowanie ramy do pola rysunku ----------
+  let view = null, drag = null;
+  function fitView() {
+    const xs = state.nodes.map((n) => n.x), ys = state.nodes.map((n) => n.y);
+    if (!xs.length) return { sc: 60, minx: 0, miny: 0, ox: MARGIN, oy: H - MARGIN };
+    const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+    const bw = Math.max(maxx - minx, 1), bh = Math.max(maxy - miny, 1);
+    const sc = Math.min((W - 2 * MARGIN) / bw, (H - 2 * MARGIN) / bh, 110);
+    return { sc, minx, miny, ox: (W - (maxx - minx) * sc) / 2, oy: H - (H - (maxy - miny) * sc) / 2 };
+  }
+  const X = (x) => view.ox + (x - view.minx) * view.sc;
+  const Y = (y) => view.oy - (y - view.miny) * view.sc;
+
+  // ---------- rysowanie ----------
+  function arrowTo(x1, y1, x2, y2, cls) {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const bx = x2 - ux * 10, by = y2 - uy * 10;
+    return el('line', { x1, y1, x2: x2 - ux * 8, y2: y2 - uy * 8, class: cls })
+      + el('polygon', { points: `${x2},${y2} ${bx - uy * 4.5},${by + ux * 4.5} ${bx + uy * 4.5},${by - ux * 4.5}`, class: cls + '-head' });
+  }
+  function supportLetters() {
+    const order = state.supports.map((s, i) => ({ i, n: state.nodes[s.node] })).filter((o) => o.n)
+      .sort((a, b) => (a.n.x - b.n.x) || (a.n.y - b.n.y));
+    const out = []; order.forEach((o, r) => { out[o.i] = LETTERS[r] || '?'; }); return out;
+  }
+  function drawSupport(sp, letter) {
+    const n = state.nodes[sp.node]; if (!n) return '';
+    const x = X(n.x), y = Y(n.y); let g = '';
+    const hatchH = (yy) => { let s = el('line', { x1: x - 18, y1: yy, x2: x + 18, y2: yy, class: 'hatch' }); for (let i = -15; i <= 15; i += 6) s += el('line', { x1: x + i, y1: yy, x2: x + i - 5, y2: yy + 6, class: 'hatch' }); return s; };
+    if (sp.type === 'pin') g += el('polygon', { points: `${x},${y + 4} ${x - 13},${y + 26} ${x + 13},${y + 26}`, class: 'support' }) + hatchH(y + 27);
+    else if (sp.type === 'rollerX') g += el('polygon', { points: `${x},${y + 4} ${x - 13},${y + 26} ${x + 13},${y + 26}`, class: 'support' })
+      + el('circle', { cx: x - 7, cy: y + 31, r: 4, class: 'support' }) + el('circle', { cx: x + 7, cy: y + 31, r: 4, class: 'support' }) + hatchH(y + 36);
+    else if (sp.type === 'rollerY') { // blokuje poziom: trójkąt "na boku" przy pionowej ścianie po lewej
+      g += el('polygon', { points: `${x - 4},${y} ${x - 26},${y - 13} ${x - 26},${y + 13}`, class: 'support' })
+        + el('circle', { cx: x - 31, cy: y - 7, r: 4, class: 'support' }) + el('circle', { cx: x - 31, cy: y + 7, r: 4, class: 'support' })
+        + el('line', { x1: x - 36, y1: y - 18, x2: x - 36, y2: y + 18, class: 'hatch' });
+    } else { g += el('rect', { x: x - 20, y: y + 2, width: 40, height: 7, class: 'beam' }) + hatchH(y + 10); }
+    g += txt(x + 22, y + 24, letter, 'letter');
+    return g;
+  }
+
+  const DIR_TAG = { perp: '', gy: ' (pion.)', gx: ' (poz.)' };
+  function drawScheme(res, put) {
+    let g = '';
+    // obciążenia prętowe (w tej samej interpretacji, co silnik)
+    const ml = E.normalizeMemberLoads(state);
+    let qMax = 0; ml.forEach((ld) => { if (ld.type === 'q') qMax = Math.max(qMax, Math.abs(ld.vlo), Math.abs(ld.vhi)); });
+    ml.forEach((ld) => {
+      const geo = E.memberGeom(state, ld.member);
+      const at = (t) => [X(geo.a.x + geo.c * t), Y(geo.a.y + geo.s * t)];
+      const dirS = [ld.d[0], -ld.d[1]]; // kierunek działania na ekranie (y odwrócone)
+      if (ld.type === 'q') {
+        const axial = Math.abs(ld.d[0] * geo.c + ld.d[1] * geo.s);
+        if (ld.dir !== 'perp' && axial > 0.05) {
+          // Pręt ukośny względem kierunku obciążenia: strzałki kończące się na pręcie dawałyby pochylony, nieczytelny
+          // kształt. Rysujemy więc wykres obciążenia OBOK pręta na prostej linii bazowej (prostokąt / trójkąt / trapez):
+          // dla obciążenia poziomego linia bazowa jest pionowa i leży po zewnętrznej stronie ramy,
+          // dla pionowego jest pozioma i leży po stronie, z której siła przychodzi (w dół -> nad prętem).
+          const p0 = at(ld.lo), p1 = at(ld.hi), horiz = ld.dir === 'gx', ax = horiz ? 0 : 1;
+          const n = Math.max(2, Math.round(Math.abs(horiz ? p1[1] - p0[1] : p1[0] - p0[0]) / 24));
+          const dom = Math.abs(ld.vhi) >= Math.abs(ld.vlo) ? ld.vhi : ld.vlo;
+          let side; // po której stronie linii bazowej leży wykres: +1 = w prawo / w dół na ekranie
+          if (horiz) { const cx = state.nodes.reduce((sum, nd) => sum + nd.x, 0) / state.nodes.length; side = (geo.a.x + geo.b.x) / 2 >= cx ? 1 : -1; }
+          else side = -dirS[1] * (dom >= 0 ? 1 : -1);
+          const base = (side > 0 ? Math.max(p0[ax], p1[ax]) : Math.min(p0[ax], p1[ax])) + side * 18;
+          const inner = [], outer = []; let arrows2 = '', hMax = 0;
+          // wysokość ściśle proporcjonalna do q (prawdziwy trójkąt / trapez); małe obciążenie powiększamy w całości do 16 px
+          const vTop = Math.max(Math.abs(ld.vlo), Math.abs(ld.vhi)), scaleH = Math.max(44 / qMax, 16 / vTop);
+          for (let k = 0; k <= n; k++) {
+            const t = ld.lo + (ld.hi - ld.lo) * k / n, v = ld.vlo + (ld.vhi - ld.vlo) * k / n, p = at(t);
+            const h = Math.abs(v) * scaleH; hMax = Math.max(hMax, h);
+            const bi = horiz ? [base, p[1]] : [p[0], base], bo = horiz ? [base + side * h, p[1]] : [p[0], base + side * h];
+            inner.push(bi); outer.push(bo);
+            // strzałka tylko tam, gdzie się mieści (grot ma 10 px)
+            if (h >= 13) { const f = dirS[ax] * (v >= 0 ? 1 : -1), out = f === side; arrows2 += arrowTo((out ? bi : bo)[0], (out ? bi : bo)[1], (out ? bo : bi)[0], (out ? bo : bi)[1], 'load'); }
+          }
+          const str = (arr) => arr.map((pt) => pt[0].toFixed(1) + ',' + pt[1].toFixed(1)).join(' ');
+          g += el('polygon', { points: str(inner) + ' ' + str(outer.slice().reverse()), class: 'load-fill' })
+            + el('polyline', { points: str(inner), class: 'load' }) + el('polyline', { points: str(outer), class: 'load' })
+            + el('line', { x1: p0[0], y1: p0[1], x2: inner[0][0], y2: inner[0][1], class: 'grid' })
+            + el('line', { x1: p1[0], y1: p1[1], x2: inner[n][0], y2: inner[n][1], class: 'grid' }) + arrows2;
+          const lbl = Math.abs(ld.vlo - ld.vhi) < 1e-9 ? `q = ${fmt(ld.vlo)} kN/m` : `q = ${fmt(ld.vlo)} → ${fmt(ld.vhi)} kN/m`;
+          if (horiz) {
+            // etykieta obok wykresu na wysokości jego środka; gdy przy krawędzi rysunku brak miejsca, pod dolnym końcem wykresu
+            const wl = Math.round(lbl.length * 7.1 + 14), xo = base + side * (hMax + 8);
+            const fits = side > 0 ? xo + wl < W - 4 : xo - wl > 4;
+            g += fits ? put(pill(xo, (p0[1] + p1[1]) / 2, lbl, side > 0 ? 'start' : 'end', 'load'))
+              : put(pill(base + side * hMax, Math.max(p0[1], p1[1]) + 16, lbl, side > 0 ? 'end' : 'start', 'load'));
+          } else g += put(pill((p0[0] + p1[0]) / 2, base + side * (hMax + 16), lbl, 'middle', 'load'));
+          return;
+        }
+        const lenPx = (ld.hi - ld.lo) * view.sc, n = Math.max(2, Math.round(lenPx / 26)), tails = []; let arrows = '';
+        for (let k = 0; k <= n; k++) {
+          const t = ld.lo + (ld.hi - ld.lo) * k / n, v = ld.vlo + (ld.vhi - ld.vlo) * k / n, p = at(t);
+          if (Math.abs(v) < 1e-9) { tails.push(p); continue; }
+          const h = Math.max(8, 40 * Math.abs(v) / qMax), sg = v >= 0 ? 1 : -1;
+          const tail = [p[0] - dirS[0] * sg * (h + 6), p[1] - dirS[1] * sg * (h + 6)];
+          tails.push(tail); arrows += arrowTo(tail[0], tail[1], p[0] - dirS[0] * sg * 6, p[1] - dirS[1] * sg * 6, 'load');
+        }
+        g += el('polyline', { points: tails.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), class: 'load' }) + arrows;
+        const mid = tails[Math.floor(tails.length / 2)];
+        const label = (Math.abs(ld.vlo - ld.vhi) < 1e-9 ? `q = ${fmt(ld.vlo)} kN/m` : `q = ${fmt(ld.vlo)} → ${fmt(ld.vhi)} kN/m`) + DIR_TAG[ld.dir];
+        g += put(pill(mid[0] - dirS[0] * 16, mid[1] - dirS[1] * 16, label, 'middle', 'load'));
+      } else if (ld.type === 'P') {
+        const p = at(ld.a), sg = ld.P >= 0 ? 1 : -1;
+        g += arrowTo(p[0] - dirS[0] * sg * 62, p[1] - dirS[1] * sg * 62, p[0] - dirS[0] * sg * 6, p[1] - dirS[1] * sg * 6, 'load');
+        g += put(pill(p[0] - dirS[0] * sg * 74, p[1] - dirS[1] * sg * 74, `P = ${fmt(Math.abs(ld.P))} kN`, 'middle', 'load'));
+      } else {
+        const p = at(ld.a), r = 18, ccw = ld.M > 0;
+        g += el('path', { d: ccw ? `M ${p[0] + r} ${p[1] + 5} A ${r} ${r} 0 1 0 ${p[0] + r} ${p[1] - 5}` : `M ${p[0] + r} ${p[1] - 5} A ${r} ${r} 0 1 1 ${p[0] + r} ${p[1] + 5}`, class: 'load' });
+        g += put(pill(p[0] + r + 8, p[1] - 24, `M = ${fmt(Math.abs(ld.M))} kNm ${ccw ? '↺' : '↻'}`, 'start', 'load'));
+      }
+    });
+    // obciążenia węzłowe
+    state.nodeLoads.forEach((l) => {
+      const n = state.nodes[l.node]; if (!n) return; const x = X(n.x), y = Y(n.y);
+      if (Math.abs(l.Fx) > 1e-9) { const sg = l.Fx > 0 ? 1 : -1; g += arrowTo(x - sg * 64, y, x - sg * 8, y, 'load'); g += put(pill(x - sg * 40, y - 16, `Fx = ${fmt(Math.abs(l.Fx))} kN`, 'middle', 'load')); }
+      if (Math.abs(l.Fy) > 1e-9) { const sg = l.Fy > 0 ? 1 : -1; g += arrowTo(x, y - sg * 64, x, y - sg * 8, 'load'); g += put(pill(x + 10, y - sg * 52, `Fy = ${fmt(Math.abs(l.Fy))} kN`, 'start', 'load')); }
+      if (Math.abs(l.M) > 1e-9) {
+        const r = 20, ccw = l.M > 0;
+        g += el('path', { d: ccw ? `M ${x + r} ${y + 5} A ${r} ${r} 0 1 0 ${x + r} ${y - 5}` : `M ${x + r} ${y - 5} A ${r} ${r} 0 1 1 ${x + r} ${y + 5}`, class: 'load' });
+        g += put(pill(x + r + 8, y - 26, `M = ${fmt(Math.abs(l.M))} kNm ${ccw ? '↺' : '↻'}`, 'start', 'load'));
+      }
+    });
+    // reakcje
+    if (res.ok) {
+      const letters = supportLetters();
+      res.reactions.forEach((R) => {
+        const si = state.supports.findIndex((s) => s.node === R.node), Lr = letters[si] || '?';
+        const n = state.nodes[R.node], x = X(n.x), y = Y(n.y); const rows = [];
+        if (Math.abs(R.rx) > 1e-6) rows.push(`H${Lr} = ${fmt(Math.abs(R.rx))} kN ${R.rx > 0 ? '→' : '←'}`);
+        if (Math.abs(R.ry) > 1e-6) rows.push(`V${Lr} = ${fmt(Math.abs(R.ry))} kN ${R.ry > 0 ? '↑' : '↓'}`);
+        if (R.type === 'fixed' && Math.abs(R.mz) > 1e-6) rows.push(`M${Lr} = ${fmt(Math.abs(R.mz))} kNm ${R.mz > 0 ? '↺' : '↻'}`);
+        rows.forEach((t, k) => { g += put(pill(x, y + 58 + k * 24, t, 'middle', 'react')); });
+      });
+    }
+    return g;
+  }
+
+  function drawDiagram(res, key, put) {
+    const maxv = res.max[key]; if (!(maxv > 1e-12)) return '';
+    const sc = AMP / maxv; let g = '';
+    res.members.forEach((mb) => {
+      // przesunięcie ekranowe dla wartości v: M po stronie rozciąganej (s, −c) świata -> ekran (s, +c); N, T po stronie +y lokalnej
+      const ox = key === 'M' ? mb.s : -mb.s, oy = key === 'M' ? mb.c : -mb.c;
+      const P = mb.pts.map((p) => [X(p.x) + ox * p[key] * sc, Y(p.y) + oy * p[key] * sc]);
+      const a = mb.pts[0], b = mb.pts[mb.pts.length - 1];
+      g += el('polygon', { points: `${X(a.x).toFixed(1)},${Y(a.y).toFixed(1)} ` + P.map((pt) => pt[0].toFixed(1) + ',' + pt[1].toFixed(1)).join(' ') + ` ${X(b.x).toFixed(1)},${Y(b.y).toFixed(1)}`, class: 'diag-' + key });
+      // along = przesunięcie etykiety wzdłuż pręta w px (przy skoku wartości lewa idzie w lewo, prawa w prawo)
+      const lab = (s, v, along) => {
+        if (Math.abs(v) < 1e-6) return;
+        const wx = a.x + mb.c * s, wy = a.y + mb.s * s, off = v * sc + Math.sign(v) * 15, al = along || 0;
+        g += put(pill(X(wx) + ox * off + mb.c * al, Y(wy) + oy * off - mb.s * al, fmt(v), 'middle'));
+      };
+      const v0 = mb[key + '0'], v1 = mb[key + '1'];
+      if (key === 'N' && Math.abs(v0 - v1) < 1e-6 && !mb.breaks.length) lab(mb.L / 2, v0);
+      else { lab(0, v0); lab(mb.L, v1); }
+      mb.breaks.forEach((br) => {
+        const pair = br[key], jump = Math.abs(pair[0] - pair[1]) > 1e-6;
+        lab(br.s, pair[0], jump ? -26 : 0); if (jump) lab(br.s, pair[1], 26);
+      });
+      if (key === 'M') mb.extrema.forEach((ex) => lab(ex.s, ex.M));
+    });
+    return g;
+  }
+
+  function drawDeformed(res, put) {
+    if (!(res.max.d > 1e-12)) return '';
+    const f = 40 / view.sc / res.max.d; let g = '';
+    res.members.forEach((mb) => { g += el('polyline', { points: mb.pts.map((p) => X(p.x + p.dx * f).toFixed(1) + ',' + Y(p.y + p.dy * f).toFixed(1)).join(' '), class: 'deformed' }); });
+    const mb = res.members[res.dMax.member], a = mb.pts[0];
+    g += put(pill(X(a.x + mb.c * res.dMax.s), Y(a.y + mb.s * res.dMax.s) - 22, `max przemieszczenie = ${fmt(res.max.d * 1000)} mm`, 'middle'));
+    return g;
+  }
+
+  let lastRes = null;
+  function renderSvg() {
+    if (!drag) view = fitView();
+    const res = E.analyzeFrame(state); lastRes = res;
+    const put = placer(); let g = '';
+    // siatka co 1 m
+    const x0 = Math.floor(view.minx - 3), x1 = x0 + Math.ceil(W / view.sc) + 6, y0 = Math.floor(view.miny - 3), y1 = y0 + Math.ceil(H / view.sc) + 6;
+    for (let gx = x0; gx <= x1; gx++) g += el('line', { x1: X(gx), y1: 0, x2: X(gx), y2: H, class: 'fgrid' });
+    for (let gy = y0; gy <= y1; gy++) g += el('line', { x1: 0, y1: Y(gy), x2: W, y2: Y(gy), class: 'fgrid' });
+    if (res.ok && (mode === 'N' || mode === 'T' || mode === 'M')) g += drawDiagram(res, mode, put);
+    // podpory, pręty, przeguby, węzły
+    const letters = supportLetters();
+    state.supports.forEach((sp, i) => { g += drawSupport(sp, letters[i]); });
+    state.members.forEach((m, idx) => {
+      const a = state.nodes[m.i], b = state.nodes[m.j]; if (!a || !b) return;
+      g += el('line', { x1: X(a.x), y1: Y(a.y), x2: X(b.x), y2: Y(b.y), class: 'member', 'data-member': idx });
+      const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, c = (b.x - a.x) / L, s = (b.y - a.y) / L;
+      if (m.hi) g += el('circle', { cx: X(a.x) + c * 11, cy: Y(a.y) - s * 11, r: 5.5, class: 'hinge' });
+      if (m.hj) g += el('circle', { cx: X(b.x) - c * 11, cy: Y(b.y) + s * 11, r: 5.5, class: 'hinge' });
+      // numer pręta po stronie przeciwnej do dodatniego obciążenia prostopadłego (czyli po lewej patrząc wzdłuż pręta)
+      const mx = (X(a.x) + X(b.x)) / 2 + s * 15, my = (Y(a.y) + Y(b.y)) / 2 + c * 15;
+      if (mode === 'scheme') g += el('circle', { cx: mx, cy: my, r: 9, class: 'mtag' }) + el('text', { x: mx, y: my + 4, class: 'mtag-text', 'text-anchor': 'middle' }, String(idx + 1))
+        + (m.k !== 1 ? txt(mx + 13, my + 4, `${fmt(m.k)}EI`, 'muted') : '');
+    });
+    if (res.ok && mode === 'd') g += drawDeformed(res, put);
+    if (mode === 'scheme') g += drawScheme(res, put);
+    state.nodes.forEach((n, k) => {
+      g += el('g', { 'data-node': k }, el('circle', { cx: X(n.x), cy: Y(n.y), r: 12, fill: 'transparent' }) + el('circle', { cx: X(n.x), cy: Y(n.y), r: 5, class: 'fnode' }));
+      if (mode === 'scheme') g += txt(X(n.x) - 12, Y(n.y) - 10, String(k + 1), 'muted', 'end');
+    });
+    if (!res.ok) {
+      const msg = res.reason === 'mechanizm' ? 'Układ geometrycznie zmienny (mechanizm) – dodaj podpory lub usuń przegub'
+        : res.reason === 'zly-pret' ? `Pręt ${res.member + 1} ma zerową długość albo łączy węzeł z samym sobą` : 'Dodaj co najmniej jeden pręt';
+      g += el('rect', { x: W / 2 - 300, y: 18, width: 600, height: 40, rx: 10, class: 'warnbox' }) + txt(W / 2, 44, msg, 'warn', 'middle');
+    }
+    g += el('g', { id: 'hover' }, '');
+    svg.innerHTML = g;
+    renderResults();
+    renderSteps();
+  }
+
+  // panel "krok po kroku" (frame-steps.js) z metodą sił (force-method.js) dla ram niewyznaczalnych.
+  // fmSel = więzy usunięte przez studenta (identyfikatory z StatykaForceMethod.candidates); null = propozycja programu
+  let fmSel = null, fmInt = 'simpson'; // fmInt: sposób całkowania wykresów, 'simpson' albo 'wer' (Wereszczagin)
+  function renderSteps() {
+    const box = document.getElementById('steps-body');
+    if (!box || !lastRes || !globalThis.StatykaFrameSteps) return;
+    const FM = globalThis.StatykaForceMethod;
+    try {
+      let forceHtml = '';
+      if (FM && lastRes.ok && lastRes.degree > 0) {
+        const ids = FM.candidates(state).map((c) => c.id);
+        if (fmSel) fmSel = fmSel.filter((id) => ids.includes(id)); // po usunięciu pręta czy podpory część wyboru znika
+        forceHtml = FM.buildHtml(state, lastRes, fmSel || FM.suggest(state), { integration: fmInt });
+      }
+      box.innerHTML = globalThis.StatykaFrameSteps.buildHtml(state, lastRes, { forceHtml });
+    } catch (err) { box.innerHTML = `<p class="hint">Nie udało się rozpisać obliczeń: ${esc(String(err.message || err))}</p>`; }
+  }
+  const stepsBox = document.getElementById('steps-body');
+  if (stepsBox) {
+    stepsBox.addEventListener('change', (e) => {
+      const t = e.target; if (!t.dataset || !t.dataset.release) return;
+      const FM = globalThis.StatykaForceMethod;
+      const cur = new Set(fmSel || FM.suggest(state));
+      if (t.checked) cur.add(t.dataset.release); else cur.delete(t.dataset.release);
+      fmSel = [...cur]; renderSteps();
+    });
+    stepsBox.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-release-suggest], button[data-int]'); if (!b) return;
+      if (b.dataset.int) { fmInt = b.dataset.int; try { localStorage.setItem('statyka-int', fmInt); } catch (err) { /* prywatne okno */ } }
+      else fmSel = null;
+      renderSteps();
+    });
+    // sposób całkowania zapamiętujemy: student zwykle używa jednego, tego od swojego prowadzącego
+    try { const saved = localStorage.getItem('statyka-int'); if (saved === 'wer' || saved === 'simpson') fmInt = saved; } catch (err) { /* prywatne okno */ }
+  }
+
+  // ---------- odczyt pod kursorem ----------
+  function toWorld(evt) {
+    const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { sx: p.x, sy: p.y, x: view.minx + (p.x - view.ox) / view.sc, y: view.miny + (view.oy - p.y) / view.sc };
+  }
+  function renderHover(p) {
+    const hg = document.getElementById('hover'); if (!hg) return;
+    if (!p || !lastRes || !lastRes.ok) { hg.innerHTML = ''; return; }
+    let best = null;
+    lastRes.members.forEach((mb, idx) => {
+      const a = mb.pts[0]; const t = Math.max(0, Math.min(mb.L, (p.x - a.x) * mb.c + (p.y - a.y) * mb.s));
+      const qx = a.x + mb.c * t, qy = a.y + mb.s * t, dpx = Math.hypot(X(qx) - p.sx, Y(qy) - p.sy);
+      if (dpx < 16 && (!best || dpx < best.dpx)) best = { idx, t, qx, qy, dpx, mb };
+    });
+    if (!best) { hg.innerHTML = ''; return; }
+    const mb = best.mb, rows = [['pręt', String(best.idx + 1)], ['s', `${fmt(best.t)} m`], ['N', `${fmt(mb.fn.N(best.t))} kN`], ['T', `${fmt(mb.fn.T(best.t))} kN`], ['M', `${fmt(mb.fn.M(best.t))} kNm`]];
+    const px = X(best.qx), py = Y(best.qy), bw = 140, bh = 16 * rows.length + 14;
+    const bx = px + 16 + bw > W ? px - 16 - bw : px + 16, by = Math.max(6, Math.min(H - bh - 6, py - bh / 2));
+    let g = el('circle', { cx: px, cy: py, r: 5, class: 'dot dot-M' }) + el('rect', { x: bx, y: by, width: bw, height: bh, rx: 8, class: 'tip' });
+    rows.forEach((r, i) => { g += el('text', { x: bx + 12, y: by + 20 + 16 * i, class: 'tip-text k' }, r[0]) + el('text', { x: bx + bw - 12, y: by + 20 + 16 * i, class: 'tip-text', 'text-anchor': 'end' }, esc(r[1])); });
+    hg.innerHTML = g;
+  }
+
+  // ---------- panel ----------
+  const field = (label, attrs, unit, tip) => `<label class="field"><span${tip ? ` title="${esc(tip)}"` : ''}>${label}</span><input type="number" ${attrs}>${unit ? `<em>${unit}</em>` : ''}</label>`;
+  const nodeSel = (attrs, val) => `<select ${attrs}>${state.nodes.map((_, k) => `<option value="${k}"${k === val ? ' selected' : ''}>${k + 1}</option>`).join('')}</select>`;
+  const memberSel = (attrs, val) => `<select ${attrs}>${state.members.map((_, k) => `<option value="${k}"${k === val ? ' selected' : ''}>${k + 1}</option>`).join('')}</select>`;
+  const dirSel = (k, val) => `<label class="field"><span title="Kierunek działania. Prostopadle: dodatnie działa w prawo, patrząc od początku do końca pręta (rygiel od lewej: w dół, słup od dołu: w prawo). Pionowo: dodatnie w dół. Poziomo: dodatnie w prawo.">kier.</span><select data-mload="${k}" data-f="dir">`
+    + [['perp', 'prostopadle do pręta'], ['gy', 'pionowo (↓ +)'], ['gx', 'poziomo (→ +)']].map((o) => `<option value="${o[0]}"${val === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('') + '</select></label>';
+  const row = (inner, kind, idx) => `<div class="item item-noico"><div class="fields">${inner}</div><button class="del" title="Usuń" data-del="${kind}" data-idx="${idx}">×</button></div>`;
+  const memberLen = (m) => { const mb = state.members[m]; const a = mb && state.nodes[mb.i], b = mb && state.nodes[mb.j]; return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0; };
+
+  function renderPanel() {
+    let h = '';
+    h += '<div class="section"><div class="section-head"><h2>Rama</h2></div><div class="fields">'
+      + field('EI', `step="any" min="0.001" data-f="EI" style="width:84px" value="${fmt(state.EI)}"`, 'kNm²', 'Sztywność giętna pręta o mnożniku 1. W ramach wyznaczalnych wpływa tylko na odkształcenie, w niewyznaczalnych liczy się stosunek sztywności prętów.')
+      + '</div><div class="hint">Pręty traktujemy jako nieściśliwe (EA bardzo duże), tak jak w obliczeniach ręcznych.</div></div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Węzły</h2><button class="add" data-add="node">+ węzeł</button></div>';
+    state.nodes.forEach((n, k) => { h += row(`<b class="tag">${k + 1}</b>` + field('x', `step="0.5" data-node="${k}" data-f="x" value="${fmt(n.x)}"`, 'm') + field('y', `step="0.5" data-node="${k}" data-f="y" value="${fmt(n.y)}"`, 'm'), 'node', k); });
+    h += '</div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Pręty</h2><button class="add" data-add="member">+ pręt</button></div>';
+    state.members.forEach((m, k) => {
+      h += row(`<b class="tag">${k + 1}</b><label class="field"><span title="Węzeł początkowy">od</span>${nodeSel(`data-member="${k}" data-f="i"`, m.i)}</label>`
+        + `<label class="field"><span title="Węzeł końcowy">do</span>${nodeSel(`data-member="${k}" data-f="j"`, m.j)}</label>`
+        + field('×EI', `step="0.5" min="0.1" data-member="${k}" data-f="k" value="${fmt(m.k)}"`, '', 'Mnożnik sztywności: 2 oznacza pręt o sztywności 2EI.')
+        + `<span class="hint" style="margin:0">L = ${fmt(memberLen(k))} m</span>`
+        + `<label class="chk" title="Przegub na początku pręta: ten koniec nie przenosi momentu."><input type="checkbox" data-member="${k}" data-f="hi"${m.hi ? ' checked' : ''}> przegub pocz.</label>`
+        + `<label class="chk" title="Przegub na końcu pręta."><input type="checkbox" data-member="${k}" data-f="hj"${m.hj ? ' checked' : ''}> przegub końc.</label>`, 'member', k);
+    });
+    h += '</div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Podpory</h2><button class="add" data-add="support">+ podpora</button></div>';
+    const letters = supportLetters();
+    state.supports.forEach((s, k) => {
+      h += row(`<b class="tag">${letters[k] || '?'}</b><label class="field"><span>węzeł</span>${nodeSel(`data-support="${k}" data-f="node"`, s.node)}</label>`
+        + `<label class="field"><select data-support="${k}" data-f="type">` + [['fixed', 'utwierdzenie'], ['pin', 'przegubowa nieprzesuwna'], ['rollerX', 'przesuwna (przesuw poziomy)'], ['rollerY', 'przesuwna (przesuw pionowy)']]
+          .map((o) => `<option value="${o[0]}"${s.type === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('') + '</select></label>', 'support', k);
+    });
+    h += '</div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Obciążenia prętowe</h2><div class="adds"><button class="add" data-add="mq">+ ciągłe</button><button class="add" data-add="mP">+ siła</button><button class="add" data-add="mM">+ moment</button></div></div>';
+    state.memberLoads.forEach((l, k) => {
+      const mem = `<label class="field"><span>pręt</span>${memberSel(`data-mload="${k}" data-f="member"`, l.member)}</label>`;
+      const posTip = 'Odległość od początku pręta (od węzła „od”), mierzona wzdłuż pręta, w metrach.';
+      if (l.type === 'q') {
+        h += row(`<b class="tag">q</b>${mem}${dirSel(k, l.dir)}`
+          + field('q od', `step="1" data-mload="${k}" data-f="v1" value="${fmt(l.v1)}"`, 'kN/m', 'Wartość obciążenia ciągłego na początku odcinka, w kN na metr długości pręta.')
+          + field('q do', `step="1" data-mload="${k}" data-f="v2" value="${fmt(l.v2)}"`, 'kN/m', 'Wartość na końcu odcinka. Taka sama jak „q od” = obciążenie równomierne, zero = trójkątne.')
+          + field('od', `step="0.5" min="0" data-mload="${k}" data-f="a" value="${fmt(l.a || 0)}"`, 'm', posTip)
+          + field('do', `step="0.5" min="0" data-mload="${k}" data-f="b" placeholder="koniec" value="${l.b === null || l.b === undefined ? '' : fmt(l.b)}"`, 'm', 'Koniec odcinka z obciążeniem. Puste pole = do końca pręta.'), 'mload', k);
+      } else if (l.type === 'P') {
+        h += row(`<b class="tag">P</b>${mem}${dirSel(k, l.dir)}`
+          + field('P', `step="1" data-mload="${k}" data-f="P" value="${fmt(l.P)}"`, 'kN', 'Siła skupiona na pręcie.')
+          + field('s', `step="0.5" min="0" data-mload="${k}" data-f="a" value="${fmt(l.a || 0)}"`, 'm', posTip), 'mload', k);
+      } else {
+        h += row(`<b class="tag">M</b>${mem}`
+          + field('M', `step="1" data-mload="${k}" data-f="M" value="${fmt(l.M)}"`, 'kNm', 'Moment skupiony na pręcie, dodatni przeciwnie do wskazówek zegara.')
+          + field('s', `step="0.5" min="0" data-mload="${k}" data-f="a" value="${fmt(l.a || 0)}"`, 'm', posTip), 'mload', k);
+      }
+    });
+    if (!state.memberLoads.length) h += '<div class="empty">Brak obciążeń prętowych.</div>';
+    h += '<div class="hint">Położenia liczone od początku pręta (węzeł „od”). Obciążenie ciągłe w kN na metr długości pręta, także dla kierunku pionowego i poziomego.</div></div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Obciążenia węzłowe</h2><button class="add" data-add="load">+ obciążenie</button></div>';
+    state.nodeLoads.forEach((l, k) => {
+      h += row(`<label class="field"><span>węzeł</span>${nodeSel(`data-load="${k}" data-f="node"`, l.node)}</label>`
+        + field('Fx', `step="1" data-load="${k}" data-f="Fx" value="${fmt(l.Fx)}"`, 'kN', 'Siła pozioma, dodatnia w prawo.')
+        + field('Fy', `step="1" data-load="${k}" data-f="Fy" value="${fmt(l.Fy)}"`, 'kN', 'Siła pionowa, dodatnia W DÓŁ (tak jak P w belce).')
+        + field('M', `step="1" data-load="${k}" data-f="M" value="${fmt(l.M)}"`, 'kNm', 'Moment skupiony, dodatni przeciwnie do wskazówek zegara.'), 'load', k);
+    });
+    if (!state.nodeLoads.length) h += '<div class="empty">Brak obciążeń węzłowych.</div>';
+    h += '</div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Wyniki</h2></div><div id="results"></div></div>';
+    panel.innerHTML = h; renderResults();
+  }
+
+  function renderResults() {
+    const box = document.getElementById('results'); if (!box || !lastRes) return;
+    const r = lastRes; let h = '';
+    if (!r.ok) h += '<span class="badge warn">✕ brak rozwiązania</span>';
+    else if (r.degree === 0) h += '<span class="badge ok">✓ statycznie wyznaczalna</span>';
+    else if (r.degree > 0) h += `<span class="badge">${r.degree}× statycznie niewyznaczalna</span>`;
+    else h += '<span class="badge warn">n &lt; 0</span>';
+    if (r.ok || r.reason === 'mechanizm') h += `<div class="formula">n = 3·pręty + reakcje − 3·węzły − przeguby = 3·${state.members.length} + ${r.r} − 3·${state.nodes.length - (r.orphans ? r.orphans.length : 0)} − ${r.hingeConditions || 0} = ${r.degree}</div>`;
+    if (r.ok) {
+      h += '<div class="tiles">'
+        + `<div class="tile" style="--c: var(--N)"><div class="k">max |N|</div><div class="v">${fmt(r.max.N)}<small>kN</small></div></div>`
+        + `<div class="tile" style="--c: var(--T)"><div class="k">max |T|</div><div class="v">${fmt(r.max.T)}<small>kN</small></div></div>`
+        + `<div class="tile" style="--c: var(--M)"><div class="k">max |M|</div><div class="v">${fmt(r.max.M)}<small>kNm</small></div></div></div>`;
+      const letters = supportLetters(); h += '<table class="react">';
+      r.reactions.forEach((R) => {
+        const L = letters[state.supports.findIndex((s) => s.node === R.node)] || '?';
+        h += `<tr><td>H<sub>${L}</sub> (węzeł ${R.node + 1})</td><td>${fmt(R.rx)} kN</td></tr><tr><td>V<sub>${L}</sub></td><td>${fmt(R.ry)} kN</td></tr>`;
+        if (R.type === 'fixed') h += `<tr><td>M<sub>${L}</sub></td><td>${fmt(R.mz)} kNm</td></tr>`;
+      });
+      h += `<tr><td>max przemieszczenie</td><td>${fmt(r.max.d * 1000)} mm</td></tr></table>`
+        + '<div class="hint">Reakcje dodatnie: H w prawo, V w górę, M przeciwnie do wskazówek zegara.</div>';
+      if (r.orphans && r.orphans.length) h += `<div class="warntext">Węzły bez prętów (pominięte w obliczeniach): ${r.orphans.map((k) => k + 1).join(', ')}.</div>`;
+    }
+    box.innerHTML = h;
+  }
+
+  function renderBars() {
+    presetsEl.innerHTML = Object.keys(PRESETS).map((k) => `<button class="chip${k === currentPreset ? ' active' : ''}" data-preset="${esc(k)}">${esc(k)}</button>`).join('');
+    modesEl.innerHTML = MODES.map((m) => `<button type="button" data-mode="${m[0]}" class="${mode === m[0] ? 'on' : ''}">${m[1]}</button>`).join('');
+    document.getElementById('modeHint').textContent = MODE_HINT[mode];
+  }
+  const modified = () => { if (currentPreset !== null) { currentPreset = null; renderBars(); } };
+
+  // ---------- zdarzenia ----------
+  const INT_FIELDS = { i: 1, j: 1, node: 1, member: 1 }, TEXT_FIELDS = { type: 1, dir: 1 };
+  panel.addEventListener('input', (e) => {
+    const t = e.target, f = t.dataset.f; if (!f) return;
+    let val;
+    if (t.type === 'checkbox') val = t.checked;
+    else if (TEXT_FIELDS[f]) val = t.value;
+    else if (f === 'b' && t.value.trim() === '') val = null; // puste "do" = do końca pręta
+    else { val = parseFloat(t.value); if (!isFinite(val)) return; if (INT_FIELDS[f]) val = Math.round(val); }
+    if (t.dataset.node !== undefined) state.nodes[+t.dataset.node][f] = val;
+    else if (t.dataset.member !== undefined) state.members[+t.dataset.member][f] = val;
+    else if (t.dataset.support !== undefined) state.supports[+t.dataset.support][f] = val;
+    else if (t.dataset.mload !== undefined) state.memberLoads[+t.dataset.mload][f] = val;
+    else if (t.dataset.load !== undefined) state.nodeLoads[+t.dataset.load][f] = val;
+    else if (f === 'EI') { if (val > 0) state.EI = val; }
+    modified(); renderSvg();
+  });
+  // usunięcie pręta przesuwa numerację w obciążeniach prętowych
+  function removeMembers(keep) {
+    const map = new Map(); let n = 0;
+    state.members.forEach((m, k) => { if (keep(m, k)) map.set(k, n++); });
+    state.members = state.members.filter(keep);
+    state.memberLoads = state.memberLoads.filter((l) => map.has(l.member)).map((l) => Object.assign(l, { member: map.get(l.member) }));
+  }
+  function removeNode(k) {
+    removeMembers((m) => m.i !== k && m.j !== k);
+    state.supports = state.supports.filter((s) => s.node !== k);
+    state.nodeLoads = state.nodeLoads.filter((l) => l.node !== k);
+    const fix = (v) => (v > k ? v - 1 : v);
+    state.members.forEach((m) => { m.i = fix(m.i); m.j = fix(m.j); });
+    state.supports.forEach((s) => { s.node = fix(s.node); }); state.nodeLoads.forEach((l) => { l.node = fix(l.node); });
+    state.nodes.splice(k, 1);
+  }
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || (!b.dataset.add && !b.dataset.del)) return;
+    const last = state.nodes.length - 1, idx = +b.dataset.idx, lastM = state.members.length - 1;
+    if (b.dataset.add === 'node') { const xs = state.nodes.map((n) => n.x); state.nodes.push({ x: (xs.length ? Math.max(...xs) : 0) + 2, y: 0 }); }
+    if (b.dataset.add === 'member' && last >= 1) state.members.push({ i: last - 1, j: last, k: 1, hi: false, hj: false });
+    if (b.dataset.add === 'support' && last >= 0) state.supports.push({ node: last, type: 'pin' });
+    if (b.dataset.add === 'load' && last >= 0) state.nodeLoads.push({ node: last, Fx: 0, Fy: 10, M: 0 });
+    if (lastM >= 0) {
+      if (b.dataset.add === 'mq') state.memberLoads.push({ member: lastM, type: 'q', dir: 'perp', a: 0, b: null, v1: 5, v2: 5 });
+      if (b.dataset.add === 'mP') state.memberLoads.push({ member: lastM, type: 'P', dir: 'perp', a: snap(memberLen(lastM) / 2), P: 10 });
+      if (b.dataset.add === 'mM') state.memberLoads.push({ member: lastM, type: 'M', a: snap(memberLen(lastM) / 2), M: 10 });
+    }
+    if (b.dataset.del === 'node') removeNode(idx);
+    if (b.dataset.del === 'member') removeMembers((m, k) => k !== idx);
+    if (b.dataset.del === 'support') state.supports.splice(idx, 1);
+    if (b.dataset.del === 'mload') state.memberLoads.splice(idx, 1);
+    if (b.dataset.del === 'load') state.nodeLoads.splice(idx, 1);
+    modified(); renderPanel(); renderSvg();
+  });
+  presetsEl.addEventListener('click', (e) => { const b = e.target.closest('button[data-preset]'); if (!b) return; currentPreset = b.dataset.preset; state = norm(clone(PRESETS[currentPreset])); fmSel = null; renderBars(); renderPanel(); renderSvg(); });
+  modesEl.addEventListener('click', (e) => { const b = e.target.closest('button[data-mode]'); if (!b) return; mode = b.dataset.mode; renderBars(); renderSvg(); });
+
+  svg.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('[data-node]'); if (!g) return; e.preventDefault(); drag = { node: +g.dataset.node };
+    try { svg.setPointerCapture(e.pointerId); } catch (err) { /* brak aktywnego wskaźnika – przeciąganie i tak działa */ }
+    renderHover(null);
+  });
+  svg.addEventListener('pointermove', (e) => {
+    const p = toWorld(e);
+    if (!drag) { renderHover(p); return; }
+    const n = state.nodes[drag.node]; n.x = snap(p.x); n.y = snap(p.y); modified(); renderSvg();
+  });
+  const endDrag = () => { if (!drag) return; drag = null; renderPanel(); renderSvg(); };
+  svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('pointerleave', () => { if (!drag) renderHover(null); });
+
+  // ---------- motyw (tak samo jak na stronie belki) ----------
+  const themeBtn = document.getElementById('theme');
+  const isDark = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const themeLabel = () => { themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>'; };
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (err) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => { const next = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = next; try { localStorage.setItem('statyka-theme', next); } catch (err) { /* ignoruj */ } themeLabel(); });
+  themeLabel();
+
+  renderBars(); renderPanel(); renderSvg();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,2105 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — belka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Belka: siły tnące, momenty i ugięcie na żywo</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html" class="on">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+<div class="presets-bar"><span class="lbl">Schematy</span><span id="presets" style="display:contents"></span></div>
+<main>
+  <div class="col">
+    <section class="card canvas">
+      <div class="canvas-scroll"><svg id="svg" viewBox="0 0 960 748" xmlns="http://www.w3.org/2000/svg" aria-label="Schemat belki i wykresy"></svg></div>
+      <div class="canvas-foot">
+        <div class="legend">
+          <span style="--c: var(--T)">T – siła tnąca [kN]</span>
+          <span style="--c: var(--M)">M – moment zginający [kNm]</span>
+          <span style="--c: var(--w)" id="legend-w">w – ugięcie [mm]</span>
+        </div>
+        <div>Najedź na wykres, żeby odczytać wartości; kliknij, żeby przypiąć odczyt (Esc odpina). Przeciągaj elementy schematu.</div>
+      </div>
+    </section>
+    <section class="card steps">
+      <div class="section-head"><h2>Krok po kroku</h2><span class="hint" style="margin:0">Tak, jak rozpisałbyś to w zeszycie. Zmienia się razem ze schematem.</span></div>
+      <div id="steps-body"></div>
+    </section>
+  </div>
+  <aside class="panel" id="panel"></aside>
+</main>
+
+<dialog id="eiDialog">
+  <form method="dialog" class="dlg" novalidate>
+    <h3>Przekrój i materiał</h3>
+    <p class="hint">Sztywność giętna EI = E · I. E (moduł Younga) zależy od materiału, I (moment bezwładności) od kształtu przekroju. Wykresy T i M od EI nie zależą, ugięcie tak.</p>
+
+    <div class="dlg-row">
+      <label class="field wide"><span title="Materiał belki. Decyduje o module Younga E, czyli o tym, jak sztywny jest materiał.">Materiał</span><select id="matSel"></select></label>
+      <label class="field" id="matEWrap"><span title="E – moduł Younga (moduł sprężystości podłużnej). Mówi, jak sztywny jest materiał: im większe E, tym mniejsze ugięcie. Stal ≈ 210 GPa, beton ≈ 30 GPa, drewno ≈ 11 GPa.">E</span><input id="eiE" type="number" step="any" min="0.1"><em>GPa</em></label>
+    </div>
+
+    <div class="dlg-row">
+      <label class="field wide"><span title="Kształt przekroju poprzecznego belki (to, co widać po przecięciu belki w poprzek). Decyduje o momencie bezwładności I i wskaźniku wytrzymałości W.">Przekrój</span><select id="secType"></select></label>
+      <label class="field wide" id="secSizeWrap"><span title="Rozmiar profilu walcowanego z katalogu. Liczba w nazwie to w przybliżeniu wysokość profilu w milimetrach.">Profil</span><select id="secSize"></select></label>
+      <label class="field" id="secBWrap"><span title="b – szerokość przekroju prostokątnego (wymiar poziomy), w centymetrach.">b</span><input id="secB" type="number" step="any" min="0.1" value="20"><em>cm</em></label>
+      <label class="field" id="secHWrap"><span title="h – wysokość przekroju prostokątnego (wymiar w kierunku zginania), w centymetrach. I rośnie z h³, więc wysokość liczy się najbardziej.">h</span><input id="secH" type="number" step="any" min="0.1" value="30"><em>cm</em></label>
+      <label class="field" id="secDWrap"><span title="d – średnica przekroju kołowego, w centymetrach.">d</span><input id="secD" type="number" step="any" min="0.1" value="20"><em>cm</em></label>
+      <label class="field" id="secIWrap"><span title="I – moment bezwładności przekroju względem osi zginania, w cm⁴. Mówi, jak daleko od osi rozłożony jest materiał: dla prostokąta I = b·h³/12, dla koła I = π·d⁴/64.">I</span><input id="secI" type="number" step="any" min="0.001" value="1943"><em>cm⁴</em></label>
+      <!-- step="any": bez tego przeglądarka blokuje wartości "spoza kroku" (np. 4080.3) -->
+      <label class="field" id="secEIWrap"><span title="EI – sztywność giętna: moduł Younga razy moment bezwładności, w kNm². Im większe EI, tym mniejsze ugięcie (w jest proporcjonalne do 1/EI).">EI</span><input id="eiInput" type="number" step="any" min="0.001" value="4080"><em>kNm²</em></label>
+    </div>
+
+    <div class="dlg-vis">
+      <div class="sec-draw" id="secDraw"></div>
+      <div class="props" id="secProps"></div>
+    </div>
+    <div class="ei-result">EI = <b id="eiOut">–</b> kNm² <span class="hint" id="eiFormula"></span></div>
+    <div class="hint" id="eiNote">Wartości katalogowe i moduły E są orientacyjne (E dla drewna = E<sub>0,mean</sub> wzdłuż włókien, dla betonu = E<sub>cm</sub>). Przed oddaniem projektu sprawdź w tablicach.</div>
+    <div class="warntext" id="eiError" hidden></div>
+    <menu>
+      <button type="button" value="cancel" id="eiCancel">Anuluj</button>
+      <button type="submit" value="ok" class="primary">Zastosuj</button>
+    </menu>
+  </form>
+</dialog>
+<script>
+/*
+  engine.js — silnik obliczeniowy konstrukcji prętowych 2D
+  Metoda sztywności bezpośredniej (to samo, co robi każdy program MES do ram).
+
+  Jednostki: kN, m, kNm. Osie: x w prawo, y w górę, obrót dodatni przeciwnie
+  do ruchu wskazówek zegara (CCW).
+
+  Konwencje znaków w wynikach (jak na polskich uczelniach):
+   - M dodatni = rozciągane włókna dolne (wykres rysuje się po stronie rozciąganej)
+   - T dodatni = lewa część pręta "idzie do góry" względem prawej
+   - w dodatnie = w górę (ugięcie w dół ma znak ujemny)
+
+  Obsługiwane:
+   - obciążenie ciągłe liniowo zmienne na elemencie (qa na początku, qb na końcu)
+   - przeguby wewnętrzne: węzeł z flagą hinge dostaje osobny obrót dla każdego pręta
+
+  Plik jest zwykłym skryptem (bez import/export), żeby index.html dało się
+  otworzyć podwójnym kliknięciem. Eksportuje się przez globalThis.StatykaEngine.
+*/
+(() => {
+  // ---------- algebra ----------
+  function zeros(r, c) {
+    const m = [];
+    for (let i = 0; i < r; i++) m.push(new Array(c).fill(0));
+    return m;
+  }
+
+  // Rozwiązuje A x = b eliminacją Gaussa z wyborem elementu głównego.
+  // Zwraca null, gdy macierz jest osobliwa (= konstrukcja jest mechanizmem).
+  function solveLinear(A, b) {
+    const n = b.length;
+    if (n === 0) return [];
+    const M = A.map((row, i) => [...row, b[i]]);
+    let maxDiag = 0;
+    for (let i = 0; i < n; i++) maxDiag = Math.max(maxDiag, Math.abs(A[i][i]));
+    const tol = 1e-10 * (maxDiag || 1);
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      if (Math.abs(M[piv][col]) < tol) return null;
+      const tmp = M[col]; M[col] = M[piv]; M[piv] = tmp;
+      for (let r = col + 1; r < n; r++) {
+        const f = M[r][col] / M[col][col];
+        if (f === 0) continue;
+        for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+      }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = M[i][n];
+      for (let c = i + 1; c < n; c++) s -= M[i][c] * x[c];
+      x[i] = s / M[i][i];
+    }
+    return x;
+  }
+
+  // ---------- element pręta (rama 2D, 3 stopnie swobody w węźle) ----------
+  // el = { i, j, E, A, I, qa, qb }  (qa/qb: obciążenie prostopadłe na początku/końcu, dodatnie w lokalnym +y)
+  function prepElement(model, el) {
+    const ni = model.nodes[el.i], nj = model.nodes[el.j];
+    const dx = nj.x - ni.x, dy = nj.y - ni.y;
+    const L = Math.hypot(dx, dy);
+    if (L < 1e-12) throw new Error('Element o zerowej dlugosci');
+    const c = dx / L, s = dy / L;
+    const E = el.E, A = el.A, I = el.I;
+    const qa = el.qa !== undefined ? el.qa : (el.q || 0);
+    const qb = el.qb !== undefined ? el.qb : (el.q || 0);
+    const dq = qb - qa; // część trójkątna (0 na początku, dq na końcu)
+    // obciążenie ciągłe WZDŁUŻ osi pręta (dodatnie w lokalnym +x), też liniowo zmienne: pa na początku, pb na końcu
+    const pa = el.pa || 0, pb = el.pb === undefined ? pa : el.pb, dp = pb - pa;
+    const EA = E * A, EI = E * I;
+
+    // lokalna macierz sztywności 6x6
+    const k = zeros(6, 6);
+    const a = EA / L, b = 12 * EI / (L * L * L), cc = 6 * EI / (L * L), d = 4 * EI / L, e = 2 * EI / L;
+    k[0][0] = a; k[0][3] = -a; k[3][0] = -a; k[3][3] = a;
+    k[1][1] = b; k[1][4] = -b; k[4][1] = -b; k[4][4] = b;
+    k[1][2] = cc; k[2][1] = cc; k[1][5] = cc; k[5][1] = cc;
+    k[2][4] = -cc; k[4][2] = -cc; k[4][5] = -cc; k[5][4] = -cc;
+    k[2][2] = d; k[5][5] = d; k[2][5] = e; k[5][2] = e;
+
+    // macierz transformacji global -> lokal
+    const T = zeros(6, 6);
+    for (const o of [0, 3]) {
+      T[o][o] = c; T[o][o + 1] = s;
+      T[o + 1][o] = -s; T[o + 1][o + 1] = c;
+      T[o + 2][o + 2] = 1;
+    }
+    // zastępcze siły węzłowe (lokalnie): część równomierna qa + część trójkątna dq
+    const L2 = L * L;
+    const feqL = [
+      pa * L / 2 + dp * L / 6,
+      qa * L / 2 + 3 * dq * L / 20,
+      qa * L2 / 12 + dq * L2 / 30,
+      pa * L / 2 + dp * L / 3,
+      qa * L / 2 + 7 * dq * L / 20,
+      -(qa * L2 / 12 + dq * L2 / 20),
+    ];
+
+    // kg = T^T k T ; feq = T^T feqL
+    const kT = zeros(6, 6), kg = zeros(6, 6), feq = new Array(6).fill(0);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      let sum = 0; for (let m = 0; m < 6; m++) sum += k[i][m] * T[m][j]; kT[i][j] = sum;
+    }
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      let sum = 0; for (let m = 0; m < 6; m++) sum += T[m][i] * kT[m][j]; kg[i][j] = sum;
+    }
+    for (let i = 0; i < 6; i++) { let sum = 0; for (let m = 0; m < 6; m++) sum += T[m][i] * feqL[m]; feq[i] = sum; }
+
+    return { i: el.i, j: el.j, L, c, s, EI, qa, qb, dq, pa, dp, k, T, kg, feq, feqL, x0: ni.x, y0: ni.y };
+  }
+
+  function elementResults(e, ug) {
+    const ul = new Array(6).fill(0);
+    for (let i = 0; i < 6; i++) for (let m = 0; m < 6; m++) ul[i] += e.T[i][m] * ug[m];
+    // siły na końcach elementu (lokalnie): f = k u - feq
+    const f = new Array(6).fill(0);
+    for (let i = 0; i < 6; i++) { let s = 0; for (let m = 0; m < 6; m++) s += e.k[i][m] * ul[m]; f[i] = s - e.feqL[i]; }
+    const Fxi = f[0], Fyi = f[1], Mi = f[2];
+    const L = e.L, EI = e.EI, qa = e.qa, dq = e.dq;
+    const vi = ul[1], ti = ul[2], vj = ul[4], tj = ul[5];
+    // N dodatnie = rozciąganie; obciążenie osiowe p zmniejsza N wzdłuż pręta
+    const N = (x = 0) => -Fxi - e.pa * x - e.dp * x * x / (2 * L);
+    // q(x) = qa + dq*x/L  ->  T = Fyi + ∫q,  M = Fyi*x - Mi + ∫∫q
+    const T = (x) => Fyi + qa * x + dq * x * x / (2 * L);
+    const M = (x) => Fyi * x - Mi + qa * x * x / 2 + dq * x * x * x / (6 * L);
+    const w = (x) => {
+      const xi = x / L, xi2 = xi * xi, xi3 = xi2 * xi;
+      const N1 = 1 - 3 * xi2 + 2 * xi3, N2 = L * (xi - 2 * xi2 + xi3);
+      const N3 = 3 * xi2 - 2 * xi3, N4 = L * (-xi2 + xi3);
+      const lx = L - x;
+      // rozwiązanie szczególne dla belki obustronnie utwierdzonej: część równomierna + trójkątna
+      const wp = qa * x * x * lx * lx / 24
+        + dq * (x * x * x * x * x / (120 * L) - L * x * x * x / 40 + L * L * x * x / 60);
+      return N1 * vi + N2 * ti + N3 * vj + N4 * tj + wp / EI;
+    };
+    // ekstrema M wewnątrz elementu: tam, gdzie T = 0 (równanie kwadratowe, gdy q zmienne)
+    const extrema = [];
+    const roots = [];
+    if (Math.abs(dq) > 1e-12) {
+      const A2 = dq / (2 * L), B1 = qa, C0 = Fyi;
+      const disc = B1 * B1 - 4 * A2 * C0;
+      if (disc >= 0) { const sq = Math.sqrt(disc); roots.push((-B1 + sq) / (2 * A2), (-B1 - sq) / (2 * A2)); }
+    } else if (Math.abs(qa) > 1e-12) {
+      roots.push(-Fyi / qa);
+    }
+    for (const x0 of roots) if (x0 > 1e-9 && x0 < L - 1e-9) extrema.push({ x: x0, M: M(x0) });
+    // przemieszczenie wzdłuż osi pręta (liniowe między końcami) – potrzebne do rysowania odkształconej ramy
+    const ux = (x) => ul[0] + (ul[3] - ul[0]) * x / L;
+    return { i: e.i, j: e.j, L, x0: e.x0, endForces: f, N, T, M, w, ux, ul, extrema, extremum: extrema[0] || null };
+  }
+
+  // ---------- główny solver ----------
+  // model = { nodes:[{x,y,hinge?}], elements:[{i,j,E,A,I,qa,qb}], supports:{ [idx]: {ux,uy,rz} },
+  //           loads:[{node,fx,fy,mz} | {elem,end:'i'|'j',mz}] }
+  function solveFrame(model) {
+    const nodes = model.nodes;
+    // Numeracja stopni swobody. Zwykły węzeł: ux, uy, rz. Węzeł z przegubem: ux, uy wspólne,
+    // a obrót osobny dla każdego dochodzącego pręta (pręty obracają się niezależnie).
+    // Przegub może być też tylko na jednym końcu pręta (el.hi = początek, el.hj = koniec) – typowe w ramach.
+    // Wspólny obrót węzła istnieje tylko wtedy, gdy korzysta z niego choć jeden pręt (inaczej macierz byłaby osobliwa).
+    const shared = nodes.map(() => 0);
+    model.elements.forEach((el) => {
+      if (!nodes[el.i].hinge && !el.hi) shared[el.i]++;
+      if (!nodes[el.j].hinge && !el.hj) shared[el.j]++;
+    });
+    let ndof = 0;
+    const nodeDof = nodes.map((n, k) => { const d = { ux: ndof++, uy: ndof++, rz: -1 }; if (shared[k] > 0) d.rz = ndof++; return d; });
+    const nodeRz = nodes.map((n, k) => (nodeDof[k].rz >= 0 ? [nodeDof[k].rz] : []));
+    const elDofs = model.elements.map((el) => {
+      const di = nodeDof[el.i], dj = nodeDof[el.j];
+      let rzi = di.rz, rzj = dj.rz;
+      if (nodes[el.i].hinge || el.hi) { rzi = ndof++; nodeRz[el.i].push(rzi); }
+      if (nodes[el.j].hinge || el.hj) { rzj = ndof++; nodeRz[el.j].push(rzj); }
+      return [di.ux, di.uy, rzi, dj.ux, dj.uy, rzj];
+    });
+
+    const K = zeros(ndof, ndof), F = new Array(ndof).fill(0);
+    const elems = model.elements.map((el) => prepElement(model, el));
+    elems.forEach((e, idx) => {
+      const dofs = elDofs[idx];
+      for (let a = 0; a < 6; a++) {
+        F[dofs[a]] += e.feq[a];
+        for (let b = 0; b < 6; b++) K[dofs[a]][dofs[b]] += e.kg[a][b];
+      }
+    });
+    for (const ld of model.loads || []) {
+      // moment przyłożony do samego końca elementu (po stronie przegubu), a nie do węzła – potrzebny w metodzie sił
+      if (ld.elem !== undefined) { F[elDofs[ld.elem][ld.end === 'j' ? 5 : 2]] += ld.mz || 0; continue; }
+      const d = nodeDof[ld.node];
+      F[d.ux] += ld.fx || 0; F[d.uy] += ld.fy || 0;
+      if (ld.mz && nodeRz[ld.node].length) F[nodeRz[ld.node][0]] += ld.mz;
+    }
+    const fixed = new Array(ndof).fill(false);
+    for (const key of Object.keys(model.supports || {})) {
+      const s = model.supports[key], ni = +key, d = nodeDof[ni];
+      if (s.ux) fixed[d.ux] = true;
+      if (s.uy) fixed[d.uy] = true;
+      // utwierdzenie blokuje wspólny obrót węzła; koniec pręta z przegubem zostaje swobodny
+      if (s.rz && d.rz >= 0) fixed[d.rz] = true;
+    }
+    const free = [];
+    for (let d = 0; d < ndof; d++) if (!fixed[d]) free.push(d);
+    const Kff = free.map((r) => free.map((c) => K[r][c]));
+    const Ff = free.map((r) => F[r]);
+    const uf = solveLinear(Kff, Ff);
+    if (!uf) return { ok: false, reason: 'mechanizm' };
+    const u = new Array(ndof).fill(0);
+    free.forEach((d, k) => { u[d] = uf[k]; });
+
+    const reactionAt = (d) => { let s = 0; for (let c = 0; c < ndof; c++) s += K[d][c] * u[c]; return s - F[d]; };
+    const reactions = {};
+    nodes.forEach((n, k) => {
+      const d = nodeDof[k];
+      const R = { node: k, rx: 0, ry: 0, mz: 0 };
+      let any = false;
+      if (fixed[d.ux]) { R.rx = reactionAt(d.ux); any = true; }
+      if (fixed[d.uy]) { R.ry = reactionAt(d.uy); any = true; }
+      nodeRz[k].forEach((r) => { if (fixed[r]) { R.mz += reactionAt(r); any = true; } });
+      if (any) reactions[k] = R;
+    });
+    const elements = elems.map((e, idx) => elementResults(e, elDofs[idx].map((d) => u[d])));
+    return { ok: true, u, reactions, elements };
+  }
+
+  // ---------- belka: budowa modelu z opisu "studenckiego" ----------
+  // beam = { L, EI, supports:[{x,type:'pin'|'roller'|'fixed'}], hinges:[{x}],
+  //          pointLoads:[{x,P}] (P dodatnie = w dół), moments:[{x,M}] (M dodatnie = CCW),
+  //          distLoads:[{x1,x2,q1,q2}] (q dodatnie = w dół; q1 przy x1, q2 przy x2, liniowo pomiędzy) }
+  function buildBeamModel(beam) {
+    const L = beam.L;
+    const hinges = beam.hinges || [];
+    const clampX = (x) => Math.min(L, Math.max(0, x));
+    const keyOf = (x) => Math.round(x * 1e6);
+    const xsMap = new Map();
+    const addX = (x) => { const xc = clampX(x); xsMap.set(keyOf(xc), xc); };
+    addX(0); addX(L);
+    beam.supports.forEach((s) => addX(s.x));
+    hinges.forEach((h) => addX(h.x));
+    beam.pointLoads.forEach((p) => addX(p.x));
+    beam.moments.forEach((m) => addX(m.x));
+    beam.distLoads.forEach((d) => { addX(d.x1); addX(d.x2); });
+    const xs = Array.from(xsMap.values()).sort((a, b) => a - b);
+    const nodeIdx = (x) => xs.findIndex((v) => keyOf(v) === keyOf(clampX(x)));
+
+    // przegub tylko wewnątrz belki (na końcu nie ma sensu) i nie w miejscu podpory (tam nic by nie zmieniał)
+    const supportKeys = new Set(beam.supports.map((s) => keyOf(clampX(s.x))));
+    const hingeKeys = new Set(hinges.filter((h) => h.x > 1e-9 && h.x < L - 1e-9).map((h) => keyOf(clampX(h.x))).filter((k) => !supportKeys.has(k)));
+    const nodes = xs.map((x) => ({ x, y: 0, hinge: hingeKeys.has(keyOf(x)) }));
+
+    // wartość sumaryczna obciążenia ciągłego w punkcie x (liniowa interpolacja w każdym obciążeniu)
+    const qAt = (x, forElementBetween) => {
+      let q = 0;
+      for (const d of beam.distLoads) {
+        const a = Math.min(d.x1, d.x2), b = Math.max(d.x1, d.x2);
+        if (b - a < 1e-9) continue;
+        const xm = forElementBetween; // środek elementu decyduje, czy obciążenie "obejmuje" element
+        if (!(xm > a && xm < b)) continue;
+        const qa = d.x1 <= d.x2 ? d.q1 : d.q2, qb = d.x1 <= d.x2 ? d.q2 : d.q1;
+        q += qa + (qb - qa) * (x - a) / (b - a);
+      }
+      return q;
+    };
+    const elements = [];
+    for (let k = 0; k < xs.length - 1; k++) {
+      const xm = (xs[k] + xs[k + 1]) / 2;
+      // minus, bo q "w dół" a lokalne +y jest w górę
+      elements.push({ i: k, j: k + 1, E: 1, A: 1, I: beam.EI, qa: -qAt(xs[k], xm), qb: -qAt(xs[k + 1], xm) });
+    }
+    const supports = {};
+    nodes.forEach((_, k) => { supports[k] = { ux: true, uy: false, rz: false }; }); // belka: brak przesuwu poziomego
+    let r = 0, hasHorizontal = false;
+    for (const s of beam.supports) {
+      const k = nodeIdx(s.x);
+      if (s.type === 'pin') { supports[k].uy = true; r += 2; hasHorizontal = true; }
+      else if (s.type === 'roller') { supports[k].uy = true; r += 1; }
+      else if (s.type === 'fixed') { supports[k].uy = true; supports[k].rz = true; r += 3; hasHorizontal = true; }
+    }
+    const loads = [];
+    for (const p of beam.pointLoads) loads.push({ node: nodeIdx(p.x), fy: -p.P });
+    for (const m of beam.moments) loads.push({ node: nodeIdx(m.x), mz: m.M });
+    const p = hingeKeys.size;
+    return { nodes, elements, supports, loads, r, hingeCount: p, degree: r - 3 - p, hasHorizontal };
+  }
+
+  // Pełna analiza belki + próbkowanie wykresów do rysowania.
+  function analyzeBeam(beam, nPer) {
+    if (!nPer) nPer = 40;
+    const model = buildBeamModel(beam);
+    const sol = solveFrame(model);
+    const out = {
+      ok: sol.ok, reason: sol.reason, degree: model.degree, r: model.r, hingeCount: model.hingeCount,
+      hasHorizontal: model.hasHorizontal, nodesX: model.nodes.map((n) => n.x),
+    };
+    if (!sol.ok) return out;
+
+    out.reactions = beam.supports.map((s) => {
+      const sx = Math.min(beam.L, Math.max(0, s.x));
+      const k = model.nodes.findIndex((n) => Math.abs(n.x - sx) < 1e-6);
+      const R = sol.reactions[k] || { ry: 0, mz: 0 };
+      return { x: s.x, type: s.type, ry: R.ry, mz: s.type === 'fixed' ? R.mz : 0 };
+    });
+
+    let maxT = 0, maxM = 0, maxW = 0, wMin = { x: 0, w: 0 }, wMax = { x: 0, w: 0 };
+    out.segments = sol.elements.map((el) => {
+      const pts = [];
+      for (let k = 0; k <= nPer; k++) {
+        const xl = el.L * k / nPer;
+        const T = el.T(xl), M = el.M(xl), w = el.w(xl);
+        pts.push({ x: el.x0 + xl, T, M, w });
+        maxT = Math.max(maxT, Math.abs(T)); maxM = Math.max(maxM, Math.abs(M)); maxW = Math.max(maxW, Math.abs(w));
+        if (w < wMin.w) wMin = { x: el.x0 + xl, w };
+        if (w > wMax.w) wMax = { x: el.x0 + xl, w };
+      }
+      el.extrema.forEach((ex) => { maxM = Math.max(maxM, Math.abs(ex.M)); });
+      const extrema = el.extrema.map((ex) => ({ x: el.x0 + ex.x, M: ex.M }));
+      return {
+        x0: el.x0, x1: el.x0 + el.L, pts,
+        T0: el.T(0), T1: el.T(el.L), M0: el.M(0), M1: el.M(el.L),
+        extrema, extremum: extrema[0] || null,
+        fn: { T: el.T, M: el.M, w: el.w },
+      };
+    });
+    out.max = { T: maxT, M: maxM, w: maxW };
+    out.wMin = wMin; out.wMax = wMax;
+    return out;
+  }
+
+  // Analiza ramy płaskiej (analyzeFrame) jest w frame-engine.js i korzysta z solveFrame poniżej.
+  globalThis.StatykaEngine = { solveFrame, buildBeamModel, analyzeBeam, solveLinear };
+})();
+
+</script>
+<script>
+/*
+  steps.js — "krok po kroku": rozpisuje obliczenia belki tak, jak robi to student w zeszycie.
+  1. stopień statycznej niewyznaczalności,
+  2. reakcje z równań równowagi (ΣM = 0, ΣY = 0, warunki M = 0 w przegubach) rozwiązane kolejno,
+  3. funkcje T(x) i M(x) w każdym przedziale, liczone "od lewej".
+
+  Zasada rozpisywania (jak w section-steps.js): wzór na literach = podstawienie liczb = wartości pośrednie = wynik,
+  na początku kroku zdanie "po co", na końcu kontrole.
+
+  Konwencje: siły w górę dodatnie, momenty przeciwnie do wskazówek zegara (↺) dodatnie.
+  M(x) dodatnie = rozciągane dolne włókna (jak w engine.js).
+  Plik to zwykły skrypt; eksport przez globalThis.StatykaSteps.
+*/
+(() => {
+  const SUB = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+  const sub = (n) => String(n).split('').map((c) => SUB[+c]).join('');
+  const fmt = (v, d) => {
+    if (Math.abs(v) < 5e-4) v = 0;
+    let s = v.toFixed(d === undefined ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' ? '0' : s.replace('-', '−');
+  };
+  // liczba w nawiasie, gdy ujemna: "(−2.5)"
+  const par = (v, d) => (v < -5e-4 ? `(${fmt(v, d)})` : fmt(v, d));
+  const sg = (v) => (v < -5e-4 ? '−' : '+'); // próg jak w fmt: zero numeryczne (−1e−15) nie może dać "−0"
+  // łączy składniki "+ a", "− b" w jedno wyrażenie bez plusa na początku
+  const join = (terms) => (terms.length ? terms.join(' ').replace(/^\+ /, '').replace(/^− /, '−') : '0');
+  const SUP_NAMES = { pin: 'przegubowa nieprzesuwna', roller: 'przegubowa przesuwna', fixed: 'utwierdzenie' };
+  const SUP_COUNT = { pin: 2, roller: 1, fixed: 3 };
+
+  // ---------- obciążenia jako lista "sił wypadkowych" ----------
+  // Trapez od a do b (a<b) z qa przy a i qb przy b: wypadkowa Q i jej położenie xc.
+  function trapezoid(a, b, qa, qb) {
+    const l = b - a, Q = (qa + qb) / 2 * l;
+    const xc = Math.abs(qa + qb) > 1e-12 ? a + l * (qa + 2 * qb) / (3 * (qa + qb)) : (a + b) / 2;
+    return { Q, xc };
+  }
+  function loadItems(beam) {
+    const items = [];
+    beam.pointLoads.forEach((p, i) => items.push({ kind: 'P', idx: i + 1, x: p.x, P: p.P }));
+    beam.distLoads.forEach((d, i) => {
+      const a = Math.min(d.x1, d.x2), b = Math.max(d.x1, d.x2);
+      if (b - a < 1e-9) return;
+      const qa = d.x1 <= d.x2 ? d.q1 : d.q2, qb = d.x1 <= d.x2 ? d.q2 : d.q1;
+      const t = trapezoid(a, b, qa, qb);
+      items.push({ kind: 'Q', idx: i + 1, a, b, qa, qb, Q: t.Q, xc: t.xc });
+    });
+    beam.moments.forEach((m, i) => items.push({ kind: 'M', idx: i + 1, x: m.x, M: m.M }));
+    return items;
+  }
+  // część obciążenia ciągłego na prawo od x0 (do warunku w przegubie)
+  function partRight(item, x0) {
+    if (item.kind !== 'Q') return item;
+    if (x0 <= item.a) return item;
+    if (x0 >= item.b) return null;
+    const qAt = item.qa + (item.qb - item.qa) * (x0 - item.a) / (item.b - item.a);
+    const t = trapezoid(x0, item.b, qAt, item.qb);
+    return Object.assign({}, item, { a: x0, qa: qAt, Q: t.Q, xc: t.xc, partial: true });
+  }
+  const nameQ = (it) => `Q${sub(it.idx)}${it.partial ? '′' : ''}`;
+  // rozpisanie wypadkowej obciążenia ciągłego: wartość i położenie
+  function resultantLines(it) {
+    const l = it.b - it.a, n = nameQ(it), where = `obciążenie q${sub(it.idx)} na odcinku ${fmt(it.a)}–${fmt(it.b)} m (l = ${fmt(l)} m)`;
+    if (Math.abs(it.qa - it.qb) < 1e-9) {
+      return [`${n} = q·l = ${par(it.qa)}·${fmt(l)} = <b>${fmt(it.Q)} kN</b>   (${where}, równomierne: pole prostokąta)`,
+        `położenie: w środku odcinka, x = ${fmt(it.a)} + ${fmt(l)}/2 = <b>${fmt(it.xc)} m</b>`];
+    }
+    const out = [`${n} = (q<sub>a</sub> + q<sub>b</sub>)/2·l = (${par(it.qa)} + ${par(it.qb)})/2·${fmt(l)} = <b>${fmt(it.Q)} kN</b>   (${where}, liniowo zmienne: pole trapezu)`];
+    if (Math.abs(it.qa) < 1e-9 || Math.abs(it.qb) < 1e-9) {
+      const fromA = Math.abs(it.qa) < 1e-9; // trójkąt rosnący od a: środek ciężkości w 2/3 długości od a
+      out.push(`położenie: obciążenie trójkątne, środek ciężkości trójkąta leży w 1/3 długości od większej rzędnej: x = ${fmt(it.a)} + ${fromA ? '2/3' : '1/3'}·${fmt(l)} = <b>${fmt(it.xc)} m</b>`);
+    } else {
+      out.push(`położenie (środek ciężkości trapezu): x = a + l·(q<sub>a</sub> + 2q<sub>b</sub>) / (3·(q<sub>a</sub> + q<sub>b</sub>)) = ${fmt(it.a)} + ${fmt(l)}·(${par(it.qa)} + 2·${par(it.qb)}) / (3·(${par(it.qa)} + ${par(it.qb)})) = <b>${fmt(it.xc)} m</b>`);
+    }
+    return out;
+  }
+
+  // ---------- reakcje z równań równowagi ----------
+  // Zwraca { ok, reason, unknowns, equations, solution, order } — albo ok:false, gdy nie da się z samej statyki.
+  // Każde równanie ma: coef (współczynniki przy niewiadomych), known (suma znanych składników)
+  // oraz parts = lista składników do rozpisania: { k, coef, sym } dla niewiadomej albo { val, sym, num } dla znanej siły.
+  function equilibrium(beam, letters) {
+    const sup = beam.supports.map((s, i) => ({ i, x: s.x, type: s.type, L: letters[i] })).sort((a, b) => a.x - b.x);
+    const hinges = (beam.hinges || []).filter((h) => h.x > 1e-9 && h.x < beam.L - 1e-9).map((h) => h.x).sort((a, b) => a - b);
+    const items = loadItems(beam);
+    const r = sup.reduce((s, x) => s + SUP_COUNT[x.type], 0);
+    const hCount = sup.filter((s) => s.type !== 'roller').length;
+    const n = r - 3 - hinges.length;
+    if (!sup.length) return { ok: false, reason: 'brak podpór' };
+    if (n < 0) return { ok: false, reason: 'mechanizm' };
+    if (n > 0) return { ok: false, reason: 'niewyznaczalna', n, r, p: hinges.length };
+    if (hCount === 0) return { ok: false, reason: 'brak więzi poziomej', n, r, p: hinges.length };
+
+    // niewiadome: pionowe reakcje R_X w każdej podporze + momenty M_X w utwierdzeniach
+    const unknowns = [];
+    sup.forEach((s) => { unknowns.push({ key: 'R' + s.L, name: `R<sub>${s.L}</sub>`, kind: 'R', x: s.x, unit: 'kN' }); });
+    sup.forEach((s) => { if (s.type === 'fixed') unknowns.push({ key: 'M' + s.L, name: `M<sub>${s.L}</sub>`, kind: 'M', x: s.x, unit: 'kNm' }); });
+
+    const equations = [];
+    const momentEq = (title, x0, filter, why) => {
+      const coef = new Array(unknowns.length).fill(0);
+      let known = 0; const parts = [];
+      unknowns.forEach((u, k) => {
+        if (!filter.sup(u)) return;
+        if (u.kind === 'R') { const arm = u.x - x0; if (Math.abs(arm) > 1e-12) { coef[k] = arm; parts.push({ k, coef: arm, sym: `+ ${u.name}·${par(arm)}` }); } }
+        else { coef[k] = 1; parts.push({ k, coef: 1, sym: `+ ${u.name}` }); }
+      });
+      for (const it0 of items) {
+        const it = filter.load(it0); if (!it) continue;
+        if (it.kind === 'P') { const arm = it.x - x0, val = -it.P * arm; known += val; if (Math.abs(val) > 1e-12) parts.push({ val, sym: `− P${sub(it.idx)}·${par(arm)}`, num: `− ${par(it.P)}·${par(arm)}` }); }
+        else if (it.kind === 'Q') { const arm = it.xc - x0, val = -it.Q * arm; known += val; if (Math.abs(val) > 1e-12) parts.push({ val, sym: `− ${nameQ(it)}·${par(arm)}`, num: `− ${par(it.Q)}·${par(arm)}`, item: it }); }
+        else { known += it.M; parts.push({ val: it.M, sym: `+ M${sub(it.idx)}`, num: `+ ${par(it.M)}` }); }
+      }
+      equations.push({ title, coef, known, parts, terms: parts.map((p) => p.num || p.sym), unit: 'kNm', why, x0 });
+    };
+    const forceEq = () => {
+      const coef = new Array(unknowns.length).fill(0);
+      let known = 0; const parts = [];
+      unknowns.forEach((u, k) => { if (u.kind === 'R') { coef[k] = 1; parts.push({ k, coef: 1, sym: `+ ${u.name}` }); } });
+      for (const it of items) {
+        if (it.kind === 'P') { known -= it.P; parts.push({ val: -it.P, sym: `− P${sub(it.idx)}`, num: `− ${par(it.P)}` }); }
+        else if (it.kind === 'Q') { known -= it.Q; parts.push({ val: -it.Q, sym: `− ${nameQ(it)}`, num: `− ${par(it.Q)}` }); }
+      }
+      equations.push({ title: 'ΣY = 0', coef, known, parts, terms: parts.map((p) => p.num || p.sym), unit: 'kN',
+        why: 'Suma rzutów wszystkich sił na oś pionową: reakcje w górę z plusem, obciążenia w dół z minusem. Momenty skupione nie mają rzutu, więc tu nie występują.' });
+    };
+    // 1) warunki w przegubach: moment prawej części względem przegubu = 0 (od prawego przegubu)
+    [...hinges].reverse().forEach((xh, k) => {
+      momentEq(`ΣM<sub>p${hinges.length - k}</sub><sup>prawa</sup> = 0 (przegub x = ${fmt(xh)} m, część na prawo)`, xh,
+        { sup: (u) => u.x > xh + 1e-9, load: (it) => (it.kind === 'Q' ? partRight(it, xh) : (it.x > xh + 1e-9 ? it : null)) },
+        `Przegub nie przenosi momentu, więc M w przegubie = 0. Odcinamy myślowo część belki na prawo od przegubu (x > ${fmt(xh)} m) i żądamy, żeby suma momentów samych jej sił względem przegubu była zerem. Ramię = x siły − ${fmt(xh)}.`);
+    });
+    // 2) ΣM względem pierwszej podpory od lewej, 3) ΣY
+    const A = sup[0];
+    momentEq(`ΣM<sub>${A.L}</sub> = 0`, A.x, { sup: () => true, load: (it) => it },
+      `Suma momentów wszystkich sił względem podpory ${A.L} (x = ${fmt(A.x)} m). Punkt wybieramy w podporze, bo jej reakcja ma wtedy ramię zero i wypada z równania. Ramię = x siły − ${fmt(A.x)}; siła w górę po prawej stronie punktu kręci ↺ (plus), siła w dół kręci ↻ (minus).`);
+    forceEq();
+
+    // rozwiązanie "po kolei": bierz równanie z jedną nieznaną niewiadomą, aż wszystkie policzone
+    const solution = {}; const order = [];
+    let progress = true; const done = new Set();
+    while (progress && done.size < equations.length) {
+      progress = false;
+      for (let e = 0; e < equations.length; e++) {
+        if (done.has(e)) continue;
+        const eq = equations[e];
+        const open = eq.coef.map((c, k) => (Math.abs(c) > 1e-12 && solution[unknowns[k].key] === undefined ? k : -1)).filter((k) => k >= 0);
+        if (open.length === 1) {
+          const k = open[0];
+          let rhs = -eq.known;
+          eq.coef.forEach((c, j) => { if (j !== k && Math.abs(c) > 1e-12) rhs -= c * solution[unknowns[j].key]; });
+          solution[unknowns[k].key] = rhs / eq.coef[k];
+          order.push({ eq: e, k, rhs, coef: eq.coef[k] });
+          done.add(e); progress = true;
+        }
+      }
+    }
+    if (done.size < equations.length) {
+      // pozostałe równania rozwiązujemy razem (rzadki przypadek)
+      const rest = equations.map((_, e) => e).filter((e) => !done.has(e));
+      const openKeys = unknowns.map((u, k) => k).filter((k) => solution[unknowns[k].key] === undefined);
+      const A2 = rest.map((e) => openKeys.map((k) => equations[e].coef[k]));
+      const b2 = rest.map((e) => { let rhs = -equations[e].known; equations[e].coef.forEach((c, j) => { if (solution[unknowns[j].key] !== undefined) rhs -= c * solution[unknowns[j].key]; }); return rhs; });
+      const sol = globalThis.StatykaEngine.solveLinear(A2, b2);
+      if (!sol) return { ok: false, reason: 'układ równań osobliwy' };
+      openKeys.forEach((k, j) => { solution[unknowns[k].key] = sol[j]; });
+      order.push({ system: rest, keys: openKeys });
+    }
+    return { ok: true, n, r, p: hinges.length, unknowns, equations, solution, order, items, sup, hinges };
+  }
+
+  // Rozpisanie jednego równania w trzech wierszach: na literach, z liczbami, po wymnożeniu.
+  // solved = wartości niewiadomych policzonych WCZEŚNIEJ (wstawiamy je jako liczby).
+  function equationLines(q, unknowns, solved) {
+    const symb = [], nums = [], vals = [];
+    for (const p of q.parts) {
+      if (p.k !== undefined) {
+        const u = unknowns[p.k], v = solved[u.key];
+        symb.push(p.sym);
+        if (v === undefined) {
+          nums.push(p.sym);
+          vals.push(Math.abs(Math.abs(p.coef) - 1) < 1e-12 ? `${sg(p.coef)} ${u.name}` : `${sg(p.coef)} ${fmt(Math.abs(p.coef))}·${u.name}`);
+        } else {
+          nums.push(Math.abs(p.coef - 1) < 1e-12 ? `+ ${par(v)}` : `+ ${par(v)}·${par(p.coef)}`);
+          vals.push(`${sg(p.coef * v)} ${fmt(Math.abs(p.coef * v))}`);
+        }
+      } else { symb.push(p.sym); nums.push(p.num); vals.push(`${sg(p.val)} ${fmt(Math.abs(p.val))}`); }
+    }
+    const lines = [join(symb), join(nums), join(vals)];
+    return lines.filter((l, i) => i === 0 || l !== lines[i - 1]); // bez powtórzeń, gdy nie ma czego podstawiać
+  }
+
+  // ---------- funkcje T(x), M(x) w przedziałach ----------
+  // reactions: { 'RA': wartość, 'MA': wartość } ; zwraca tablicę przedziałów z opisem i wielomianami
+  function intervals(beam, res, letters, reactions) {
+    const items = loadItems(beam);
+    const sup = beam.supports.map((s, i) => ({ x: s.x, type: s.type, L: letters[i] }));
+    const hinges = (beam.hinges || []).map((h) => h.x);
+    const out = [];
+    res.segments.forEach((seg, k) => {
+      const x0 = seg.x0, x1 = seg.x1, l = x1 - x0, xn = 'x' + sub(k + 1);
+      // wielomiany w lokalnym x (od początku przedziału): T = t0 + t1 x + t2 x², M = m0 + m1 x + m2 x² + m3 x³
+      let t = [0, 0, 0], m = [0, 0, 0, 0];
+      // rozpisanie: na literach (Sym) i z liczbami (Num); acting = co działa na lewo od przekroju; notes = dodatkowe wyjaśnienia
+      const tSym = [], tNum = [], mSym = [], mNum = [], mExp = [], acting = [], notes = []; // mExp = M po wymnożeniu nawiasów, przed zebraniem wyrazów
+      // siła w punkcie xF ≤ x0; wkład do T to sign·value (reakcja: +R, obciążenie w dół: −P)
+      const addForce = (sign, value, xF, name, desc) => {
+        const F = sign * value, arm = x0 - xF;
+        t[0] += F; m[0] += F * arm; m[1] += F;
+        const s = sign > 0 ? '+' : '−', armStr = arm > 1e-9 ? `(${fmt(arm)} + ${xn})` : xn;
+        tSym.push(`${s} ${name}`); tNum.push(`${s} ${par(value)}`);
+        mSym.push(`${s} ${name}·${armStr}`); mNum.push(`${s} ${par(value)}·${armStr}`);
+        mExp.push(`${arm > 1e-9 ? `${sg(F)} ${fmt(Math.abs(F * arm))} ` : ''}${sg(F)} ${fmt(Math.abs(F))}·${xn}`);
+        acting.push(desc);
+      };
+      const addCouple = (Mc, name, desc) => { m[0] -= Mc; mSym.push(`− ${name}`); mNum.push(`− ${par(Mc)}`); mExp.push(`${sg(-Mc)} ${fmt(Math.abs(Mc))}`); acting.push(desc); };
+      // podpory na lewo (włącznie z początkiem przedziału)
+      sup.forEach((s) => {
+        if (s.x > x0 + 1e-9) return;
+        const R = reactions['R' + s.L];
+        if (R !== undefined && Math.abs(R) > 1e-12) addForce(1, R, s.x, `R<sub>${s.L}</sub>`, `reakcja R<sub>${s.L}</sub> = ${fmt(R)} kN w x = ${fmt(s.x)} m`);
+        if (s.type === 'fixed') { const Mf = reactions['M' + s.L]; if (Mf !== undefined && Math.abs(Mf) > 1e-12) addCouple(Mf, `M<sub>${s.L}</sub>`, `moment utwierdzenia M<sub>${s.L}</sub> = ${fmt(Mf)} kNm`); }
+      });
+      for (const it of items) {
+        if (it.kind === 'P') { if (it.x <= x0 + 1e-9 && Math.abs(it.P) > 1e-12) addForce(-1, it.P, it.x, `P${sub(it.idx)}`, `siła P${sub(it.idx)} = ${fmt(it.P)} kN w x = ${fmt(it.x)} m`); }
+        else if (it.kind === 'M') { if (it.x <= x0 + 1e-9 && Math.abs(it.M) > 1e-12) addCouple(it.M, `M${sub(it.idx)}`, `moment skupiony M${sub(it.idx)} = ${fmt(it.M)} kNm w x = ${fmt(it.x)} m`); }
+        else if (it.b <= x0 + 1e-9) {
+          if (Math.abs(it.Q) > 1e-12) addForce(-1, it.Q, it.xc, nameQ(it), `wypadkowa ${nameQ(it)} = ${fmt(it.Q)} kN całego obciążenia q${sub(it.idx)} (leży w całości na lewo), w x = ${fmt(it.xc)} m`);
+        } else if (it.a <= x0 + 1e-9 && it.b >= x1 - 1e-9) {
+          // obciążenie ciągłe obejmujące ten przedział: q(x) = qa + (qb − qa)·x/l w lokalnym x
+          const qa = it.qa + (it.qb - it.qa) * (x0 - it.a) / (it.b - it.a);
+          const qb = it.qa + (it.qb - it.qa) * (x1 - it.a) / (it.b - it.a);
+          const dq = qb - qa, qn = `q${sub(it.idx)}`;
+          // część tego obciążenia leżąca na lewo od przedziału działa jak siła wypadkowa
+          if (it.a < x0 - 1e-9) {
+            const left = trapezoid(it.a, x0, it.qa, qa), ln = `Q${sub(it.idx)}ˡ`;
+            if (Math.abs(left.Q) > 1e-12) {
+              addForce(-1, left.Q, left.xc, ln, `wypadkowa ${ln} = ${fmt(left.Q)} kN tej części obciążenia ${qn}, która leży na lewo od przedziału (od ${fmt(it.a)} do ${fmt(x0)} m), w x = ${fmt(left.xc)} m`);
+              notes.push(`${ln} = (${par(it.qa)} + ${par(qa)})/2·${fmt(x0 - it.a)} = ${fmt(left.Q)} kN (pole wykresu obciążenia od ${fmt(it.a)} do ${fmt(x0)} m).`);
+            }
+          }
+          t[1] -= qa; t[2] -= dq / (2 * l);
+          m[2] -= qa / 2; m[3] -= dq / (6 * l);
+          if (Math.abs(dq) < 1e-9) {
+            acting.push(`obciążenie ciągłe ${qn} = ${fmt(qa)} kN/m na odcinku od początku przedziału do przekroju (długość ${xn})`);
+            notes.push(`Obciążenie ${qn} między początkiem przedziału a przekrojem ma wypadkową ${qn}·${xn} zaczepioną w połowie tego odcinka, czyli na ramieniu ${xn}/2 od przekroju. Stąd składnik −${qn}·${xn} w T i −${qn}·${xn}·${xn}/2 = −${qn}·${xn}²/2 w M.`);
+            tSym.push(`− ${qn}·${xn}`); tNum.push(`− ${par(qa)}·${xn}`);
+            mSym.push(`− ${qn}·${xn}²/2`); mNum.push(`− ${par(qa)}·${xn}²/2`); mExp.push(`${sg(-qa)} ${fmt(Math.abs(qa / 2))}·${xn}²`);
+          } else {
+            acting.push(`obciążenie ciągłe ${qn}, liniowo zmienne: ${fmt(qa)} kN/m na początku przedziału, ${fmt(qb)} kN/m na końcu`);
+            notes.push(`W przedziale obciążenie rośnie liniowo: q(${xn}) = q<sub>a</sub> + Δq·${xn}/l = ${fmt(qa)} + ${par(dq)}·${xn}/${fmt(l)}. Dzielimy je na prostokąt q<sub>a</sub> (wypadkowa q<sub>a</sub>·${xn} na ramieniu ${xn}/2) i trójkąt o rzędnej Δq·${xn}/l (wypadkowa Δq·${xn}²/(2l) na ramieniu ${xn}/3). Stąd w T: −q<sub>a</sub>·${xn} − Δq·${xn}²/(2l), a w M: −q<sub>a</sub>·${xn}²/2 − Δq·${xn}³/(6l).`);
+            tSym.push(`− q<sub>a</sub>·${xn} − Δq·${xn}²/(2l)`); tNum.push(`− ${par(qa)}·${xn} − ${par(dq)}·${xn}²/(2·${fmt(l)})`);
+            mSym.push(`− q<sub>a</sub>·${xn}²/2 − Δq·${xn}³/(6l)`); mNum.push(`− ${par(qa)}·${xn}²/2 − ${par(dq)}·${xn}³/(6·${fmt(l)})`);
+            mExp.push(`${sg(-qa)} ${fmt(Math.abs(qa / 2))}·${xn}² ${sg(-dq)} ${fmt(Math.abs(dq / (6 * l)), 3)}·${xn}³`);
+          }
+        }
+      }
+      // co dzieje się na początku przedziału (do opisu skoków na wykresach)
+      const at = [];
+      if (k > 0) {
+        sup.forEach((s) => { if (Math.abs(s.x - x0) < 1e-9) { const R = reactions['R' + s.L]; at.push(`podpora ${s.L}${R !== undefined ? `: reakcja ${fmt(R)} kN, więc wykres T ma tu skok o ${fmt(R)} kN` : ''}`); } });
+        items.forEach((it) => {
+          if (it.kind === 'P' && Math.abs(it.x - x0) < 1e-9) at.push(`siła P${sub(it.idx)} = ${fmt(it.P)} kN, więc wykres T ma tu skok o ${fmt(-it.P)} kN, a wykres M załamanie`);
+          if (it.kind === 'M' && Math.abs(it.x - x0) < 1e-9) at.push(`moment skupiony M${sub(it.idx)} = ${fmt(it.M)} kNm, więc wykres M ma tu skok o ${fmt(-it.M)} kNm, a T się nie zmienia`);
+          if (it.kind === 'Q' && (Math.abs(it.a - x0) < 1e-9 || Math.abs(it.b - x0) < 1e-9)) at.push(`${Math.abs(it.a - x0) < 1e-9 ? 'początek' : 'koniec'} obciążenia q${sub(it.idx)}: T i M są ciągłe, zmienia się tylko kształt wykresów`);
+        });
+        hinges.forEach((xh) => { if (Math.abs(xh - x0) < 1e-9) at.push('przegub: moment zginający musi tu wyjść równy zero'); });
+      }
+      out.push({ k, x0, x1, l, xn, t, m, tTerms: tNum, mTerms: mNum, tSym, mSym, mExp, acting, notes, at, T0: seg.T0, T1: seg.T1, M0: seg.M0, M1: seg.M1, extrema: seg.extrema || [] });
+    });
+    return out;
+  }
+  const poly = (c, xn) => {
+    const parts = [];
+    c.forEach((v, p) => {
+      if (Math.abs(v) < 5e-4) return;
+      const mag = fmt(Math.abs(v), p >= 2 ? 4 : 2); // przy x², x³ więcej miejsc: potęga wzmacnia błąd zaokrągleń
+      const xs = p === 0 ? '' : p === 1 ? xn : `${xn}${p === 2 ? '²' : '³'}`;
+      const body = p === 0 ? mag : (Math.abs(Math.abs(v) - 1) < 5e-4 ? xs : `${mag}${xs}`);
+      parts.push({ sign: v < 0 ? '−' : '+', body });
+    });
+    if (!parts.length) return '0';
+    return parts.map((p, i) => (i === 0 ? (p.sign === '−' ? '−' : '') + p.body : ` ${p.sign} ${p.body}`)).join('');
+  };
+  const evalPoly = (c, x) => c.reduce((s, v, p) => s + v * x ** p, 0);
+  // wielomian z podstawioną liczbą: "5 − 2·3 + 0.5·3²"
+  const polySub = (c, x) => {
+    const xs = fmt(x), terms = [];
+    c.forEach((v, p) => {
+      if (Math.abs(v) < 5e-4) return;
+      const mag = fmt(Math.abs(v), p >= 2 ? 4 : 2); // przy x², x³ więcej miejsc: potęga wzmacnia błąd zaokrągleń
+      terms.push(`${sg(v)} ${p === 0 ? mag : `${mag}·${xs}${p === 1 ? '' : p === 2 ? '²' : '³'}`}`);
+    });
+    return join(terms);
+  };
+
+  // "podstawienie = " do wstawienia przed wynikiem; puste, gdy nie ma czego liczyć (sama liczba)
+  const subEq = (c, x) => { const s = polySub(c, x); return /[·+]| − /.test(s) ? `${s} = ` : ''; };
+
+  // rozpisanie równania kwadratowego T = 0: a·x² + b·x + c = 0 → Δ, oba pierwiastki, wybór tego z przedziału
+  const quadLines = (t, xn, xe, l) => {
+    const a = t[2], b = t[1], c = t[0], D = b * b - 4 * a * c, r = Math.sqrt(Math.max(D, 0));
+    return [`T(${xn}) = 0:   ${poly(t, xn)} = 0 to równanie kwadratowe a·${xn}² + b·${xn} + c = 0, gdzie a = ${fmt(a, 4)}, b = ${fmt(b)}, c = ${fmt(c)}`,
+      `Δ = b² − 4ac = ${par(b)}² − 4·${par(a, 4)}·${par(c)} = ${fmt(b * b)} − ${par(4 * a * c)} = <b>${fmt(D)}</b>,   √Δ = ${fmt(r, 3)}`,
+      `${xn} = (−b ± √Δ) / (2a) = (${fmt(-b)} ± ${fmt(r, 3)}) / ${par(2 * a, 4)}   →   ${fmt((-b - r) / (2 * a), 3)} oraz ${fmt((-b + r) / (2 * a), 3)}`,
+      `w przedziale od 0 do ${fmt(l)} m leży tylko <b>${xn} = ${fmt(xe)} m</b>`];
+  };
+
+  // ---------- HTML ----------
+  function buildStepsHtml(beam, res, letters) {
+    if (!res.ok) return '<p class="hint">Układ jest mechanizmem – najpierw popraw podpory.</p>';
+    const eq = equilibrium(beam, letters);
+    const line = (html, result) => `<div class="eq${result ? ' eq-result' : ''}">${html}</div>`;
+    const hint = (html) => `<p class="hint">${html}</p>`;
+    let h = hint('<b>Plan obliczeń.</b> (1) Sprawdzamy, czy reakcje da się wyznaczyć z samej statyki. (2) Liczymy reakcje podpór z równań równowagi. (3) Dzielimy belkę na przedziały i w każdym zapisujemy siłę tnącą T(x) i moment zginający M(x) jako sumę wpływów sił leżących na lewo od przekroju. Na końcu kontrole.');
+
+    // krok 1
+    const p = res.hingeCount || 0;
+    const supSorted = beam.supports.map((s, i) => ({ s, L: letters[i] })).sort((a, b) => a.s.x - b.s.x);
+    h += `<details open class="step"><summary><b>1.</b> Stopień statycznej niewyznaczalności</summary><div class="step-body">`
+      + hint('Po co: na płaszczyźnie mamy tylko 3 równania równowagi (ΣX = 0, ΣY = 0, ΣM = 0). Każdy przegub wewnętrzny dokłada jedno równanie (M = 0 w przegubie). Jeśli niewiadomych reakcji jest tyle samo co równań, belka jest statycznie wyznaczalna.')
+      + supSorted.map((o) => line(`podpora ${o.L} (${SUP_NAMES[o.s.type]}, x = ${fmt(o.s.x)} m): ${SUP_COUNT[o.s.type]} ${SUP_COUNT[o.s.type] === 1 ? 'reakcja (pionowa)' : SUP_COUNT[o.s.type] === 2 ? 'reakcje (pozioma i pionowa)' : 'reakcje (pozioma, pionowa i moment utwierdzenia)'}`)).join('')
+      + line(`r = ${supSorted.map((o) => SUP_COUNT[o.s.type]).join(' + ') || '0'} = <b>${res.r}</b> (liczba reakcji)${p ? `,   p = <b>${p}</b> (liczba przegubów wewnętrznych)` : ''}`)
+      + line(`n = r − 3${p ? ' − p' : ''} = ${res.r} − 3${p ? ` − ${p}` : ''} = <b>${res.degree}</b>`, true)
+      + hint(res.degree === 0 ? 'n = 0: belka statycznie wyznaczalna. Reakcje wynikają z samych równań równowagi.' : `n = ${res.degree}: belka ${res.degree}-krotnie statycznie niewyznaczalna, czyli niewiadomych jest o ${res.degree} więcej niż równań równowagi. Same równania równowagi nie wystarczą – potrzebna metoda sił (następny etap). Poniżej reakcje z solvera.`)
+      + '</div></details>';
+
+    // krok 2
+    h += `<details open class="step"><summary><b>2.</b> Reakcje podporowe</summary><div class="step-body">`;
+    let reactions = {};
+    if (eq.ok) {
+      h += hint('Po co: bez reakcji nie da się policzyć sił wewnętrznych, bo reakcje to też siły działające na belkę. Belka jest w spoczynku, więc wszystkie siły (obciążenia i reakcje) muszą się równoważyć.');
+      if (eq.items.some((it) => it.kind === 'Q')) {
+        h += hint('Najpierw obciążenia ciągłe zastępujemy siłami wypadkowymi. Wypadkowa ma wartość równą polu wykresu obciążenia i jest zaczepiona w środku ciężkości tego wykresu. Wolno tak robić tylko w równaniach równowagi całej belki (lub jej odciętej części), nie przy wykresach T i M.');
+        for (const it of eq.items) if (it.kind === 'Q') resultantLines(it).forEach((l) => { h += line(l); });
+      }
+      h += hint(`Reakcje poziome: H = 0, bo nie ma obciążeń poziomych (ΣX = 0 jest spełnione samo). Niewiadome: ${eq.unknowns.map((u) => u.name).join(', ')}. Zakładamy zwroty: R w górę, M przeciwnie do wskazówek zegara (↺); wynik ujemny znaczy, że zwrot jest przeciwny. Równania rozwiązujemy w takiej kolejności, żeby w każdym była tylko jedna niewiadoma.`);
+      const solved = {};
+      for (const step of eq.order) {
+        if (step.system) {
+          h += hint('W pozostałych równaniach jest po kilka niewiadomych naraz, więc rozwiązujemy je jako układ równań:');
+          step.system.forEach((e) => { const q = eq.equations[e]; const ls = equationLines(q, eq.unknowns, solved); h += line(`<span class="eq-title">${q.title}:</span> ${ls[ls.length - 1]} = 0`); });
+          step.keys.forEach((k) => { const u = eq.unknowns[k]; h += line(`→ <b>${u.name} = ${fmt(eq.solution[u.key])} ${u.unit}</b>`, true); });
+          step.keys.forEach((k) => { const u = eq.unknowns[k]; solved[u.key] = eq.solution[u.key]; });
+          continue;
+        }
+        const q = eq.equations[step.eq], u = eq.unknowns[step.k];
+        const val = eq.solution[u.key];
+        h += `<div class="interval"><div class="iv-head">${q.title}   →   ${u.name}</div>` + hint(q.why);
+        // część obciążenia ciągłego na prawo od przegubu ma własną wypadkową
+        q.parts.forEach((pt) => { if (pt.item && pt.item.partial) resultantLines(pt.item).forEach((l) => { h += line(l); }); });
+        const ls = equationLines(q, eq.unknowns, solved);
+        ls.forEach((l, i) => { h += line(`${i === 0 ? `<span class="eq-title">${q.title}:</span> ` : '⇒  '}${l} = 0`); });
+        const expl = Math.abs(step.coef - 1) < 1e-12 ? `${u.name} = ` : `${u.name} = ${fmt(step.rhs)} / ${par(step.coef)} = `;
+        h += line(`→ ${expl}<b>${fmt(val)} ${u.unit}</b>${val < -5e-4 ? ' <span class="hint">(ujemna: zwrot przeciwny do założonego)</span>' : ''}`, true) + '</div>';
+        solved[u.key] = val;
+      }
+      reactions = eq.solution;
+      // kontrola niezależna: równanie, którego nie użyliśmy (momenty względem prawego końca belki)
+      const xe = beam.L, ctrl = []; let sumM = 0;
+      eq.unknowns.forEach((u) => {
+        const v = reactions[u.key]; if (Math.abs(v) < 1e-12) return;
+        if (u.kind === 'R') { const arm = u.x - xe; if (Math.abs(arm) > 1e-12) { sumM += v * arm; ctrl.push(`+ ${par(v)}·${par(arm)}`); } } else { sumM += v; ctrl.push(`+ ${par(v)}`); }
+      });
+      eq.items.forEach((it) => {
+        if (it.kind === 'P') { const arm = it.x - xe; if (Math.abs(it.P * arm) > 1e-12) { sumM -= it.P * arm; ctrl.push(`− ${par(it.P)}·${par(arm)}`); } }
+        else if (it.kind === 'Q') { const arm = it.xc - xe; if (Math.abs(it.Q * arm) > 1e-12) { sumM -= it.Q * arm; ctrl.push(`− ${par(it.Q)}·${par(arm)}`); } }
+        else { sumM += it.M; ctrl.push(`+ ${par(it.M)}`); }
+      });
+      h += hint(`Kontrola równaniem, którego nie używaliśmy: suma momentów względem prawego końca belki (x = ${fmt(xe)} m) musi wyjść zero.`)
+        + line(`ΣM<sub>x=${fmt(xe)}</sub> = ${join(ctrl)} = <b>${fmt(sumM)}</b> ${Math.abs(sumM) < 1e-6 * Math.max(1, res.max ? Math.abs(res.max.M) : 1) ? '✓' : '– nie zgadza się!'}`);
+      // kontrola z solverem
+      let maxDiff = 0;
+      res.reactions.forEach((R, i) => {
+        const key = 'R' + letters[i];
+        if (reactions[key] !== undefined) maxDiff = Math.max(maxDiff, Math.abs(reactions[key] - R.ry));
+        if (R.type === 'fixed' && reactions['M' + letters[i]] !== undefined) maxDiff = Math.max(maxDiff, Math.abs(reactions['M' + letters[i]] - R.mz));
+      });
+      h += hint(`Druga kontrola: te same wartości daje solver (metoda sztywności)${maxDiff < 1e-6 ? ' ✓' : ` – różnica ${fmt(maxDiff, 4)}!`}.`);
+    } else {
+      res.reactions.forEach((R, i) => { reactions['R' + letters[i]] = R.ry; if (R.type === 'fixed') reactions['M' + letters[i]] = R.mz; });
+      const why = eq.reason === 'niewyznaczalna' ? 'Belka jest statycznie niewyznaczalna: niewiadomych reakcji jest więcej niż równań równowagi, więc nie da się ich policzyć samą statyką. Brakujące równania daje warunek zgodności przemieszczeń (metoda sił). Na razie bierzemy reakcje z solvera i na nich rozpisujemy siły wewnętrzne.'
+        : eq.reason === 'brak więzi poziomej' ? 'Brak więzi poziomej – schemat formalnie nie jest poprawny, reakcje pionowe podaje solver.'
+          : 'Reakcje policzone przez solver.';
+      h += hint(why);
+      Object.keys(reactions).forEach((key) => { h += line(`<b>${key[0]}<sub>${key.slice(1)}</sub> = ${fmt(reactions[key])} ${key[0] === 'R' ? 'kN' : 'kNm'}</b>`); });
+    }
+    h += '</div></details>';
+
+    // krok 3
+    const ivs = intervals(beam, res, letters, reactions);
+    h += `<details open class="step"><summary><b>3.</b> Siły przekrojowe w przedziałach (metoda przekrojów, sumowanie „od lewej”)</summary><div class="step-body">`
+      + hint('Po co: wykresy T i M mówią, jak belka jest obciążona w każdym miejscu, a do wymiarowania potrzebne są ich wartości największe. Metoda przekrojów: przecinamy myślowo belkę w miejscu x, odrzucamy część prawą i patrzymy tylko na siły po lewej stronie przekroju.')
+      + hint('<b>T(x)</b> = suma sił po lewej stronie przekroju (w górę z plusem). <b>M(x)</b> = suma momentów tych sił względem przekroju: siła w górę daje moment dodatni (rozciąga dolne włókna), siła w dół ujemny, a para sił ↺ po lewej stronie daje moment ujemny. Ramię siły = odległość od siły do przekroju.')
+      + hint('Granice przedziałów są wszędzie tam, gdzie coś się zmienia: podpora, siła skupiona, moment skupiony, początek lub koniec obciążenia ciągłego, przegub. W każdym przedziale wprowadzamy lokalną współrzędną liczoną od jego lewego końca, żeby wzory były krótkie.');
+    for (const iv of ivs) {
+      h += `<div class="interval"><div class="iv-head">Przedział ${iv.k + 1}: ${fmt(iv.x0)} m ≤ x ≤ ${fmt(iv.x1)} m, czyli 0 ≤ ${iv.xn} ≤ ${fmt(iv.l)} m (x = ${fmt(iv.x0)} + ${iv.xn})</div>`;
+      if (iv.at.length) h += hint(`Na początku przedziału (x = ${fmt(iv.x0)} m): ${iv.at.join('; ')}.`);
+      h += hint(iv.acting.length ? `Na lewo od przekroju działają: ${iv.acting.join('; ')}.` : 'Na lewo od przekroju nie działa żadna siła.');
+      iv.notes.forEach((n) => { h += hint(n); });
+      const tl = [join(iv.tSym), join(iv.tTerms)].filter((l, i, a) => i === 0 || l !== a[0]);
+      tl.forEach((l, i) => { h += line(`${i === 0 ? '' : '⇒  '}T(${iv.xn}) = ${l}`); });
+      h += line(`T(${iv.xn}) = <b>${poly(iv.t, iv.xn)}</b> [kN]`, true)
+        + line(`na końcach: T(0) = <b>${fmt(iv.T0)}</b>,   T(${fmt(iv.l)}) = ${subEq(iv.t, iv.l)}<b>${fmt(iv.T1)} kN</b>`);
+      const ml = [join(iv.mSym), join(iv.mTerms)].filter((l, i, a) => i === 0 || l !== a[0]);
+      ml.forEach((l, i) => { h += line(`${i === 0 ? '' : '⇒  '}M(${iv.xn}) = ${l}`); });
+      // wymnożenie nawiasów pokazujemy tylko wtedy, gdy są nawiasy (jakaś siła ma ramię do początku przedziału)
+      if (join(iv.mExp) !== join(iv.mTerms)) h += line(`⇒  M(${iv.xn}) = ${join(iv.mExp)}   (po wymnożeniu nawiasów)`);
+      h += line(`po zebraniu wyrazów podobnych: M(${iv.xn}) = <b>${poly(iv.m, iv.xn)}</b> [kNm]`, true)
+        + line(`na końcach: M(0) = <b>${fmt(iv.M0)}</b>,   M(${fmt(iv.l)}) = ${subEq(iv.m, iv.l)}<b>${fmt(iv.M1)} kNm</b>`)
+        + line(`kontrola różniczkowa: dM/d${iv.xn} = ${poly([iv.m[1], 2 * iv.m[2], 3 * iv.m[3]], iv.xn)} = T(${iv.xn}) ✓`);
+      for (const ex of iv.extrema) {
+        const xe = ex.x - iv.x0;
+        h += hint('Moment ma ekstremum tam, gdzie jego pochodna, czyli siła tnąca, jest zerem:')
+          + (Math.abs(iv.t[2]) < 1e-9 && Math.abs(iv.t[1]) > 1e-12
+            ? line(`T(${iv.xn}) = 0:   ${poly(iv.t, iv.xn)} = 0   →   ${iv.xn} = ${fmt(-iv.t[0])} / ${par(iv.t[1])} = <b>${fmt(xe)} m</b> (x = ${fmt(ex.x)} m)`)
+            : quadLines(iv.t, iv.xn, xe, iv.l).map((l) => line(l)).join('') + line(`czyli x = ${fmt(iv.x0)} + ${fmt(xe)} = ${fmt(ex.x)} m od lewego końca belki`))
+          + line(`M<sub>ekstr</sub> = M(${fmt(xe)}) = ${subEq(iv.m, xe)}<b>${fmt(ex.M)} kNm</b>`, true);
+      }
+      h += '</div>';
+    }
+    h += hint('Kontrole wykresów: moment na końcu przedziału musi równać się momentowi na początku następnego (chyba że działa tam moment skupiony), skok T w punkcie równa się sile skupionej lub reakcji, na swobodnym końcu belki T = 0 i M = 0, w przegubie M = 0.')
+      + '</div></details>';
+    return h;
+  }
+
+  globalThis.StatykaSteps = { buildStepsHtml, equilibrium, intervals, loadItems, trapezoid, poly, evalPoly, polySub, equationLines };
+})();
+
+</script>
+<script>
+/*
+  app.js — interfejs: rysowanie belki i wykresów w SVG, przeciąganie, panel boczny.
+  Cała matematyka jest w engine.js. Tu tylko rysujemy i obsługujemy myszkę.
+*/
+(() => {
+  const E = globalThis.StatykaEngine;
+
+  // ---------- stan (model belki, który edytuje użytkownik) ----------
+  // Obciążenie ciągłe: q1 przy x1, q2 przy x2, liniowo pomiędzy (q1 = q2 to obciążenie równomierne).
+  const PRESETS = {
+    'Swobodnie podparta + P': { L: 6, EI: 4080, supports: [{ x: 0, type: 'pin' }, { x: 6, type: 'roller' }], hinges: [], pointLoads: [{ x: 3, P: 10 }], distLoads: [], moments: [] },
+    'Swobodnie podparta + q': { L: 6, EI: 4080, supports: [{ x: 0, type: 'pin' }, { x: 6, type: 'roller' }], hinges: [], pointLoads: [], distLoads: [{ x1: 0, x2: 6, q1: 5, q2: 5 }], moments: [] },
+    'Trapezowe': { L: 6, EI: 4080, supports: [{ x: 0, type: 'pin' }, { x: 6, type: 'roller' }], hinges: [], pointLoads: [], distLoads: [{ x1: 0, x2: 6, q1: 2, q2: 8 }], moments: [] },
+    'Wspornik': { L: 4, EI: 4080, supports: [{ x: 0, type: 'fixed' }], hinges: [], pointLoads: [{ x: 4, P: 8 }], distLoads: [{ x1: 0, x2: 4, q1: 3, q2: 3 }], moments: [] },
+    'Belka ciągła (2 przęsła)': { L: 8, EI: 4080, supports: [{ x: 0, type: 'pin' }, { x: 4, type: 'roller' }, { x: 8, type: 'roller' }], hinges: [], pointLoads: [], distLoads: [{ x1: 0, x2: 8, q1: 10, q2: 10 }], moments: [] },
+    'Obustronnie utwierdzona': { L: 6, EI: 4080, supports: [{ x: 0, type: 'fixed' }, { x: 6, type: 'fixed' }], hinges: [], pointLoads: [], distLoads: [{ x1: 0, x2: 6, q1: 10, q2: 10 }], moments: [] },
+    'Belka Gerbera (przegub)': { L: 10, EI: 4080, supports: [{ x: 0, type: 'pin' }, { x: 4, type: 'roller' }, { x: 10, type: 'roller' }], hinges: [{ x: 7 }], pointLoads: [{ x: 8.5, P: 10 }], distLoads: [{ x1: 0, x2: 6, q1: 5, q2: 5 }], moments: [] },
+    'Ze wspornikiem + moment': { L: 8, EI: 4080, supports: [{ x: 0, type: 'pin' }, { x: 6, type: 'roller' }], hinges: [], pointLoads: [{ x: 8, P: 6 }], distLoads: [], moments: [{ x: 3, M: 12 }] },
+  };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  // EIknown = false: nie znamy sztywności, ugięcie pokazujemy jako w·EI (liczymy z EI = 1)
+  // domyślny przekrój: IPE 200 ze stali (E = 210 GPa, I = 1943 cm⁴ -> EI = 4080 kNm²)
+  const DEFAULT_SEC = { material: 'S235', E: 210, type: 'IPE', size: '200', b: 20, h: 30, d: 20, I: 1943, A: 28.5, W: 194, hmm: 200, EI: 4080.3, desc: 'IPE 200 · stal S235', dims: { h: 200, b: 100, tw: 5.6, tf: 8.5 } };
+  const loadPreset = (name) => {
+    const s = clone(PRESETS[name]);
+    if (s.EIknown === undefined) s.EIknown = true;
+    if (!s.wUnit) s.wUnit = 'mm';
+    if (!s.sec) { s.sec = clone(DEFAULT_SEC); s.EI = s.sec.EI; }
+    return s;
+  };
+  let currentPreset = 'Swobodnie podparta + P';
+  let state = loadPreset(currentPreset);
+  // jednostka ugięcia: do wyboru m / cm / mm (f = mnożnik z metrów, d = liczba miejsc po przecinku);
+  // przy nieznanym EI pokazujemy w·EI w kNm³
+  const W_UNITS = { m: { f: 1, unit: 'm', d: 4 }, cm: { f: 100, unit: 'cm', d: 2 }, mm: { f: 1000, unit: 'mm', d: 2 } };
+  const wU = () => (state.EIknown
+    ? Object.assign({ name: 'w' }, W_UNITS[state.wUnit] || W_UNITS.mm)
+    : { f: 1, unit: 'kNm³', name: 'w·EI', d: 2 });
+
+  // ---------- geometria rysunku ----------
+  const W = 960, ML = 64, MR = 36;
+  const BAND = {
+    scheme: { top: 0, axis: 116, h: 298 },
+    T: { top: 298, axis: 373, h: 150 },
+    M: { top: 448, axis: 523, h: 150 },
+    w: { top: 598, axis: 673, h: 150 },
+  };
+  const H = 748;
+  const AMP = 50; // maksymalna wysokość wykresu w px (połowa pasma)
+  const xpx = (x) => ML + (x / state.L) * (W - ML - MR);
+  const SNAP = 0.1;
+
+  const svg = document.getElementById('svg');
+  const panel = document.getElementById('panel');
+  const presetsEl = document.getElementById('presets');
+
+  // ---------- pomocnicze ----------
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function el(tag, attrs, inner) {
+    let s = '<' + tag;
+    for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) s += ' ' + k + '="' + esc(attrs[k]) + '"';
+    return s + (inner === undefined ? '/>' : '>' + inner + '</' + tag + '>');
+  }
+  const txt = (x, y, str, cls, anchor) => el('text', { x, y, class: 'lbl ' + (cls || ''), 'text-anchor': anchor || 'start' }, esc(str));
+  const fmt = (v, d) => {
+    if (Math.abs(v) < 5e-3) v = 0;
+    let s = v.toFixed(d === undefined ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' ? '0' : s;
+  };
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const snap = (v) => Math.round(v / SNAP) * SNAP;
+  const LETTERS = 'ABCDEFGHIJKL';
+  // litera podpory wg kolejności od lewej (A, B, C...), niezależnie od kolejności dodawania
+  function supportLetters() {
+    const order = state.supports.map((s, i) => ({ i, x: s.x })).sort((a, b) => a.x - b.x);
+    const out = [];
+    order.forEach((o, rank) => { out[o.i] = LETTERS[rank] || '?'; });
+    return out;
+  }
+
+  // Etykieta w "pigułce": biały prostokąt z obwódką i tekstem, żeby nic nie ginęło na tle wykresu.
+  // anchor: 'start' (pigułka na prawo od x), 'end' (na lewo), 'middle' (wyśrodkowana). y to środek pigułki.
+  function pill(x, y, str, anchor, cls) {
+    const w = Math.round(str.length * 7.1 + 14), h = 21;
+    const rx = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+    // osobne nazwy klas (pill-load, pill-text-load...), żeby nie łapały reguł CSS strzałek (.load, .react)
+    const v = cls ? ' pill-' + cls : '', vt = cls ? ' pill-text-' + cls : '';
+    return el('g', {},
+      el('rect', { x: rx, y: y - h / 2, width: w, height: h, rx: 10, class: 'pill' + v }) +
+      el('text', { x: rx + w / 2, y: y + 4.5, class: 'pill-text' + vt, 'text-anchor': 'middle' }, esc(str)));
+  }
+  // pigułka przy punkcie: po prawej, a przy prawej krawędzi po lewej
+  const sidePill = (px, y, str, cls) => (px > W - 150 ? pill(px - 8, y, str, 'end', cls) : pill(px + 8, y, str, 'start', cls));
+
+  function arrow(x, y1, y2, cls) {
+    // strzałka od y1 do y2 (y2 = grot). Działa w obie strony.
+    const dir = y2 > y1 ? 1 : -1;
+    return el('line', { x1: x, y1, x2: x, y2: y2 - dir * 9, class: cls }) +
+      el('polygon', { points: `${x},${y2} ${x - 4.5},${y2 - dir * 10} ${x + 4.5},${y2 - dir * 10}`, class: cls + '-head' });
+  }
+
+  // ---------- schemat belki ----------
+  function drawSupport(s, idx, yB, letter) {
+    const x = xpx(s.x);
+    let g = '';
+    if (s.type === 'pin' || s.type === 'roller') {
+      g += el('polygon', { points: `${x},${yB + 5} ${x - 13},${yB + 27} ${x + 13},${yB + 27}`, class: 'support' });
+      if (s.type === 'roller') {
+        g += el('circle', { cx: x - 7, cy: yB + 32, r: 4, class: 'support' }) + el('circle', { cx: x + 7, cy: yB + 32, r: 4, class: 'support' });
+        g += el('line', { x1: x - 18, y1: yB + 37, x2: x + 18, y2: yB + 37, class: 'hatch' });
+        for (let i = -15; i <= 15; i += 6) g += el('line', { x1: x + i, y1: yB + 37, x2: x + i - 5, y2: yB + 43, class: 'hatch' });
+      } else {
+        g += el('line', { x1: x - 18, y1: yB + 28, x2: x + 18, y2: yB + 28, class: 'hatch' });
+        for (let i = -15; i <= 15; i += 6) g += el('line', { x1: x + i, y1: yB + 28, x2: x + i - 5, y2: yB + 34, class: 'hatch' });
+      }
+    } else {
+      const side = s.x <= 1e-9 ? -1 : (s.x >= state.L - 1e-9 ? 1 : 0);
+      g += el('line', { x1: x, y1: yB - 28, x2: x, y2: yB + 28, class: 'support', style: 'stroke-width:3' });
+      const sides = side === 0 ? [-1, 1] : [side];
+      for (const sd of sides) for (let yy = yB - 26; yy <= yB + 26; yy += 8) g += el('line', { x1: x, y1: yy, x2: x + sd * 7, y2: yy + 7, class: 'hatch' });
+    }
+    // podpis: litera + rodzaj podpory
+    const yL = s.type === 'fixed' ? yB + 46 : yB + 58;
+    const typeName = s.type === 'pin' ? 'przeg. nieprzesuwna' : s.type === 'roller' ? 'przeg. przesuwna' : 'utwierdzenie';
+    g += txt(x, yL, letter, 'letter', 'middle');
+    g += txt(x, yL + 14, typeName, 'muted', 'middle');
+    return el('g', { 'data-drag': 'support', 'data-idx': idx }, g + el('rect', { x: x - 20, y: yB - 30, width: 40, height: 104, fill: 'transparent' }));
+  }
+
+  function drawScheme(res) {
+    const yB = BAND.scheme.axis;
+    const letters = supportLetters();
+    let g = '';
+
+    // obciążenia ciągłe (pod spodem, żeby siły były na wierzchu); wysokość strzałek względem największego q
+    let qMax = 0;
+    state.distLoads.forEach((d) => { qMax = Math.max(qMax, Math.abs(d.q1), Math.abs(d.q2)); });
+    if (qMax < 1e-9) qMax = 1;
+    state.distLoads.forEach((d, i) => {
+      const xa = Math.min(d.x1, d.x2), xb = Math.max(d.x1, d.x2);
+      const qa = d.x1 <= d.x2 ? d.q1 : d.q2, qb = d.x1 <= d.x2 ? d.q2 : d.q1;
+      const a = xpx(xa), b = xpx(xb), Hq = 44;
+      const qAt = (x) => (xb - xa < 1e-9 ? qa : qa + (qb - qa) * (x - xa) / (xb - xa));
+      const tailY = (x) => { const qv = qAt(x); const h = Math.max(8, Hq * Math.abs(qv) / qMax); return qv >= 0 ? yB - 6 - h : yB + 6 + h; };
+      const n = Math.max(1, Math.round((b - a) / 26));
+      const tails = [];
+      for (let k = 0; k <= n; k++) { const x = xa + (xb - xa) * k / n; tails.push([xpx(x), tailY(x)]); }
+      const tailStr = tails.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+      let s = el('polygon', { points: `${tailStr} ${b.toFixed(1)},${yB} ${a.toFixed(1)},${yB}`, class: 'load-fill' });
+      s += el('polyline', { points: tailStr, class: 'load' });
+      for (let k = 0; k <= n; k++) {
+        const x = xa + (xb - xa) * k / n, qv = qAt(x);
+        if (Math.abs(qv) < 1e-9) continue;
+        s += arrow(xpx(x), tailY(x), qv >= 0 ? yB - 6 : yB + 6, 'load');
+      }
+      let topY = yB - 6, botY = yB + 6;
+      tails.forEach((p) => { topY = Math.min(topY, p[1]); botY = Math.max(botY, p[1]); });
+      const label = Math.abs(qa - qb) < 1e-9 ? `q = ${fmt(qa)} kN/m` : `q = ${fmt(qa)} → ${fmt(qb)} kN/m`;
+      s += pill((a + b) / 2, topY - 15, label, 'middle', 'load');
+      g += el('g', { 'data-drag': 'dist', 'data-idx': i, 'data-part': 'body' }, s + el('rect', { x: a, y: topY - 24, width: Math.max(6, b - a), height: botY - topY + 30, fill: 'transparent' }));
+      g += el('g', { 'data-drag': 'dist', 'data-idx': i, 'data-part': 'x1' }, el('circle', { cx: xpx(d.x1), cy: tailY(d.x1), r: 6, class: 'handle' }));
+      g += el('g', { 'data-drag': 'dist', 'data-idx': i, 'data-part': 'x2' }, el('circle', { cx: xpx(d.x2), cy: tailY(d.x2), r: 6, class: 'handle' }));
+    });
+
+    // podpory
+    state.supports.forEach((s, i) => { g += drawSupport(s, i, yB, letters[i]); });
+
+    // odkształcona belka (przeskalowana, żeby było widać kształt)
+    if (res.ok && res.max.w > 1e-12) {
+      const sc = 28 / res.max.w;
+      const pts = [];
+      for (const seg of res.segments) for (const p of seg.pts) pts.push(xpx(p.x).toFixed(1) + ',' + (yB - sc * p.w).toFixed(1));
+      g += el('polyline', { points: pts.join(' '), class: 'deformed' });
+    }
+    // belka
+    g += el('rect', { x: xpx(0) - 2, y: yB - 4, width: xpx(state.L) - xpx(0) + 4, height: 8, rx: 2, class: 'beam' });
+    // przeguby wewnętrzne
+    state.hinges.forEach((hg, i) => {
+      const x = xpx(hg.x);
+      g += el('g', { 'data-drag': 'hinge', 'data-idx': i }, el('circle', { cx: x, cy: yB, r: 6.5, class: 'hinge' }) + el('rect', { x: x - 12, y: yB - 14, width: 24, height: 28, fill: 'transparent' }));
+    });
+    // siły skupione
+    state.pointLoads.forEach((p, i) => {
+      const x = xpx(p.x);
+      const down = p.P >= 0;
+      const s = down ? arrow(x, yB - 70, yB - 6, 'load') : arrow(x, yB + 70, yB + 6, 'load');
+      const lab = sidePill(x, down ? yB - 62 : yB + 62, `P = ${fmt(Math.abs(p.P))} kN`, 'load');
+      g += el('g', { 'data-drag': 'point', 'data-idx': i }, s + lab + el('rect', { x: x - 12, y: down ? yB - 74 : yB, width: 24, height: 74, fill: 'transparent' }));
+    });
+    // momenty skupione
+    state.moments.forEach((m, i) => {
+      const x = xpx(m.x), r = 18, ccw = m.M >= 0;
+      const path = ccw
+        ? `M ${x + r} ${yB + 5} A ${r} ${r} 0 1 0 ${x + r} ${yB - 5}`
+        : `M ${x + r} ${yB - 5} A ${r} ${r} 0 1 1 ${x + r} ${yB + 5}`;
+      const hy = ccw ? yB - 5 : yB + 5, dir = ccw ? -1 : 1;
+      let s = el('path', { d: path, class: 'load' });
+      s += el('polygon', { points: `${x + r},${hy} ${x + r - 4.5},${hy - dir * 9} ${x + r + 4.5},${hy - dir * 9}`, class: 'load-head' });
+      s += sidePill(x + r + 2, yB - 30, `M = ${fmt(Math.abs(m.M))} kNm ${ccw ? '↺' : '↻'}`, 'load');
+      g += el('g', { 'data-drag': 'moment', 'data-idx': i }, s + el('rect', { x: x - r - 4, y: yB - r - 4, width: 2 * r + 8, height: 2 * r + 8, fill: 'transparent' }));
+    });
+    // reakcje
+    if (res.ok) {
+      res.reactions.forEach((R, i) => {
+        const x = xpx(R.x);
+        const yTop = yB + (R.type === 'fixed' ? 68 : 80);
+        if (Math.abs(R.ry) > 1e-6) {
+          g += R.ry >= 0 ? arrow(x, yTop + 34, yTop, 'react') : arrow(x, yTop, yTop + 34, 'react');
+          g += sidePill(x, yTop + 24, `R${letters[i]} = ${fmt(Math.abs(R.ry))} kN`, 'react');
+        }
+        if (R.type === 'fixed' && Math.abs(R.mz) > 1e-6) {
+          g += sidePill(x + (R.x <= 1e-9 ? 8 : -8), yB - 42, `M${letters[i]} = ${fmt(Math.abs(R.mz))} kNm ${R.mz >= 0 ? '↺' : '↻'}`, 'react');
+        }
+      });
+    }
+    // zwymiarowanie: łańcuch wymiarowy (odcinki między punktami charakterystycznymi) + wymiar całkowity
+    const yd1 = BAND.scheme.top + BAND.scheme.h - 46, yd2 = yd1 + 24;
+    const tick = (x, y) => el('line', { x1: x, y1: y - 5, x2: x, y2: y + 5, class: 'dim' })
+      + el('line', { x1: x - 4, y1: y + 4, x2: x + 4, y2: y - 4, class: 'dim' }); // kreska ukośna jak na rysunkach budowlanych
+    g += el('line', { x1: xpx(0), y1: yd1, x2: xpx(state.L), y2: yd1, class: 'dim' });
+    g += txt(ML - 10, yd1 + 4, '[m]', 'muted', 'end');
+    res.nodesX.forEach((x) => { g += tick(xpx(x), yd1); });
+    for (let k = 0; k < res.nodesX.length - 1; k++) {
+      const xa = res.nodesX[k], xb = res.nodesX[k + 1];
+      const wpx = xpx(xb) - xpx(xa);
+      if (wpx < 26) continue; // za ciasno na liczbę
+      g += txt((xpx(xa) + xpx(xb)) / 2, yd1 - 6, fmt(xb - xa), 'dim', 'middle');
+    }
+    if (res.nodesX.length > 2) {
+      g += el('line', { x1: xpx(0), y1: yd2, x2: xpx(state.L), y2: yd2, class: 'dim' });
+      g += tick(xpx(0), yd2) + tick(xpx(state.L), yd2);
+      g += txt((xpx(0) + xpx(state.L)) / 2, yd2 - 6, `L = ${fmt(state.L)}`, 'dim', 'middle');
+    }
+    return g;
+  }
+
+  // ---------- wykresy ----------
+  let scales = { T: 0, M: 0, w: 0 }; // px na jednostkę, do krzyżyka
+  function drawDiagram(res, key, label) {
+    const B = BAND[key], y0 = B.axis;
+    let g = el('line', { x1: ML - 16, y1: B.top, x2: W, y2: B.top, class: 'sep' });
+    g += el('line', { x1: xpx(0), y1: y0, x2: xpx(state.L), y2: y0, class: 'axis' });
+    // tytuł pasma jako kolorowy znacznik
+    const cw = Math.round(label.length * 6.6 + 14);
+    g += el('rect', { x: 8, y: B.top + 10, width: cw, height: 20, rx: 6, class: 'chip-' + key });
+    g += el('text', { x: 8 + cw / 2, y: B.top + 24, class: 'chip-text', 'text-anchor': 'middle' }, esc(label));
+    scales[key] = 0;
+    if (!res.ok) return g;
+    const maxv = res.max[key];
+    const sc = maxv > 1e-12 ? AMP / maxv : 0;
+    scales[key] = sc;
+    // M rysujemy po stronie rozciąganej (dodatni w dół), T i w klasycznie (dodatnie w górę)
+    const sign = key === 'M' ? 1 : -1;
+    const ypx = (v) => y0 + sign * sc * v;
+
+    for (const seg of res.segments) {
+      const pts = seg.pts.map((p) => `${xpx(p.x).toFixed(2)},${ypx(p[key]).toFixed(2)}`);
+      const poly = `${xpx(seg.x0).toFixed(2)},${y0} ` + pts.join(' ') + ` ${xpx(seg.x1).toFixed(2)},${y0}`;
+      g += el('polygon', { points: poly, class: 'diag-' + key });
+    }
+    // etykiety w punktach charakterystycznych (unikamy nakładania)
+    const placed = [];
+    const unit = key === 'w' ? wU().f : 1;
+    const put = (x, v, anchor) => {
+      if (Math.abs(v) < 1e-6) return;
+      const px = xpx(x), py = ypx(v);
+      const above = py <= y0;
+      const ty = above ? py - 13 : py + 13;
+      for (const p of placed) if (Math.abs(p.x - px) < 66 && Math.abs(p.y - ty) < 21) return;
+      placed.push({ x: px, y: ty });
+      g += pill(px + (anchor === 'end' ? -2 : anchor === 'start' ? 2 : 0), ty, fmt(v * unit), anchor);
+    };
+    if (key === 'w') {
+      const ext = Math.abs(res.wMin.w) >= Math.abs(res.wMax.w) ? res.wMin : res.wMax;
+      if (Math.abs(ext.w) > 1e-12) {
+        const px = xpx(ext.x), py = ypx(ext.w);
+        g += el('line', { x1: px, y1: y0, x2: px, y2: py, class: 'grid' });
+        const u = wU();
+        g += pill(px, py + (ext.w < 0 ? 14 : -14), `${u.name} = ${fmt(Math.abs(ext.w) * u.f, u.d)} ${u.unit}  ·  x = ${fmt(ext.x)} m`, px > W / 2 ? 'end' : 'start');
+      }
+      return g;
+    }
+    res.segments.forEach((seg) => {
+      const v0 = key === 'T' ? seg.T0 : seg.M0, v1 = key === 'T' ? seg.T1 : seg.M1;
+      put(seg.x0, v0, 'start');
+      put(seg.x1, v1, 'end');
+      if (key === 'M') {
+        for (const ex of seg.extrema) {
+          const px = xpx(ex.x), py = ypx(ex.M);
+          g += el('line', { x1: px, y1: y0, x2: px, y2: py, class: 'grid' });
+          put(ex.x, ex.M, 'middle');
+          g += txt(px, y0 + (ex.M > 0 ? -6 : 14), `x = ${fmt(ex.x)} m`, 'muted', 'middle');
+        }
+      }
+    });
+    return g;
+  }
+
+  // ---------- krzyżyk z odczytem wartości ----------
+  function valuesAt(res, x) {
+    const seg = res.segments.find((s) => x >= s.x0 - 1e-9 && x <= s.x1 + 1e-9);
+    if (!seg) return null;
+    const xl = x - seg.x0;
+    return { T: seg.fn.T(xl), M: seg.fn.M(xl), w: seg.fn.w(xl) };
+  }
+  // Odczyt: xm = współrzędna w metrach (null = schowaj). pinned = przypięty kliknięciem, nie idzie za myszką.
+  let pinnedX = null;
+  function renderHover(xm, pinned) {
+    const hg = document.getElementById('hover');
+    if (!hg) return;
+    if (xm === null || !lastRes || !lastRes.ok) { hg.innerHTML = ''; return; }
+    const x = clamp(xm, 0, state.L);
+    const v = valuesAt(lastRes, x);
+    if (!v) { hg.innerHTML = ''; return; }
+    const px = xpx(x);
+    let g = el('line', { x1: px, y1: BAND.T.top + 8, x2: px, y2: H - 8, class: 'cross' });
+    for (const key of ['T', 'M', 'w']) {
+      const y0 = BAND[key].axis, sign = key === 'M' ? 1 : -1;
+      g += el('circle', { cx: px, cy: y0 + sign * scales[key] * v[key], r: 4.5, class: 'dot dot-' + key });
+    }
+    const u = wU();
+    const rows = [['x', `${fmt(x)} m`], ['T', `${fmt(v.T)} kN`], ['M', `${fmt(v.M)} kNm`], [u.name, `${fmt(v.w * u.f, u.d)} ${u.unit}`]];
+    const head = pinned ? 18 : 0;
+    const bw = 144, bh = 16 * rows.length + 14 + head;
+    const bx = px + 14 + bw > W ? px - 14 - bw : px + 14, by = BAND.T.top + 16;
+    g += el('rect', { x: bx, y: by, width: bw, height: bh, rx: 8, class: 'tip' + (pinned ? ' pinned' : '') });
+    if (pinned) {
+      g += el('text', { x: bx + 12, y: by + 15, class: 'tip-text title' }, 'PRZYPIĘTE');
+      g += el('g', { 'data-unpin': '1' },
+        el('rect', { x: bx + bw - 26, y: by + 3, width: 22, height: 20, rx: 6, fill: 'transparent' }) +
+        el('text', { x: bx + bw - 15, y: by + 17, class: 'tip-close', 'text-anchor': 'middle' }, '✕'));
+    }
+    rows.forEach((r, i) => {
+      g += el('text', { x: bx + 12, y: by + head + 20 + 16 * i, class: 'tip-text k' }, r[0]);
+      g += el('text', { x: bx + bw - 12, y: by + head + 20 + 16 * i, class: 'tip-text', 'text-anchor': 'end' }, esc(r[1]));
+    });
+    hg.innerHTML = g;
+  }
+  function unpin() { pinnedX = null; renderHover(null); }
+
+  // ---------- render całości ----------
+  let lastRes = null;
+  function renderSvg() {
+    // nieznane EI: liczymy z EI = 1, wtedy wynik "w" to w·EI (T i M od EI nie zależą)
+    const res = E.analyzeBeam(Object.assign({}, state, { EI: state.EIknown ? state.EI : 1 }));
+    lastRes = res;
+    const u = wU();
+    const legend = document.getElementById('legend-w');
+    if (legend) legend.textContent = state.EIknown ? `w – ugięcie [${u.unit}]` : 'w·EI – ugięcie razy sztywność [kNm³]';
+    let g = '';
+    res.nodesX.forEach((x) => { g += el('line', { x1: xpx(x), y1: BAND.T.top + 8, x2: xpx(x), y2: H - 26, class: 'grid' }); });
+    g += drawScheme(res);
+    g += drawDiagram(res, 'T', 'T [kN]');
+    g += drawDiagram(res, 'M', 'M [kNm]');
+    g += drawDiagram(res, 'w', `${u.name} [${u.unit}]`);
+    if (!res.ok) {
+      g += el('rect', { x: W / 2 - 240, y: BAND.M.axis - 24, width: 480, height: 48, rx: 10, class: 'warnbox' });
+      g += txt(W / 2, BAND.M.axis + 5, 'Układ geometrycznie zmienny (mechanizm) – dodaj podpory lub usuń przegub', 'warn', 'middle');
+    }
+    g += el('g', { id: 'hover' }, '');
+    // przezroczysta "podkładka" pod wykresami: daje kursor krzyżyka i cel dla kliknięcia przypinającego
+    svg.innerHTML = el('rect', { x: 0, y: BAND.T.top, width: W, height: H - BAND.T.top, fill: 'transparent', class: 'hit' }) + g;
+    if (pinnedX !== null) {
+      if (pinnedX > state.L + 1e-9) pinnedX = null; else renderHover(pinnedX, true);
+    }
+    renderResults();
+    renderSteps();
+  }
+
+  // panel "krok po kroku" (steps.js) – rozpisane równania równowagi i wzory w przedziałach
+  function renderSteps() {
+    const box = document.getElementById('steps-body');
+    if (!box || !lastRes || !globalThis.StatykaSteps) return;
+    try {
+      box.innerHTML = globalThis.StatykaSteps.buildStepsHtml(state, lastRes, supportLetters());
+    } catch (err) {
+      box.innerHTML = `<p class="hint">Nie udało się rozpisać obliczeń: ${String(err.message || err)}</p>`;
+    }
+  }
+
+  function renderResults() {
+    const box = document.getElementById('results');
+    if (!box || !lastRes) return;
+    const r = lastRes, letters = supportLetters();
+    let h = '';
+    if (!r.ok) h += '<span class="badge warn">✕ mechanizm</span>';
+    else if (r.degree === 0) h += '<span class="badge ok">✓ statycznie wyznaczalna</span>';
+    else h += `<span class="badge">${r.degree}× statycznie niewyznaczalna</span>`;
+    h += r.hingeCount
+      ? `<div class="formula">n = r − 3 − p = ${r.r} − 3 − ${r.hingeCount} = ${r.degree}</div>`
+      : `<div class="formula">n = r − 3 = ${r.r} − 3 = ${r.degree}</div>`;
+    if (!r.hasHorizontal) h += '<div class="warntext">Brak więzi poziomej: żadna podpora nie przenosi siły poziomej (potrzebna przegubowa nieprzesuwna albo utwierdzenie).</div>';
+    if (r.ok) {
+      h += '<div class="tiles">'
+        + `<div class="tile" style="--c: var(--T)"><div class="k">max |T|</div><div class="v">${fmt(r.max.T)}<small>kN</small></div></div>`
+        + `<div class="tile" style="--c: var(--M)"><div class="k">max |M|</div><div class="v">${fmt(r.max.M)}<small>kNm</small></div></div>`
+        + `<div class="tile" style="--c: var(--w)"><div class="k">max |${wU().name}|</div><div class="v">${fmt(r.max.w * wU().f, wU().d)}<small>${wU().unit}</small></div></div>`
+        + '</div>';
+      h += '<table class="react">';
+      r.reactions.forEach((R, i) => {
+        h += `<tr><td>R<sub>${letters[i]}</sub> · x = ${fmt(R.x)} m</td><td>${fmt(R.ry)} kN</td></tr>`;
+        if (R.type === 'fixed') h += `<tr><td>M<sub>${letters[i]}</sub> (utwierdzenie)</td><td>${fmt(R.mz)} kNm</td></tr>`;
+      });
+      if (state.EIknown && state.sec && state.sec.W > 0) {
+        // naprężenie normalne od zginania: σ = M / W ; kNm / cm³ = 1000 MPa
+        const sigma = r.max.M * 1000 / state.sec.W;
+        h += `<tr><td>σ<sub>max</sub> = M<sub>max</sub> / W<sub>y</sub></td><td>${fmt(sigma, 1)} MPa</td></tr>`;
+      }
+      h += '</table>';
+      h += '<div class="hint">Reakcje dodatnie = w górę. Moment utwierdzenia dodatni = przeciwnie do wskazówek zegara.'
+        + (state.EIknown && state.sec && state.sec.W > 0 ? ' σ<sub>max</sub> to naprężenie normalne od zginania w skrajnych włóknach (bez współczynników bezpieczeństwa).' : '') + '</div>';
+    }
+    box.innerHTML = h;
+  }
+
+  // ikonki w panelu
+  const ICON = {
+    support: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 3l6 9H3z"/><path d="M2 15h14"/></svg>',
+    hinge: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 9h4M13 9h4"/><circle cx="9" cy="9" r="3.5"/></svg>',
+    point: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v11"/><path d="M5 9l4 4 4-4"/><path d="M2 16h14"/></svg>',
+    dist: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 5l14-2"/><path d="M4 5v7M9 4v8M14 3v9"/><path d="M2 14h14"/></svg>',
+    moment: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5.5A6 6 0 1 0 15 9"/><path d="M11 2l2.5 3.5L10 7"/></svg>',
+  };
+  // podpowiedzi do oznaczeń w panelu (pokazują się po najechaniu na literkę)
+  const TIPS = {
+    L: 'L – długość belki w metrach (od lewego do prawego końca).',
+    x: 'x – położenie mierzone od lewego końca belki, w metrach.',
+    P: 'P – siła skupiona w kN. Dodatnia działa w dół, ujemna do góry.',
+    'q od': 'q – obciążenie ciągłe w kN na metr długości. Ta wartość obowiązuje na początku odcinka („x od”).',
+    'q do': 'q – obciążenie ciągłe w kN na metr na końcu odcinka („x do”). Różne wartości „od” i „do” dają obciążenie trapezowe, jedno zero – trójkątne.',
+    'x od': 'Początek odcinka z obciążeniem ciągłym, w metrach od lewego końca.',
+    'x do': 'Koniec odcinka z obciążeniem ciągłym, w metrach od lewego końca.',
+    M: 'M – moment skupiony w kNm. Dodatni obraca przeciwnie do wskazówek zegara (↺).',
+  };
+  const field = (label, attrs, unit) => {
+    const tip = TIPS[label];
+    return `<label class="field"><span${tip ? ` title="${esc(tip)}"` : ''}>${label}</span><input type="number" ${attrs}>${unit ? `<em>${unit}</em>` : ''}</label>`;
+  };
+  const item = (icon, fields, del) => `<div class="item"><div class="ico">${ICON[icon]}</div><div class="fields">${fields}</div><button class="del" title="Usuń" data-del="${del.kind}" data-idx="${del.idx}">×</button></div>`;
+
+  function renderPanel() {
+    const L = state.L;
+    let h = '';
+    h += '<div class="section"><div class="section-head"><h2>Belka</h2></div><div class="fields">'
+      + field('L', `step="0.5" min="0.5" data-f="L" value="${state.L}"`, 'm')
+      + '</div></div>';
+
+    // sekcja przekroju: znany (rysunek + dane + EI) albo nieznany (wynik jako w·EI)
+    const sec = state.sec || {};
+    h += '<div class="section"><div class="section-head"><h2>Przekrój</h2></div>'
+      + `<div class="seg"><button type="button" data-ei="known" class="${state.EIknown ? 'on' : ''}">Znany przekrój</button><button type="button" data-ei="unknown" class="${state.EIknown ? '' : 'on'}">Nieznany przekrój</button></div>`;
+    if (state.EIknown) {
+      const thumb = sec.type ? sectionSvg(sec, 84, false) : '';
+      h += `<div class="sec-card">${thumb ? `<div class="sec-thumb">${thumb}</div>` : ''}<div class="sec-info">`
+        + `<div class="sec-name">${esc(sec.desc || 'własne EI')}</div>`
+        + (sec.E > 0 && sec.type !== 'customEI' ? `<div>E = ${fmt(sec.E)} GPa</div>` : '')
+        + (sec.I > 0 ? `<div>I<sub>y</sub> = ${fmt(sec.I)} cm⁴${sec.W > 0 ? ` · W<sub>y</sub> = ${fmt(sec.W)} cm³` : ''}</div>` : '')
+        + `<div>EI = <b>${fmt(state.EI)}</b> kNm²</div>`
+        + `<button type="button" class="add" data-ei="edit" style="margin-top:6px">zmień przekrój</button>`
+        + '</div></div>'
+        + `<div class="fields" style="margin-top:10px"><span class="hint" style="margin:0">Ugięcie w:</span><div class="seg">${['m', 'cm', 'mm'].map((uu) => `<button type="button" data-wu="${uu}" class="${(state.wUnit || 'mm') === uu ? 'on' : ''}">${uu}</button>`).join('')}</div></div>`
+        + '<div class="hint">Wykresy T i M od przekroju nie zależą, ugięcie skaluje się jak 1/EI, naprężenie σ = M/W<sub>y</sub>.</div>';
+    } else {
+      h += '<div class="hint">Nie znamy przekroju, więc nie znamy EI. Ugięcie pokazujemy jako <b>w·EI</b> w kNm³: żeby dostać w metrach, podziel przez EI w kNm². Np. w·EI = 40.5 kNm³ przy EI = 4080 kNm² daje w = 0.0099 m ≈ 9.9 mm. Wykresy T i M są kompletne.</div>';
+    }
+    h += '</div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Podpory</h2><button class="add" data-add="sup">+ podpora</button></div>';
+    const letters = supportLetters();
+    state.supports.forEach((s, i) => {
+      const sel = `<label class="field"><span title="Litera podpory (od lewej A, B, C…). Rodzaj: przegubowa nieprzesuwna blokuje przesuw w pionie i poziomie; przesuwna tylko w pionie; utwierdzenie blokuje też obrót i przenosi moment.">${letters[i]}</span><select data-sup="${i}" data-f="type">`
+        + ['pin:przegubowa nieprzesuwna', 'roller:przegubowa przesuwna', 'fixed:utwierdzenie'].map((o) => { const [v, n] = o.split(':'); return `<option value="${v}"${s.type === v ? ' selected' : ''}>${n}</option>`; }).join('')
+        + '</select></label>';
+      h += item('support', sel + field('x', `step="0.1" min="0" max="${L}" data-sup="${i}" data-f="x" value="${fmt(s.x)}"`, 'm'), { kind: 'sup', idx: i });
+    });
+    if (!state.supports.length) h += '<div class="empty">Brak podpór – belka jest mechanizmem.</div>';
+    h += '</div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Przeguby</h2><button class="add" data-add="hg">+ przegub</button></div>';
+    state.hinges.forEach((hg, i) => {
+      h += item('hinge', field('x', `step="0.1" min="0" max="${L}" data-hg="${i}" data-f="x" value="${fmt(hg.x)}"`, 'm'), { kind: 'hg', idx: i });
+    });
+    if (!state.hinges.length) h += '<div class="empty">Brak przegubów wewnętrznych.</div>';
+    h += '<div class="hint">W przegubie M = 0 i linia ugięcia ma załamanie. Każdy przegub obniża stopień statycznej niewyznaczalności o 1.</div></div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Obciążenia</h2><div class="adds"><button class="add" data-add="pl">+ siła</button><button class="add" data-add="dl">+ ciągłe</button><button class="add" data-add="mo">+ moment</button></div></div>';
+    state.pointLoads.forEach((p, i) => {
+      h += item('point', field('P', `step="1" data-pl="${i}" data-f="P" value="${fmt(p.P)}"`, 'kN') + field('x', `step="0.1" min="0" max="${L}" data-pl="${i}" data-f="x" value="${fmt(p.x)}"`, 'm'), { kind: 'pl', idx: i });
+    });
+    state.distLoads.forEach((d, i) => {
+      h += item('dist',
+        field('q od', `step="1" data-dl="${i}" data-f="q1" value="${fmt(d.q1)}"`, 'kN/m') + field('q do', `step="1" data-dl="${i}" data-f="q2" value="${fmt(d.q2)}"`, 'kN/m')
+        + field('x od', `step="0.1" min="0" max="${L}" data-dl="${i}" data-f="x1" value="${fmt(d.x1)}"`, 'm') + field('x do', `step="0.1" min="0" max="${L}" data-dl="${i}" data-f="x2" value="${fmt(d.x2)}"`, 'm'),
+        { kind: 'dl', idx: i });
+    });
+    state.moments.forEach((m, i) => {
+      h += item('moment', field('M', `step="1" data-mo="${i}" data-f="M" value="${fmt(m.M)}"`, 'kNm') + field('x', `step="0.1" min="0" max="${L}" data-mo="${i}" data-f="x" value="${fmt(m.x)}"`, 'm'), { kind: 'mo', idx: i });
+    });
+    if (!state.pointLoads.length && !state.distLoads.length && !state.moments.length) h += '<div class="empty">Brak obciążeń.</div>';
+    h += '<div class="hint">Znaki: P i q dodatnie = w dół, M dodatni = przeciwnie do wskazówek zegara (↺). Obciążenie ciągłe zmienia się liniowo od „q od” do „q do” (równe = równomierne, jedno zero = trójkątne).</div></div>';
+
+    h += '<div class="section"><div class="section-head"><h2>Wyniki</h2></div><div id="results"></div>'
+      + '<div class="hint">Konwencja: M rysowany po stronie włókien rozciąganych (dodatni pod osią), T dodatnie nad osią.</div></div>';
+    panel.innerHTML = h;
+    renderResults();
+  }
+
+  function renderPresets() {
+    presetsEl.innerHTML = Object.keys(PRESETS).map((k) => `<button class="chip${k === currentPreset ? ' active' : ''}" data-preset="${esc(k)}">${esc(k)}</button>`).join('');
+  }
+  function modified() {
+    if (currentPreset !== null) { currentPreset = null; renderPresets(); }
+  }
+
+  // ---------- zdarzenia panelu ----------
+  panel.addEventListener('input', (e) => {
+    const t = e.target; if (!(t instanceof HTMLInputElement) && !(t instanceof HTMLSelectElement)) return;
+    const v = t.type === 'number' ? parseFloat(t.value) : t.value;
+    if (t.type === 'number' && !isFinite(v)) return;
+    const f = t.dataset.f;
+    if (t.dataset.sup !== undefined) state.supports[+t.dataset.sup][f] = f === 'x' ? clamp(v, 0, state.L) : v;
+    else if (t.dataset.pl !== undefined) state.pointLoads[+t.dataset.pl][f] = f === 'x' ? clamp(v, 0, state.L) : v;
+    else if (t.dataset.dl !== undefined) state.distLoads[+t.dataset.dl][f] = (f === 'q1' || f === 'q2') ? v : clamp(v, 0, state.L);
+    else if (t.dataset.mo !== undefined) state.moments[+t.dataset.mo][f] = f === 'x' ? clamp(v, 0, state.L) : v;
+    else if (t.dataset.hg !== undefined) state.hinges[+t.dataset.hg].x = clamp(v, 0, state.L);
+    else if (f === 'L') { if (v >= 0.5) { rescale(v); renderPanel(); } }
+    modified();
+    renderSvg();
+  });
+  function rescale(newL) {
+    // zmiana długości: przeskaluj położenia proporcjonalnie, żeby nic nie wypadło poza belkę
+    const k = newL / state.L;
+    state.supports.forEach((s) => { s.x = snap(s.x * k); });
+    state.pointLoads.forEach((p) => { p.x = snap(p.x * k); });
+    state.moments.forEach((m) => { m.x = snap(m.x * k); });
+    state.hinges.forEach((hg) => { hg.x = snap(hg.x * k); });
+    state.distLoads.forEach((d) => { d.x1 = snap(d.x1 * k); d.x2 = snap(d.x2 * k); });
+    state.L = newL;
+  }
+  // ---------- okno: przekrój i materiał ----------
+  // Moduły Younga E [GPa]: stal wg EC3, beton E_cm wg EC2, drewno E_0,mean wg EN 338 / EN 14080.
+  const MATERIALS = [
+    { group: 'Stal', items: [['S235', 'Stal S235', 210], ['S355', 'Stal S355', 210]] },
+    { group: 'Beton', items: [['C20/25', 'Beton C20/25', 30], ['C25/30', 'Beton C25/30', 31], ['C30/37', 'Beton C30/37', 32], ['C35/45', 'Beton C35/45', 34], ['C40/50', 'Beton C40/50', 35]] },
+    { group: 'Drewno', items: [['C18', 'Drewno lite C18', 9], ['C24', 'Drewno lite C24', 11], ['C30', 'Drewno lite C30', 12], ['GL24h', 'Drewno klejone GL24h', 11.5], ['GL28h', 'Drewno klejone GL28h', 12.6]] },
+    { group: 'Inne', items: [['AL', 'Aluminium', 70], ['custom', 'Własny materiał (wpisz E)', null]] },
+  ];
+  // Profile walcowane: [h mm, A cm², I_y cm⁴, W_y cm³, b mm, t_w mm, t_f mm] (wartości katalogowe)
+  // b = szerokość półki, t_w = grubość środnika, t_f = grubość półki (potrzebne do rysunku)
+  const PROFILES = {
+    IPE: {
+      80: [80, 7.64, 80.1, 20.0, 46, 3.8, 5.2], 100: [100, 10.3, 171, 34.2, 55, 4.1, 5.7], 120: [120, 13.2, 318, 53.0, 64, 4.4, 6.3],
+      140: [140, 16.4, 541, 77.3, 73, 4.7, 6.9], 160: [160, 20.1, 869, 109, 82, 5.0, 7.4], 180: [180, 23.9, 1317, 146, 91, 5.3, 8.0],
+      200: [200, 28.5, 1943, 194, 100, 5.6, 8.5], 220: [220, 33.4, 2772, 252, 110, 5.9, 9.2], 240: [240, 39.1, 3892, 324, 120, 6.2, 9.8],
+      270: [270, 45.9, 5790, 429, 135, 6.6, 10.2], 300: [300, 53.8, 8356, 557, 150, 7.1, 10.7], 330: [330, 62.6, 11770, 713, 160, 7.5, 11.5],
+      360: [360, 72.7, 16270, 904, 170, 8.0, 12.7], 400: [400, 84.5, 23130, 1156, 180, 8.6, 13.5], 450: [450, 98.8, 33740, 1500, 190, 9.4, 14.6],
+      500: [500, 116, 48200, 1928, 200, 10.2, 16.0], 550: [550, 134, 67120, 2441, 210, 11.1, 17.2], 600: [600, 156, 92080, 3069, 220, 12.0, 19.0],
+    },
+    HEA: {
+      100: [96, 21.2, 349, 72.8, 100, 5.0, 8.0], 120: [114, 25.3, 606, 106, 120, 5.0, 8.0], 140: [133, 31.4, 1033, 155, 140, 5.5, 8.5],
+      160: [152, 38.8, 1673, 220, 160, 6.0, 9.0], 180: [171, 45.3, 2510, 294, 180, 6.0, 9.5], 200: [190, 53.8, 3692, 389, 200, 6.5, 10.0],
+      220: [210, 64.3, 5410, 515, 220, 7.0, 11.0], 240: [230, 76.8, 7763, 675, 240, 7.5, 12.0], 260: [250, 86.8, 10450, 836, 260, 7.5, 12.5],
+      300: [290, 112.5, 18260, 1260, 300, 8.5, 14.0],
+    },
+    HEB: {
+      100: [100, 26.0, 450, 89.9, 100, 6.0, 10.0], 120: [120, 34.0, 864, 144, 120, 6.5, 11.0], 140: [140, 43.0, 1509, 216, 140, 7.0, 12.0],
+      160: [160, 54.3, 2492, 311, 160, 8.0, 13.0], 180: [180, 65.3, 3831, 426, 180, 8.5, 14.0], 200: [200, 78.1, 5696, 570, 200, 9.0, 15.0],
+      220: [220, 91.0, 8091, 736, 220, 9.5, 16.0], 240: [240, 106, 11260, 938, 240, 10.0, 17.0], 260: [260, 118, 14920, 1148, 260, 10.0, 17.5],
+      300: [300, 149, 25170, 1678, 300, 11.0, 19.0],
+    },
+  };
+
+  // Rysunek przekroju w SVG. size = bok kwadratu w px, full = z liniami wymiarowymi (okno), bez = miniatura (panel).
+  function sectionSvg(s, size, full) {
+    const type = s.type;
+    let W0, H0, unit;
+    if (PROFILES[type] && s.dims) { W0 = s.dims.b; H0 = s.dims.h; unit = 'mm'; }
+    else if (type === 'rect') { W0 = s.b; H0 = s.h; unit = 'cm'; }
+    else if (type === 'circle') { W0 = s.d; H0 = s.d; unit = 'cm'; }
+    else return full ? '<div class="hint" style="margin:0">Brak rysunku dla wartości wpisanych ręcznie.</div>' : '';
+    if (!(W0 > 0 && H0 > 0)) return '';
+    // marginesy na etykiety: lewo (oś y + grubości t_f, t_w), prawo (wymiar h), góra (wymiar b/d)
+    const padL = full ? 76 : 8, padR = full ? 46 : 8, padT = full ? 34 : 8, padB = full ? 10 : 8;
+    const width = full ? 260 : size, height = full ? 206 : size;
+    const sc = Math.min((width - padL - padR) / W0, (height - padT - padB) / H0);
+    const cx = padL + (width - padL - padR) / 2, cy = padT + (height - padT - padB) / 2;
+    const w = W0 * sc, h = H0 * sc;
+    const L0 = cx - w / 2, R0 = cx + w / 2, T0 = cy - h / 2, B0 = cy + h / 2;
+    const tick = (x1, y1, x2, y2) => el('line', { x1, y1, x2, y2, class: 'dimline' });
+    let g = '';
+    if (PROFILES[type]) {
+      const b = s.dims.b, tw = s.dims.tw, tf = s.dims.tf;
+      const x = (v) => cx + v * sc, yv = (v) => cy + v * sc, hh = s.dims.h;
+      const pts = [[-b / 2, -hh / 2], [b / 2, -hh / 2], [b / 2, -hh / 2 + tf], [tw / 2, -hh / 2 + tf], [tw / 2, hh / 2 - tf], [b / 2, hh / 2 - tf],
+        [b / 2, hh / 2], [-b / 2, hh / 2], [-b / 2, hh / 2 - tf], [-tw / 2, hh / 2 - tf], [-tw / 2, -hh / 2 + tf], [-b / 2, -hh / 2 + tf]];
+      g += el('polygon', { points: pts.map((p) => x(p[0]).toFixed(1) + ',' + yv(p[1]).toFixed(1)).join(' '), class: 'shape' });
+      if (full) {
+        // grubości: półka t_f (górna) i środnik t_w, odnośniki w lewo
+        const yf = T0 + tf * sc / 2, yw = cy - h * 0.24;
+        g += el('line', { x1: L0, y1: yf, x2: L0 - 10, y2: yf, class: 'leader' });
+        g += el('text', { x: L0 - 13, y: yf + 4, class: 'dimtxt', 'text-anchor': 'end' }, `t_f = ${fmt(tf)}`);
+        g += el('line', { x1: x(-tw / 2), y1: yw, x2: L0 - 10, y2: yw, class: 'leader' });
+        g += el('text', { x: L0 - 13, y: yw + 4, class: 'dimtxt', 'text-anchor': 'end' }, `t_w = ${fmt(tw)}`);
+      }
+    } else if (type === 'rect') {
+      g += el('rect', { x: L0, y: T0, width: w, height: h, class: 'shape' });
+    } else {
+      g += el('circle', { cx, cy, r: w / 2, class: 'shape' });
+    }
+    // oś zginania y (pozioma, przez środek ciężkości); oznaczenie po lewej
+    g += el('line', { x1: L0 - (full ? 26 : 8), y1: cy, x2: R0 + (full ? 12 : 8), y2: cy, class: 'caxis' });
+    if (full) g += el('text', { x: L0 - 29, y: cy + 4, class: 'dimtxt muted', 'text-anchor': 'end' }, 'y');
+    if (full) {
+      // wymiar poziomy (b albo d) nad przekrojem
+      const yTop = T0 - 16;
+      g += tick(L0, yTop, R0, yTop) + tick(L0, yTop - 5, L0, yTop + 5) + tick(R0, yTop - 5, R0, yTop + 5);
+      g += el('text', { x: cx, y: yTop - 6, class: 'dimtxt', 'text-anchor': 'middle' }, `${type === 'circle' ? 'd' : 'b'} = ${fmt(W0)} ${unit}`);
+      // wymiar pionowy h po prawej (dla koła zbędny)
+      if (type !== 'circle') {
+        const xR = R0 + 18;
+        g += tick(xR, T0, xR, B0) + tick(xR - 5, T0, xR + 5, T0) + tick(xR - 5, B0, xR + 5, B0);
+        g += el('text', { x: xR + 14, y: cy, class: 'dimtxt', 'text-anchor': 'middle', transform: `rotate(-90 ${xR + 14} ${cy})` }, `h = ${fmt(H0)} ${unit}`);
+      }
+    }
+    return `<svg class="sec-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-label="Rysunek przekroju">${g}</svg>`;
+  }
+  const SECTION_TYPES = [
+    ['IPE', 'Dwuteownik IPE'], ['HEA', 'Dwuteownik HEA'], ['HEB', 'Dwuteownik HEB'],
+    ['rect', 'Prostokąt b × h'], ['circle', 'Koło d'], ['customI', 'Własne I'], ['customEI', 'Wpisz EI bezpośrednio'],
+  ];
+
+  const eiDialog = document.getElementById('eiDialog');
+  const $ = (id) => document.getElementById(id);
+  const matSel = $('matSel'), eiE = $('eiE'), secType = $('secType'), secSize = $('secSize');
+  const secB = $('secB'), secH = $('secH'), secD = $('secD'), secI = $('secI'), eiInput = $('eiInput');
+  const secProps = $('secProps'), eiOut = $('eiOut'), eiFormula = $('eiFormula'), eiError = $('eiError');
+
+  matSel.innerHTML = MATERIALS.map((g) => `<optgroup label="${g.group}">` + g.items.map((m) => `<option value="${m[0]}">${m[1]}${m[2] ? ` · E = ${m[2]} GPa` : ''}</option>`).join('') + '</optgroup>').join('');
+  secType.innerHTML = SECTION_TYPES.map((t) => `<option value="${t[0]}">${t[1]}</option>`).join('');
+  const materialE = (id) => { for (const g of MATERIALS) for (const m of g.items) if (m[0] === id) return m[2]; return null; };
+  const materialName = (id) => { for (const g of MATERIALS) for (const m of g.items) if (m[0] === id) return m[1]; return id; };
+  function fillSizes(type, selected) {
+    const table = PROFILES[type];
+    if (!table) { secSize.innerHTML = ''; return; }
+    secSize.innerHTML = Object.keys(table).map((k) => `<option value="${k}"${String(k) === String(selected) ? ' selected' : ''}>${type} ${k}</option>`).join('');
+  }
+
+  // Liczy E, I, A, W, h i EI z aktualnych pól okna. Zwraca też opis do panelu.
+  function computeSection() {
+    const type = secType.value;
+    const custom = matSel.value === 'custom';
+    const E = custom ? parseFloat(eiE.value) : materialE(matSel.value);
+    const matDesc = custom ? `E = ${fmt(E)} GPa` : materialName(matSel.value).toLowerCase();
+    let I = null, A = null, W = null, hmm = null, desc = '', EI = null, dims = null;
+    if (PROFILES[type]) {
+      const row = PROFILES[type][secSize.value];
+      if (row) { hmm = row[0]; A = row[1]; I = row[2]; W = row[3]; dims = { h: row[0], b: row[4], tw: row[5], tf: row[6] }; }
+      desc = `${type} ${secSize.value}`;
+    } else if (type === 'rect') {
+      const b = parseFloat(secB.value), h = parseFloat(secH.value);
+      if (b > 0 && h > 0) { A = b * h; I = b * h * h * h / 12; W = b * h * h / 6; hmm = h * 10; }
+      desc = `prostokąt ${fmt(b)}×${fmt(h)} cm`;
+    } else if (type === 'circle') {
+      const d = parseFloat(secD.value);
+      if (d > 0) { A = Math.PI * d * d / 4; I = Math.PI * d ** 4 / 64; W = Math.PI * d ** 3 / 32; hmm = d * 10; }
+      desc = `koło d = ${fmt(d)} cm`;
+    } else if (type === 'customI') {
+      I = parseFloat(secI.value); if (!(I > 0)) I = null;
+      desc = `I = ${fmt(I || 0)} cm⁴`;
+    } else if (type === 'customEI') {
+      EI = parseFloat(eiInput.value); if (!(EI > 0)) EI = null;
+      desc = 'własne EI';
+    }
+    if (type !== 'customEI') {
+      if (E > 0 && I > 0) EI = E * I / 100; // GPa · cm⁴ -> kNm²
+      desc += ' · ' + matDesc;
+    }
+    return { type, material: matSel.value, E, I, A, W, hmm, EI, desc, dims, size: secSize.value, b: parseFloat(secB.value), h: parseFloat(secH.value), d: parseFloat(secD.value) };
+  }
+
+  function refreshDialog() {
+    const type = secType.value;
+    $('matEWrap').hidden = matSel.value !== 'custom';
+    $('secSizeWrap').hidden = !PROFILES[type];
+    $('secBWrap').hidden = type !== 'rect'; $('secHWrap').hidden = type !== 'rect';
+    $('secDWrap').hidden = type !== 'circle';
+    $('secIWrap').hidden = type !== 'customI';
+    $('secEIWrap').hidden = type !== 'customEI';
+    matSel.parentElement.hidden = type === 'customEI';
+    const s = computeSection();
+    $('secDraw').innerHTML = type === 'customEI' ? '' : sectionSvg(s, 210, true);
+    $('secDraw').hidden = type === 'customEI';
+    if (type === 'customEI') {
+      secProps.innerHTML = '';
+      eiFormula.textContent = '';
+    } else {
+      const cell = (k, v, u, tip) => `<div title="${esc(tip)}"><span>${k}</span><b>${v === null || !isFinite(v) ? '–' : fmt(v, v >= 100 ? 0 : 2)}${u ? ' ' + u : ''}</b></div>`;
+      secProps.innerHTML = cell('h', s.hmm, 'mm', 'h – całkowita wysokość przekroju w milimetrach.')
+        + cell('A', s.A, 'cm²', 'A – pole powierzchni przekroju poprzecznego. Potrzebne do ciężaru własnego i naprężeń od siły osiowej.')
+        + cell('I<sub>y</sub>', s.I, 'cm⁴', 'Iy – moment bezwładności względem osi y (osi zginania). Im większe, tym belka sztywniejsza na zginanie.')
+        + cell('W<sub>y</sub>', s.W, 'cm³', 'Wy – wskaźnik wytrzymałości przy zginaniu, Wy = Iy / (h/2). Naprężenie w skrajnych włóknach: σ = M / Wy.');
+      eiFormula.textContent = s.E > 0 && s.I > 0 ? `= ${fmt(s.E)} GPa · ${fmt(s.I, s.I >= 100 ? 0 : 2)} cm⁴ / 100` : '';
+    }
+    eiOut.textContent = s.EI > 0 ? fmt(s.EI) : '–';
+    eiError.hidden = true;
+  }
+  ['change', 'input'].forEach((ev) => eiDialog.addEventListener(ev, (e) => {
+    if (e.target === secType) fillSizes(secType.value, '200');
+    if (e.target === matSel && matSel.value === 'custom' && !eiE.value) eiE.value = '210';
+    refreshDialog();
+  }));
+
+  let eiRevertToUnknown = false; // jeśli anulujesz zaraz po wybraniu "EI znane", wracamy do "nieznane"
+  let eiApplied = false; // ustawiane przy wysłaniu formularza (pewniejsze niż returnValue okna)
+  // Zapis robimy od razu w "submit" (synchronicznie). Zdarzenie "close" okna bywa opóźnione, więc służy tylko do cofania.
+  eiDialog.querySelector('form').addEventListener('submit', (e) => {
+    const s = computeSection();
+    if (!(s.EI > 0)) { e.preventDefault(); eiError.textContent = 'Uzupełnij dane: EI musi być liczbą większą od zera.'; eiError.hidden = false; return; }
+    eiApplied = true;
+    state.EI = s.EI; state.EIknown = true; state.sec = s;
+    modified();
+    renderPanel(); renderSvg();
+  });
+  function revertIfCancelled() {
+    if (!eiApplied && eiRevertToUnknown) { state.EIknown = false; modified(); renderPanel(); renderSvg(); }
+    eiRevertToUnknown = false;
+  }
+  function openEIDialog(revertOnCancel) {
+    eiRevertToUnknown = revertOnCancel;
+    eiApplied = false;
+    // przywróć poprzedni wybór
+    const sec = state.sec || DEFAULT_SEC;
+    matSel.value = sec.material || 'S235';
+    if (matSel.value === 'custom') eiE.value = sec.E || 210;
+    secType.value = sec.type || 'IPE';
+    fillSizes(secType.value, sec.size || '200');
+    if (sec.b) secB.value = sec.b; if (sec.h) secH.value = sec.h; if (sec.d) secD.value = sec.d;
+    if (sec.I) secI.value = fmt(sec.I); eiInput.value = fmt(state.EI);
+    refreshDialog();
+    eiDialog.returnValue = '';
+    eiDialog.showModal();
+  }
+  $('eiCancel').addEventListener('click', () => { revertIfCancelled(); eiDialog.close('cancel'); });
+  eiDialog.addEventListener('close', revertIfCancelled); // zamknięcie klawiszem Esc
+
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ei === 'known') { const wasUnknown = !state.EIknown; state.EIknown = true; openEIDialog(wasUnknown); return; }
+    if (b.dataset.ei === 'edit') { openEIDialog(false); return; }
+    if (b.dataset.ei === 'unknown') { state.EIknown = false; modified(); renderPanel(); renderSvg(); return; }
+    if (b.dataset.wu) { state.wUnit = b.dataset.wu; renderPanel(); renderSvg(); return; } // sama jednostka, schemat bez zmian
+    if (b.dataset.add === 'sup') state.supports.push({ x: snap(state.L / 2), type: 'roller' });
+    if (b.dataset.add === 'pl') state.pointLoads.push({ x: snap(state.L / 2), P: 10 });
+    if (b.dataset.add === 'dl') state.distLoads.push({ x1: 0, x2: state.L, q1: 5, q2: 5 });
+    if (b.dataset.add === 'mo') state.moments.push({ x: snap(state.L / 2), M: 10 });
+    if (b.dataset.add === 'hg') state.hinges.push({ x: snap(state.L / 2) });
+    if (b.dataset.del === 'hg') state.hinges.splice(+b.dataset.idx, 1);
+    if (b.dataset.del === 'sup') state.supports.splice(+b.dataset.idx, 1);
+    if (b.dataset.del === 'pl') state.pointLoads.splice(+b.dataset.idx, 1);
+    if (b.dataset.del === 'dl') state.distLoads.splice(+b.dataset.idx, 1);
+    if (b.dataset.del === 'mo') state.moments.splice(+b.dataset.idx, 1);
+    if (!b.dataset.add && !b.dataset.del) return;
+    modified();
+    renderPanel(); renderSvg();
+  });
+  presetsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-preset]'); if (!b) return;
+    const keepEI = { EIknown: state.EIknown, EI: state.EI, sec: state.sec, wUnit: state.wUnit }; // wybór EI i jednostki zostaje przy zmianie schematu
+    currentPreset = b.dataset.preset;
+    state = Object.assign(loadPreset(currentPreset), keepEI);
+    pinnedX = null;
+    renderPresets(); renderPanel(); renderSvg();
+  });
+
+  // ---------- motyw ----------
+  const themeBtn = document.getElementById('theme');
+  function applyThemeLabel() {
+    const dark = document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    themeBtn.innerHTML = dark ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- przeciąganie i krzyżyk na SVG ----------
+  let drag = null;
+  function toMeters(evt) {
+    const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: ((p.x - ML) / (W - ML - MR)) * state.L, y: p.y };
+  }
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('[data-unpin]')) { unpin(); return; }
+    const g = e.target.closest('[data-drag]');
+    if (!g) {
+      // kliknięcie w pasmo wykresów: przypnij odczyt (drugie kliknięcie w to samo miejsce odpina)
+      const m = toMeters(e);
+      if (m.y >= BAND.T.top && m.x >= -1e-9 && m.x <= state.L + 1e-9) {
+        if (pinnedX !== null && Math.abs(xpx(pinnedX) - xpx(m.x)) < 6) unpin();
+        else { pinnedX = clamp(m.x, 0, state.L); renderHover(pinnedX, true); }
+      }
+      return;
+    }
+    e.preventDefault();
+    const kind = g.dataset.drag, idx = +g.dataset.idx, part = g.dataset.part;
+    const lists = { support: state.supports, point: state.pointLoads, moment: state.moments, hinge: state.hinges, dist: state.distLoads };
+    drag = { kind, idx, part, startX: toMeters(e).x, orig: clone(lists[kind][idx]) };
+    svg.setPointerCapture(e.pointerId);
+    if (pinnedX === null) renderHover(null);
+  });
+  svg.addEventListener('pointermove', (e) => {
+    const m = toMeters(e);
+    if (!drag) {
+      if (pinnedX !== null) return; // przypięty odczyt nie idzie za myszką
+      // krzyżyk tylko w pasmach wykresów
+      if (m.y >= BAND.T.top && m.x >= -0.02 * state.L && m.x <= 1.02 * state.L) renderHover(m.x); else renderHover(null);
+      return;
+    }
+    const xm = m.x, L = state.L;
+    const { kind, idx, part, orig } = drag;
+    if (kind === 'support') state.supports[idx].x = clamp(snap(xm), 0, L);
+    else if (kind === 'point') state.pointLoads[idx].x = clamp(snap(xm), 0, L);
+    else if (kind === 'moment') state.moments[idx].x = clamp(snap(xm), 0, L);
+    else if (kind === 'hinge') state.hinges[idx].x = clamp(snap(xm), SNAP, L - SNAP);
+    else if (kind === 'dist') {
+      const d = state.distLoads[idx];
+      if (part === 'x1') d.x1 = clamp(snap(xm), 0, L);
+      else if (part === 'x2') d.x2 = clamp(snap(xm), 0, L);
+      else {
+        const lo = Math.min(orig.x1, orig.x2), hi = Math.max(orig.x1, orig.x2);
+        let shift = snap(xm - drag.startX);
+        shift = clamp(shift, -lo, L - hi);
+        d.x1 = orig.x1 + shift; d.x2 = orig.x2 + shift;
+      }
+    }
+    modified();
+    renderSvg();
+  });
+  const endDrag = () => { if (!drag) return; drag = null; renderPanel(); };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('pointerleave', () => { if (pinnedX === null) renderHover(null); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') unpin(); });
+
+  // ---------- start ----------
+  renderPresets();
+  renderPanel();
+  renderSvg();
+})();
+
+</script>
+</body>
+</html>

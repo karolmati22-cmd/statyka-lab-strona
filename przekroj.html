@@ -1,0 +1,1149 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — przekrój</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h16v4h-6v12H9V7H3z"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Przekrój złożony: środek ciężkości, momenty bezwładności, osie główne</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html" class="on">Przekrój</a><a href="kratownica.html">Kratownica</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+<div class="presets-bar"><span class="lbl">Przykłady</span><span id="presets" style="display:contents"></span></div>
+<main>
+  <div class="col">
+    <section class="card canvas">
+      <div class="canvas-scroll"><svg id="svg" viewBox="0 0 960 640" xmlns="http://www.w3.org/2000/svg" aria-label="Rysunek przekroju z osiami środkowymi i głównymi"></svg></div>
+      <div class="canvas-foot">
+        <div class="legend">
+          <span style="--c: var(--M)">osie środkowe x<sub>c</sub>, y<sub>c</sub> i środek ciężkości C</span>
+          <span style="--c: var(--react)">osie główne 1 (I<sub>max</sub>), 2 (I<sub>min</sub>)</span>
+        </div>
+        <div>Przeciągaj figury myszką (skok 0,5 cm). Wymiary w cm, otwory rysowane linią przerywaną.</div>
+      </div>
+    </section>
+    <section class="card steps">
+      <div class="section-head"><h2>Krok po kroku</h2><span class="hint" style="margin:0">Podział na figury, środek ciężkości, Steiner, osie główne. Zmienia się razem z przekrojem.</span></div>
+      <div id="steps-body"></div>
+    </section>
+  </div>
+  <aside class="panel" id="panel"></aside>
+</main>
+<script>
+/*
+  section-engine.js — charakterystyki geometryczne przekroju złożonego z figur prostych.
+
+  Przekrój = lista figur. Każda figura może być otworem (hole: true) i wtedy wchodzi ze znakiem minus.
+  Jednostki: cm, cm², cm³, cm⁴. Układ odniesienia: x w prawo, y W GÓRĘ.
+
+  Figury:
+    rect    { x, y, b, h }            (x, y) = lewy dolny narożnik
+    tri     { x, y, b, h, corner }    trójkąt prostokątny, (x, y) = wierzchołek kąta prostego,
+                                      corner: gdzie leży kąt prosty: 'ld' lewy dolny, 'pd' prawy dolny, 'lg' lewy górny, 'pg' prawy górny
+    circle  { x, y, d }               (x, y) = środek
+    semi    { x, y, r, dir }          półkole, (x, y) = środek średnicy, dir: wypukłość 'g' w górę, 'd' w dół, 'l' w lewo, 'p' w prawo
+    quarter { x, y, r, corner }       ćwierć koła, (x, y) = środek koła (naroże figury), corner jak w trójkącie
+    custom  { x, y, A, Ix, Iy, Ixy }  kształtownik z tablic: (x, y) = jego środek ciężkości, momenty względem jego własnych osi
+
+  Plik to zwykły skrypt; eksport przez globalThis.StatykaSection.
+*/
+(() => {
+  const PI = Math.PI;
+  // w którą stronę od punktu (x, y) rozciąga się figura: [sx, sy], +1 = w prawo / w górę
+  const CORNERS = { ld: [1, 1], pd: [-1, 1], lg: [1, -1], pg: [-1, -1] };
+  const CORNER_NAMES = { ld: 'lewy dolny', pd: 'prawy dolny', lg: 'lewy górny', pg: 'prawy górny' };
+  const DIR_NAMES = { g: 'w górę', d: 'w dół', l: 'w lewo', p: 'w prawo' };
+  // odległość środka ciężkości półkola od średnicy (i ćwierćkola od obu promieni): 4r/(3π)
+  const arcCentroid = (r) => 4 * r / (3 * PI);
+
+  // Charakterystyki JEDNEJ figury względem jej własnych osi środkowych (równoległych do x, y).
+  // Zwraca { A, xc, yc, Ix, Iy, Ixy } albo null, gdy wymiary są niepoprawne. Wartości zawsze "dodatnie" (bez znaku otworu).
+  function figureProps(f) {
+    const pos = (...v) => v.every((n) => isFinite(n) && n > 0);
+    if (!isFinite(f.x) || !isFinite(f.y)) return null;
+    if (f.type === 'rect') {
+      if (!pos(f.b, f.h)) return null;
+      return { A: f.b * f.h, xc: f.x + f.b / 2, yc: f.y + f.h / 2, Ix: f.b * f.h ** 3 / 12, Iy: f.h * f.b ** 3 / 12, Ixy: 0 };
+    }
+    if (f.type === 'tri') {
+      if (!pos(f.b, f.h) || !CORNERS[f.corner]) return null;
+      const [sx, sy] = CORNERS[f.corner];
+      // środek ciężkości w 1/3 przyprostokątnych od kąta prostego; moment dewiacyjny −b²h²/72 (znak zależy od ułożenia)
+      return { A: f.b * f.h / 2, xc: f.x + sx * f.b / 3, yc: f.y + sy * f.h / 3, Ix: f.b * f.h ** 3 / 36, Iy: f.h * f.b ** 3 / 36, Ixy: -sx * sy * f.b ** 2 * f.h ** 2 / 72 };
+    }
+    if (f.type === 'circle') {
+      if (!pos(f.d)) return null;
+      const I = PI * f.d ** 4 / 64;
+      return { A: PI * f.d ** 2 / 4, xc: f.x, yc: f.y, Ix: I, Iy: I, Ixy: 0 };
+    }
+    if (f.type === 'semi') {
+      if (!pos(f.r) || !DIR_NAMES[f.dir]) return null;
+      const r = f.r, c = arcCentroid(r);
+      const Ipar = r ** 4 * (PI / 8 - 8 / (9 * PI)); // względem osi środkowej równoległej do średnicy
+      const Isym = PI * r ** 4 / 8;                  // względem osi symetrii
+      const A = PI * r * r / 2;
+      if (f.dir === 'g' || f.dir === 'd') return { A, xc: f.x, yc: f.y + (f.dir === 'g' ? c : -c), Ix: Ipar, Iy: Isym, Ixy: 0 };
+      return { A, xc: f.x + (f.dir === 'p' ? c : -c), yc: f.y, Ix: Isym, Iy: Ipar, Ixy: 0 };
+    }
+    if (f.type === 'quarter') {
+      if (!pos(f.r) || !CORNERS[f.corner]) return null;
+      const [sx, sy] = CORNERS[f.corner];
+      const r = f.r, c = arcCentroid(r);
+      const I = r ** 4 * (PI / 16 - 4 / (9 * PI));
+      return { A: PI * r * r / 4, xc: f.x + sx * c, yc: f.y + sy * c, Ix: I, Iy: I, Ixy: sx * sy * r ** 4 * (1 / 8 - 4 / (9 * PI)) };
+    }
+    if (f.type === 'custom') {
+      if (!pos(f.A, f.Ix, f.Iy) || !isFinite(f.Ixy)) return null;
+      return { A: f.A, xc: f.x, yc: f.y, Ix: f.Ix, Iy: f.Iy, Ixy: f.Ixy };
+    }
+    return null;
+  }
+
+  // Obrys figury jako wielokąt [[x, y], ...] (do rysowania i do kontroli wzorami Greena). n = liczba odcinków na pełne koło.
+  function outline(f, n) {
+    n = n || 72;
+    const arc = (a0, a1, r, steps) => { const pts = []; for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * i / steps; pts.push([f.x + r * Math.cos(a), f.y + r * Math.sin(a)]); } return pts; };
+    if (f.type === 'rect') return [[f.x, f.y], [f.x + f.b, f.y], [f.x + f.b, f.y + f.h], [f.x, f.y + f.h]];
+    if (f.type === 'tri') { const [sx, sy] = CORNERS[f.corner] || [1, 1]; return [[f.x, f.y], [f.x + sx * f.b, f.y], [f.x, f.y + sy * f.h]]; }
+    if (f.type === 'circle') return arc(0, 2 * PI, f.d / 2, n).slice(0, -1);
+    if (f.type === 'semi') { const a0 = { g: 0, l: PI / 2, d: PI, p: -PI / 2 }[f.dir] || 0; return arc(a0, a0 + PI, f.r, Math.round(n / 2)); }
+    if (f.type === 'quarter') { const a0 = { ld: 0, pd: PI / 2, pg: PI, lg: 3 * PI / 2 }[f.corner] || 0; return [[f.x, f.y], ...arc(a0, a0 + PI / 2, f.r, Math.round(n / 4))]; }
+    return null; // custom: kształtu nie znamy
+  }
+
+  // Charakterystyki dowolnego wielokąta ze wzorów Greena (całka po obrysie). Niezależna droga obliczeń, używana w testach.
+  // Zwraca momenty względem osi ŚRODKOWYCH wielokąta.
+  function polygonProps(pts) {
+    let A = 0, Sx = 0, Sy = 0, Ix = 0, Iy = 0, Ixy = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
+      const cr = x0 * y1 - x1 * y0;
+      A += cr / 2; Sy += (x0 + x1) * cr / 6; Sx += (y0 + y1) * cr / 6;
+      Ix += (y0 * y0 + y0 * y1 + y1 * y1) * cr / 12;
+      Iy += (x0 * x0 + x0 * x1 + x1 * x1) * cr / 12;
+      Ixy += (x0 * y1 + 2 * x0 * y0 + 2 * x1 * y1 + x1 * y0) * cr / 24;
+    }
+    if (A < 0) { A = -A; Sx = -Sx; Sy = -Sy; Ix = -Ix; Iy = -Iy; Ixy = -Ixy; } // obrys zgodnie ze wskazówkami zegara
+    const xc = Sy / A, yc = Sx / A;
+    return { A, xc, yc, Ix: Ix - A * yc * yc, Iy: Iy - A * xc * xc, Ixy: Ixy - A * xc * yc };
+  }
+
+  // Momenty i kierunki główne z momentów środkowych. phi = kąt osi 1 (I_max) od osi x, dodatni przeciwnie do wskazówek zegara, w radianach.
+  function principal(Ix, Iy, Ixy) {
+    const avg = (Ix + Iy) / 2, R = Math.hypot((Ix - Iy) / 2, Ixy);
+    const isotropic = R < 1e-9 * Math.max(1, Math.abs(avg)); // I1 = I2: każda oś środkowa jest główna
+    let phi = isotropic ? 0 : 0.5 * Math.atan2(-2 * Ixy, Ix - Iy);
+    if (phi <= -PI / 2 + 1e-12) phi += PI; // zakres (−90°, 90°]
+    return { I1: avg + R, I2: avg - R, R, avg, phi, isotropic };
+  }
+
+  // Główna funkcja: charakterystyki całego przekroju.
+  function sectionProps(figures) {
+    if (!figures || !figures.length) return { ok: false, reason: 'Dodaj przynajmniej jedną figurę.' };
+    const parts = [];
+    for (let i = 0; i < figures.length; i++) {
+      const p = figureProps(figures[i]);
+      if (!p) return { ok: false, reason: `Figura ${i + 1}: wymiary muszą być liczbami większymi od zera.` };
+      parts.push(Object.assign({ s: figures[i].hole ? -1 : 1, idx: i + 1 }, p));
+    }
+    let A = 0, Sx = 0, Sy = 0;
+    for (const p of parts) { A += p.s * p.A; Sx += p.s * p.A * p.yc; Sy += p.s * p.A * p.xc; }
+    if (A <= 1e-9) return { ok: false, reason: 'Pole przekroju wyszło zerowe albo ujemne: otwory są większe niż materiał.' };
+    const xc = Sy / A, yc = Sx / A;
+    // twierdzenie Steinera: przeniesienie z osi własnych figury na osie środkowe całego przekroju
+    let Ix = 0, Iy = 0, Ixy = 0;
+    for (const p of parts) {
+      p.dx = p.xc - xc; p.dy = p.yc - yc;
+      p.IxS = p.Ix + p.A * p.dy * p.dy; p.IyS = p.Iy + p.A * p.dx * p.dx; p.IxyS = p.Ixy + p.A * p.dx * p.dy;
+      Ix += p.s * p.IxS; Iy += p.s * p.IyS; Ixy += p.s * p.IxyS;
+    }
+    if (Ix <= 0 || Iy <= 0) return { ok: false, reason: 'Moment bezwładności wyszedł ujemny: otwór wystaje poza materiał.' };
+    const pr = principal(Ix, Iy, Ixy);
+    // skrajne włókna (do wskaźników W) z obrysów figur pełnych; kształtownik z tablic nie ma obrysu, więc wtedy W pomijamy
+    let bbox = { xmin: Infinity, xmax: -Infinity, ymin: Infinity, ymax: -Infinity };
+    figures.forEach((f) => {
+      if (f.hole || !bbox) return;
+      const o = outline(f, 360);
+      if (!o) { bbox = null; return; }
+      for (const [x, y] of o) { bbox.xmin = Math.min(bbox.xmin, x); bbox.xmax = Math.max(bbox.xmax, x); bbox.ymin = Math.min(bbox.ymin, y); bbox.ymax = Math.max(bbox.ymax, y); }
+    });
+    const out = { ok: true, parts, A, Sx, Sy, xc, yc, Ix, Iy, Ixy, I1: pr.I1, I2: pr.I2, R: pr.R, avg: pr.avg, phi: pr.phi, isotropic: pr.isotropic,
+      ix: Math.sqrt(Ix / A), iy: Math.sqrt(Iy / A), i1: Math.sqrt(pr.I1 / A), i2: Math.sqrt(Math.max(pr.I2, 0) / A), bbox };
+    if (bbox) {
+      out.eTop = bbox.ymax - yc; out.eBottom = yc - bbox.ymin; out.eRight = bbox.xmax - xc; out.eLeft = xc - bbox.xmin;
+      out.Wx = Ix / Math.max(out.eTop, out.eBottom); out.Wy = Iy / Math.max(out.eRight, out.eLeft);
+    }
+    return out;
+  }
+
+  globalThis.StatykaSection = { sectionProps, figureProps, outline, polygonProps, principal, arcCentroid, CORNERS, CORNER_NAMES, DIR_NAMES };
+})();
+
+</script>
+<script>
+/*
+  section-steps.js — "krok po kroku" dla charakterystyk geometrycznych przekroju złożonego:
+  1. podział na figury proste (pola i środki ciężkości),
+  2. momenty statyczne i środek ciężkości całości (z tabelką),
+  3. momenty bezwładności figur względem ich własnych osi,
+  4. twierdzenie Steinera → momenty środkowe I_xc, I_yc, I_xcyc (z tabelką),
+  5. kierunki i momenty główne,
+  6. promienie bezwładności i wskaźniki wytrzymałości.
+
+  Zasada rozpisywania: wzór na literach = podstawienie liczb = wartości pośrednie = wynik, plus zdanie "po co".
+  Wszystkie liczby pochodzą z section-engine.js (res = wynik sectionProps). Tu jest tylko rozpisanie.
+  Plik to zwykły skrypt; eksport przez globalThis.StatykaSectionSteps.
+*/
+(() => {
+  const SUB = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+  const sub = (n) => String(n).split('').map((c) => SUB[+c]).join('');
+  const fmt = (v, d) => {
+    if (Math.abs(v) < 5e-5) v = 0;
+    let s = v.toFixed(d === undefined ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s === '-0' ? '0' : s.replace('-', '−');
+  };
+  // współrzędne i odległości pokazujemy z 3 miejscami, żeby przeliczenie "na piechotę" zgadzało się z wynikiem
+  const f3 = (v) => fmt(v, 3);
+  // liczba w nawiasie, gdy ujemna: "(−2.5)"
+  const par = (v, d) => (v < -5e-5 ? `(${fmt(v, d)})` : fmt(v, d));
+  const pm = (s) => (s > 0 ? '+' : '−');
+  const deg = (rad) => rad * 180 / Math.PI;
+
+  // Opis jednej figury. Każda wielkość to łańcuch [wzór, podstawienie, wartości pośrednie]; wynik dopisuje funkcja line().
+  function describe(f, p) {
+    const S = globalThis.StatykaSection;
+    const d = { name: '', note: '', A: [], xc: [], yc: [], Ix: [], Iy: [], Ixy: null, IxyNote: '', table: false };
+    const zeroIxy = 'figura ma oś symetrii równoległą do osi układu, więc iloczyny x·y po obu stronach tej osi znoszą się';
+    // znak momentu dewiacyjnego trójkąta i ćwiartki koła zależy od ułożenia
+    const devSign = (sx, sy) => (sx * sy > 0
+      ? { s: '−', why: 'materiał leży głównie w ćwiartkach II i IV własnych osi figury (tam x·y < 0), stąd minus' }
+      : { s: '', why: 'materiał leży głównie w ćwiartkach I i III własnych osi figury (tam x·y > 0), stąd plus' });
+    if (f.type === 'rect') {
+      d.name = `prostokąt ${fmt(f.b)} × ${fmt(f.h)} cm`;
+      d.note = `Lewy dolny narożnik w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Środek ciężkości prostokąta leży na przecięciu przekątnych, czyli w połowie szerokości i połowie wysokości.`;
+      d.A = ['b·h', `${fmt(f.b)}·${fmt(f.h)}`];
+      d.xc = ['x<sub>n</sub> + b/2', `${par(f.x)} + ${fmt(f.b)}/2`]; d.yc = ['y<sub>n</sub> + h/2', `${par(f.y)} + ${fmt(f.h)}/2`];
+      d.Ix = ['b·h³/12', `${fmt(f.b)}·${fmt(f.h)}³/12`, `${fmt(f.b)}·${fmt(f.h ** 3)}/12`];
+      d.Iy = ['h·b³/12', `${fmt(f.h)}·${fmt(f.b)}³/12`, `${fmt(f.h)}·${fmt(f.b ** 3)}/12`];
+      d.IxyNote = zeroIxy;
+    } else if (f.type === 'tri') {
+      const [sx, sy] = S.CORNERS[f.corner], g = devSign(sx, sy);
+      d.name = `trójkąt prostokątny ${fmt(f.b)} × ${fmt(f.h)} cm (kąt prosty: ${S.CORNER_NAMES[f.corner]})`;
+      d.note = `Wierzchołek kąta prostego w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Środek ciężkości trójkąta leży w 1/3 wysokości od podstawy, czyli 1/3 każdej przyprostokątnej od kąta prostego.`;
+      d.A = ['b·h/2', `${fmt(f.b)}·${fmt(f.h)}/2`];
+      d.xc = [`x<sub>w</sub> ${pm(sx)} b/3`, `${par(f.x)} ${pm(sx)} ${fmt(f.b)}/3`]; d.yc = [`y<sub>w</sub> ${pm(sy)} h/3`, `${par(f.y)} ${pm(sy)} ${fmt(f.h)}/3`];
+      d.Ix = ['b·h³/36', `${fmt(f.b)}·${fmt(f.h)}³/36`, `${fmt(f.b)}·${fmt(f.h ** 3)}/36`];
+      d.Iy = ['h·b³/36', `${fmt(f.h)}·${fmt(f.b)}³/36`, `${fmt(f.h)}·${fmt(f.b ** 3)}/36`];
+      d.Ixy = [`${g.s}b²·h²/72`, `${g.s}${fmt(f.b)}²·${fmt(f.h)}²/72`, `${g.s}${fmt(f.b ** 2)}·${fmt(f.h ** 2)}/72`];
+      d.IxyNote = `Trójkąt nie ma osi symetrii równoległej do osi układu, więc I<sub>xy</sub> ≠ 0. Znak: ${g.why}.`;
+    } else if (f.type === 'circle') {
+      d.name = `koło d = ${fmt(f.d)} cm`;
+      d.note = `Środek koła w punkcie (${fmt(f.x)}; ${fmt(f.y)}) i tam też jest środek ciężkości.`;
+      d.A = ['π·d²/4', `π·${fmt(f.d)}²/4`, `π·${fmt(f.d ** 2)}/4`];
+      d.xc = ['x<sub>s</sub>']; d.yc = ['y<sub>s</sub>'];
+      d.Ix = ['π·d⁴/64', `π·${fmt(f.d)}⁴/64`, `π·${fmt(f.d ** 4)}/64`]; d.Iy = d.Ix;
+      d.IxyNote = zeroIxy;
+    } else if (f.type === 'semi') {
+      const c = S.arcCentroid(f.r), vert = f.dir === 'g' || f.dir === 'd', r4 = fmt(f.r ** 4);
+      const par4 = ['r⁴·(π/8 − 8/(9π))', `${fmt(f.r)}⁴·0.10976`, `${r4}·0.10976`], sym = ['π·r⁴/8', `π·${fmt(f.r)}⁴/8`, `π·${r4}/8`];
+      d.name = `półkole r = ${fmt(f.r)} cm (wypukłość ${S.DIR_NAMES[f.dir]})`;
+      d.note = `Środek średnicy w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Środek ciężkości półkola leży na jego osi symetrii, w odległości e = 4r/(3π) = 4·${fmt(f.r)}/(3π) = ${f3(c)} cm od średnicy. Moment względem osi równoległej do średnicy jest mały (π/8 − 8/(9π) ≈ 0.10976), bo to wzór na oś przechodzącą przez środek ciężkości, a nie przez średnicę.`;
+      d.A = ['π·r²/2', `π·${fmt(f.r)}²/2`, `π·${fmt(f.r ** 2)}/2`];
+      d.xc = vert ? ['x<sub>s</sub>'] : [`x<sub>s</sub> ${pm(f.dir === 'p' ? 1 : -1)} e`, `${par(f.x)} ${pm(f.dir === 'p' ? 1 : -1)} ${f3(c)}`];
+      d.yc = vert ? [`y<sub>s</sub> ${pm(f.dir === 'g' ? 1 : -1)} e`, `${par(f.y)} ${pm(f.dir === 'g' ? 1 : -1)} ${f3(c)}`] : ['y<sub>s</sub>'];
+      d.Ix = vert ? par4 : sym; d.Iy = vert ? sym : par4;
+      d.IxyNote = zeroIxy;
+    } else if (f.type === 'quarter') {
+      const [sx, sy] = S.CORNERS[f.corner], c = S.arcCentroid(f.r), g = devSign(sx, sy), r4 = fmt(f.r ** 4);
+      d.name = `ćwierć koła r = ${fmt(f.r)} cm (naroże: ${S.CORNER_NAMES[f.corner]})`;
+      d.note = `Środek koła (naroże ćwiartki) w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Środek ciężkości leży w odległości e = 4r/(3π) = 4·${fmt(f.r)}/(3π) = ${f3(c)} cm od obu prostych krawędzi.`;
+      d.A = ['π·r²/4', `π·${fmt(f.r)}²/4`, `π·${fmt(f.r ** 2)}/4`];
+      d.xc = [`x<sub>s</sub> ${pm(sx)} e`, `${par(f.x)} ${pm(sx)} ${f3(c)}`]; d.yc = [`y<sub>s</sub> ${pm(sy)} e`, `${par(f.y)} ${pm(sy)} ${f3(c)}`];
+      d.Ix = ['r⁴·(π/16 − 4/(9π))', `${fmt(f.r)}⁴·0.05488`, `${r4}·0.05488`]; d.Iy = d.Ix;
+      d.Ixy = [`${g.s}r⁴·(4/(9π) − 1/8)`, `${g.s}${fmt(f.r)}⁴·0.01647`, `${g.s}${r4}·0.01647`];
+      d.IxyNote = `Ćwiartka nie ma osi symetrii równoległej do osi układu, więc I<sub>xy</sub> ≠ 0. Znak: ${g.why}.`;
+    } else {
+      d.name = 'kształtownik z tablic';
+      d.note = `Pole i momenty bezwładności odczytane z tablic kształtowników, środek ciężkości w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Uwaga: I<sub>x</sub> i I<sub>y</sub> muszą odpowiadać ułożeniu kształtownika w przekroju (po obróceniu o 90° zamieniają się miejscami).`;
+      d.table = true;
+    }
+    return d;
+  }
+
+  // "lewa strona = wzór = podstawienie = ... = wynik"
+  const line = (lhs, chain, value, unit, fromTable) => (fromTable
+    ? `${lhs} = <b>${value} ${unit}</b> (z tablic)`
+    : `${lhs} = ${chain.concat([`<b>${value} ${unit}</b>`]).join(' = ')}`);
+  // suma po figurach ze znakiem otworu: "20·11 + 16·5 − 3.14·4"
+  const sumLine = (parts, term) => parts.map((p, k) => `${k === 0 ? (p.s < 0 ? '− ' : '') : (p.s < 0 ? ' − ' : ' + ')}${term(p)}`).join('');
+  const step = (no, title, body) => `<details open class="step"><summary><b>${no}.</b> ${title}</summary><div class="step-body">${body}</div></details>`;
+  const eq = (html, result) => `<div class="eq${result ? ' eq-result' : ''}">${html}</div>`;
+  const hint = (html) => `<p class="hint">${html}</p>`;
+  const table = (head, rows, foot) => '<div class="calc-wrap"><table class="calc"><tr>' + head.map((c) => `<th>${c}</th>`).join('') + '</tr>'
+    + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('')
+    + '<tr class="calc-sum">' + foot.map((c) => `<td>${c}</td>`).join('') + '</tr></table></div>';
+  const sum = (parts, val) => parts.reduce((s, p) => s + p.s * val(p), 0);
+
+  function buildSectionStepsHtml(figures, res) {
+    if (!res.ok) return `<p class="hint">${res.reason}</p>`;
+    const P = res.parts, D = P.map((p, k) => describe(figures[k], p));
+    const holes = P.some((p) => p.s < 0);
+    const holeTag = (p) => (p.s < 0 ? ' (otwór)' : '');
+    let h = '', b = '';
+
+    h += hint('<b>Plan obliczeń.</b> Szukamy momentów bezwładności całego przekroju względem osi przechodzących przez jego środek ciężkości, a potem osi głównych, czyli takich, względem których moment bezwładności jest największy i najmniejszy. Kolejność: (1) dzielimy przekrój na figury o znanych wzorach, (2) znajdujemy środek ciężkości całości, (3) liczymy momenty każdej figury względem jej własnych osi, (4) przenosimy je twierdzeniem Steinera na wspólne osie środkowe i sumujemy, (5) obracamy osie do położenia głównego, (6) liczymy promienie bezwładności i wskaźniki wytrzymałości.');
+
+    // krok 1
+    b = hint(`Po co: dla całego przekroju nie ma gotowego wzoru, ale dla prostokąta, trójkąta czy koła są. Dla każdej figury liczymy pole A<sub>i</sub> i położenie jej środka ciężkości (x<sub>i</sub>, y<sub>i</sub>) w przyjętym układzie x, y.${holes ? ' Otwór traktujemy jak figurę o ujemnym polu: tutaj liczymy jego pole normalnie, a znak minus dostaje dopiero w sumach.' : ''}`);
+    P.forEach((p, k) => {
+      const d = D[k], i = sub(p.idx);
+      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}: ${d.name}</div>` + hint(d.note)
+        + eq(line(`A${i}`, d.A, fmt(p.A), 'cm²', d.table))
+        + (d.table ? eq(`x${i} = <b>${f3(p.xc)} cm</b>,   y${i} = <b>${f3(p.yc)} cm</b>`)
+          : eq(line(`x${i}`, d.xc, f3(p.xc), 'cm')) + eq(line(`y${i}`, d.yc, f3(p.yc), 'cm'))) + '</div>';
+    });
+    h += step(1, 'Podział na figury proste: pola i środki ciężkości', b);
+
+    // krok 2
+    b = hint('Po co: osie, względem których liczymy momenty bezwładności, muszą przechodzić przez środek ciężkości C całego przekroju. Znajdujemy go z momentów statycznych. Moment statyczny figury względem osi to jej pole razy odległość środka ciężkości od tej osi, dlatego względem osi x mnożymy przez y<sub>i</sub>, a względem osi y przez x<sub>i</sub>.')
+      + table(['figura', 'A<sub>i</sub> [cm²]', 'x<sub>i</sub> [cm]', 'y<sub>i</sub> [cm]', 'A<sub>i</sub>·y<sub>i</sub> [cm³]', 'A<sub>i</sub>·x<sub>i</sub> [cm³]'],
+        P.map((p) => [`${p.idx}${holeTag(p)}`, fmt(p.s * p.A), f3(p.xc), f3(p.yc), fmt(p.s * p.A * p.yc), fmt(p.s * p.A * p.xc)]),
+        ['Σ', `<b>${fmt(res.A)}</b>`, '', '', `<b>${fmt(res.Sx)}</b>`, `<b>${fmt(res.Sy)}</b>`])
+      + (holes ? hint('W tabelce pole otworu jest wpisane ze znakiem minus, więc minus mają też jego momenty statyczne.') : '')
+      + eq(`A = ΣA<sub>i</sub> = ${sumLine(P, (p) => fmt(p.A))} = <b>${fmt(res.A)} cm²</b>`, true)
+      + eq(`S<sub>x</sub> = ΣA<sub>i</sub>·y<sub>i</sub> = ${sumLine(P, (p) => `${fmt(p.A)}·${par(p.yc, 3)}`)} = ${sumLine(P, (p) => par(p.A * p.yc))} = <b>${fmt(res.Sx)} cm³</b>`)
+      + eq(`S<sub>y</sub> = ΣA<sub>i</sub>·x<sub>i</sub> = ${sumLine(P, (p) => `${fmt(p.A)}·${par(p.xc, 3)}`)} = ${sumLine(P, (p) => par(p.A * p.xc))} = <b>${fmt(res.Sy)} cm³</b>`)
+      + hint('Środek ciężkości to punkt, w którym można by skupić całe pole, nie zmieniając momentów statycznych: A·y<sub>c</sub> = S<sub>x</sub> oraz A·x<sub>c</sub> = S<sub>y</sub>. Stąd:')
+      + eq(`x<sub>c</sub> = S<sub>y</sub> / A = ${fmt(res.Sy)} / ${fmt(res.A)} = <b>${f3(res.xc)} cm</b>`, true)
+      + eq(`y<sub>c</sub> = S<sub>x</sub> / A = ${fmt(res.Sx)} / ${fmt(res.A)} = <b>${f3(res.yc)} cm</b>`, true)
+      + hint(`Przez punkt C (${f3(res.xc)}; ${f3(res.yc)}) prowadzimy osie środkowe x<sub>c</sub> (pozioma) i y<sub>c</sub> (pionowa), równoległe do x, y. Szybka kontrola: C musi leżeć wewnątrz obrysu przekroju, a gdy przekrój ma oś symetrii, to na niej.`);
+    h += step(2, 'Momenty statyczne i środek ciężkości przekroju', b);
+
+    // krok 3
+    b = hint('Po co: wzory z tablic podają moment bezwładności figury względem JEJ WŁASNYCH osi środkowych (przechodzących przez jej środek ciężkości, równoległych do x, y). I<sub>x</sub> mierzy rozłożenie materiału w pionie (od osi poziomej), I<sub>y</sub> w poziomie. I<sub>xy</sub> to moment dewiacyjny (odśrodkowy): mówi, czy figura jest „przekrzywiona” względem osi. Jest zerem zawsze, gdy choć jedna z osi jest osią symetrii figury.');
+    P.forEach((p, k) => {
+      const d = D[k];
+      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}: ${d.name}</div>`
+        + eq(line(`I<sub>x${p.idx}</sub>`, d.Ix, fmt(p.Ix), 'cm⁴', d.table))
+        + eq(line(`I<sub>y${p.idx}</sub>`, d.Iy, fmt(p.Iy), 'cm⁴', d.table))
+        + (d.table ? eq(line(`I<sub>xy${p.idx}</sub>`, [], fmt(p.Ixy), 'cm⁴', true))
+          : d.Ixy ? eq(line(`I<sub>xy${p.idx}</sub>`, d.Ixy, fmt(p.Ixy), 'cm⁴')) + hint(d.IxyNote)
+            : eq(`I<sub>xy${p.idx}</sub> = <b>0</b>, bo ${d.IxyNote}`)) + '</div>';
+    });
+    h += step(3, 'Momenty bezwładności figur względem ich własnych osi', b);
+
+    // krok 4
+    b = hint('Po co: momentów względem różnych osi nie wolno dodawać. Najpierw każdy trzeba przenieść na wspólne osie x<sub>c</sub>, y<sub>c</sub>. Robi to twierdzenie Steinera: <b>I = I<sub>własny</sub> + A·(odległość między osiami)²</b>. Odległości mierzymy od środka ciężkości figury do środka ciężkości C całego przekroju: a<sub>i</sub> = y<sub>i</sub> − y<sub>c</sub> (w pionie, do I<sub>x</sub>) oraz b<sub>i</sub> = x<sub>i</sub> − x<sub>c</sub> (w poziomie, do I<sub>y</sub>). Dla momentu dewiacyjnego wzór ma iloczyn: I<sub>xy</sub> + A·a·b, więc tam znaki a<sub>i</sub>, b<sub>i</sub> mają znaczenie (w kwadratach znikają).');
+    P.forEach((p) => {
+      const i = sub(p.idx);
+      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}</div>`
+        + eq(`a${i} = y${i} − y<sub>c</sub> = ${f3(p.yc)} − ${par(res.yc, 3)} = <b>${f3(p.dy)} cm</b>`)
+        + eq(`b${i} = x${i} − x<sub>c</sub> = ${f3(p.xc)} − ${par(res.xc, 3)} = <b>${f3(p.dx)} cm</b>`)
+        + eq(`I<sub>x${p.idx}</sub> + A${i}·a${i}² = ${fmt(p.Ix)} + ${fmt(p.A)}·${par(p.dy, 3)}² = ${fmt(p.Ix)} + ${fmt(p.A)}·${f3(p.dy * p.dy)} = ${fmt(p.Ix)} + ${fmt(p.A * p.dy * p.dy)} = <b>${fmt(p.IxS)} cm⁴</b>`)
+        + eq(`I<sub>y${p.idx}</sub> + A${i}·b${i}² = ${fmt(p.Iy)} + ${fmt(p.A)}·${par(p.dx, 3)}² = ${fmt(p.Iy)} + ${fmt(p.A)}·${f3(p.dx * p.dx)} = ${fmt(p.Iy)} + ${fmt(p.A * p.dx * p.dx)} = <b>${fmt(p.IyS)} cm⁴</b>`)
+        + eq(`I<sub>xy${p.idx}</sub> + A${i}·a${i}·b${i} = ${par(p.Ixy)} + ${fmt(p.A)}·${par(p.dy, 3)}·${par(p.dx, 3)} = ${par(p.Ixy)} + ${par(p.A * p.dy * p.dx)} = <b>${fmt(p.IxyS)} cm⁴</b>`) + '</div>';
+    });
+    b += hint(`Zestawienie${holes ? ' (wiersz otworu ma wszystkie wartości ze znakiem przeciwnym, bo go odejmujemy)' : ''}. Kolumny A·a² i A·b² pokazują, ile dokłada samo „odsunięcie” figury od osi środkowej; zwykle to ono decyduje o wyniku.`)
+      + table(['figura', 'I<sub>xi</sub>', 'A<sub>i</sub>·a<sub>i</sub>²', 'I<sub>yi</sub>', 'A<sub>i</sub>·b<sub>i</sub>²', 'I<sub>xyi</sub>', 'A<sub>i</sub>·a<sub>i</sub>·b<sub>i</sub>'],
+        P.map((p) => [`${p.idx}${holeTag(p)}`, fmt(p.s * p.Ix), fmt(p.s * p.A * p.dy * p.dy), fmt(p.s * p.Iy), fmt(p.s * p.A * p.dx * p.dx), fmt(p.s * p.Ixy), fmt(p.s * p.A * p.dx * p.dy)]),
+        ['Σ [cm⁴]', fmt(sum(P, (p) => p.Ix)), fmt(sum(P, (p) => p.A * p.dy * p.dy)), fmt(sum(P, (p) => p.Iy)), fmt(sum(P, (p) => p.A * p.dx * p.dx)), fmt(sum(P, (p) => p.Ixy)), fmt(sum(P, (p) => p.A * p.dx * p.dy))])
+      + eq(`I<sub>xc</sub> = Σ(I<sub>xi</sub> + A<sub>i</sub>·a<sub>i</sub>²) = ${sumLine(P, (p) => fmt(p.IxS))} = <b>${fmt(res.Ix)} cm⁴</b>`, true)
+      + eq(`I<sub>yc</sub> = Σ(I<sub>yi</sub> + A<sub>i</sub>·b<sub>i</sub>²) = ${sumLine(P, (p) => fmt(p.IyS))} = <b>${fmt(res.Iy)} cm⁴</b>`, true)
+      + eq(`I<sub>xcyc</sub> = Σ(I<sub>xyi</sub> + A<sub>i</sub>·a<sub>i</sub>·b<sub>i</sub>) = ${sumLine(P, (p) => par(p.IxyS))} = <b>${fmt(res.Ixy)} cm⁴</b>`, true)
+      + hint('Kontrola: I<sub>xc</sub> i I<sub>yc</sub> muszą wyjść dodatnie. Liczby są pokazane po zaokrągleniu, a program liczy na pełnej dokładności, więc przeliczenie „na piechotę” z zaokrągleń może różnić się na ostatnim miejscu.');
+    h += step(4, 'Twierdzenie Steinera: momenty względem osi środkowych całego przekroju', b);
+
+    // krok 5
+    const tiny = 1e-9 * Math.max(1, res.avg);
+    b = hint('Po co: gdy obracamy osie wokół punktu C, momenty bezwładności się zmieniają. Istnieje jedno takie położenie osi (osie główne 1 i 2), w którym moment dewiacyjny jest zerem, a momenty bezwładności osiągają wartość największą I₁ i najmniejszą I₂. Belka zginana „po osi głównej” ugina się prosto, a pręt ściskany wybacza się względem osi 2 (najsłabszej).');
+    if (res.isotropic) {
+      b += hint('Tutaj I<sub>xc</sub> = I<sub>yc</sub> oraz I<sub>xcyc</sub> = 0, więc obrót osi niczego nie zmienia: każda oś środkowa jest osią główną.')
+        + eq(`I₁ = I₂ = <b>${fmt(res.I1)} cm⁴</b>`, true);
+    } else {
+      const half = (res.Ix - res.Iy) / 2;
+      b += eq('I<sub>1,2</sub> = (I<sub>xc</sub> + I<sub>yc</sub>)/2 ± √( ((I<sub>xc</sub> − I<sub>yc</sub>)/2)² + I<sub>xcyc</sub>² )')
+        + eq(`średnia: (I<sub>xc</sub> + I<sub>yc</sub>)/2 = (${fmt(res.Ix)} + ${fmt(res.Iy)})/2 = <b>${fmt(res.avg)} cm⁴</b>`)
+        + eq(`połowa różnicy: (I<sub>xc</sub> − I<sub>yc</sub>)/2 = (${fmt(res.Ix)} − ${fmt(res.Iy)})/2 = <b>${fmt(half)} cm⁴</b>`)
+        + eq(`pierwiastek: √( ${par(half)}² + ${par(res.Ixy)}² ) = √( ${fmt(half * half)} + ${fmt(res.Ixy * res.Ixy)} ) = √${fmt(half * half + res.Ixy * res.Ixy)} = <b>${fmt(res.R)} cm⁴</b>`)
+        + eq(`I₁ = I<sub>max</sub> = ${fmt(res.avg)} + ${fmt(res.R)} = <b>${fmt(res.I1)} cm⁴</b>`, true)
+        + eq(`I₂ = I<sub>min</sub> = ${fmt(res.avg)} − ${fmt(res.R)} = <b>${fmt(res.I2)} cm⁴</b>`, true);
+      if (Math.abs(res.Ixy) < tiny) {
+        b += hint(`I<sub>xcyc</sub> = 0 (przekrój ma oś symetrii równoległą do osi układu), więc pierwiastek jest równy połowie różnicy, a osie środkowe są już osiami głównymi, bez obracania. Większy moment jest względem osi ${res.Ix >= res.Iy ? 'x' : 'y'}<sub>c</sub>, więc to ona jest osią 1: φ = ${fmt(deg(res.phi))}°.`);
+      } else {
+        b += hint('Kąt obrotu osi głównych wynika z warunku, że w nowych osiach moment dewiacyjny ma być zerem:');
+        if (Math.abs(res.Ix - res.Iy) < tiny) {
+          b += eq('tg 2φ = −2·I<sub>xcyc</sub> / (I<sub>xc</sub> − I<sub>yc</sub>): mianownik jest zerem (I<sub>xc</sub> = I<sub>yc</sub>), więc tg 2φ → ∞, czyli 2φ = 90° i osie główne leżą pod kątem 45° do osi środkowych.');
+        } else {
+          const t = -2 * res.Ixy / (res.Ix - res.Iy), phi0 = 0.5 * Math.atan(t);
+          const c2 = Math.cos(phi0) ** 2, s2 = Math.sin(phi0) ** 2, sn = Math.sin(2 * phi0);
+          const I0 = res.Ix * c2 + res.Iy * s2 - res.Ixy * sn;
+          b += eq(`tg 2φ = −2·I<sub>xcyc</sub> / (I<sub>xc</sub> − I<sub>yc</sub>) = −2·${par(res.Ixy)} / (${fmt(res.Ix)} − ${fmt(res.Iy)}) = ${fmt(-2 * res.Ixy)} / ${par(res.Ix - res.Iy)} = <b>${fmt(t, 4)}</b>`)
+            + eq(`2φ₀ = arctg(${fmt(t, 4)}) = ${fmt(deg(2 * phi0))}°   →   φ₀ = ${fmt(deg(2 * phi0))}° / 2 = <b>${fmt(deg(phi0))}°</b>`)
+            + hint('Tangens ma okres 180°, więc równanie spełniają dwa kąty różniące się o 90°: jeden wskazuje oś 1, drugi oś 2. Którą z nich daje φ₀, sprawdzamy, licząc moment bezwładności względem osi obróconej o φ₀:')
+            + eq('I(φ) = I<sub>xc</sub>·cos²φ + I<sub>yc</sub>·sin²φ − I<sub>xcyc</sub>·sin 2φ')
+            + eq(`I(φ₀) = ${fmt(res.Ix)}·${fmt(c2, 4)} + ${fmt(res.Iy)}·${fmt(s2, 4)} − ${par(res.Ixy)}·${par(sn, 4)} = ${fmt(res.Ix * c2)} + ${fmt(res.Iy * s2)} ${pm(-res.Ixy * sn)} ${fmt(Math.abs(res.Ixy * sn))} = <b>${fmt(I0)} cm⁴</b> = I${Math.abs(I0 - res.I1) < Math.abs(I0 - res.I2) ? '₁, czyli φ₀ wskazuje oś 1' : '₂, czyli φ₀ wskazuje oś 2, a oś 1 jest obrócona o kolejne 90°'}`);
+        }
+        const c = Math.cos(2 * res.phi), s = Math.sin(2 * res.phi);
+        b += eq(`Oś 1 (I<sub>max</sub>) jest obrócona względem osi x<sub>c</sub> o <b>φ = ${fmt(deg(res.phi))}°</b> (dodatni = przeciwnie do wskazówek zegara), oś 2 jest do niej prostopadła.`, true)
+          + eq(`Kontrola, że w osiach głównych moment dewiacyjny znika: I₁₂ = (I<sub>xc</sub> − I<sub>yc</sub>)/2·sin 2φ + I<sub>xcyc</sub>·cos 2φ = ${par(half)}·${par(s, 4)} + ${par(res.Ixy)}·${par(c, 4)} = ${fmt(half * s + res.Ixy * c)} ✓`);
+      }
+      b += hint('Kontrole z niezmienników (wielkości, które nie zależą od obrotu osi):')
+        + eq(`I₁ + I₂ = ${fmt(res.I1)} + ${fmt(res.I2)} = ${fmt(res.I1 + res.I2)} cm⁴,   I<sub>xc</sub> + I<sub>yc</sub> = ${fmt(res.Ix)} + ${fmt(res.Iy)} = ${fmt(res.Ix + res.Iy)} cm⁴ ✓`)
+        + eq(`I₁·I₂ = ${fmt(res.I1 * res.I2, 0)} cm⁸,   I<sub>xc</sub>·I<sub>yc</sub> − I<sub>xcyc</sub>² = ${fmt(res.Ix * res.Iy, 0)} − ${fmt(res.Ixy * res.Ixy, 0)} = ${fmt(res.Ix * res.Iy - res.Ixy * res.Ixy, 0)} cm⁸ ✓`);
+    }
+    h += step(5, 'Osie główne i główne momenty bezwładności', b);
+
+    // krok 6
+    b = hint('Promień bezwładności i = √(I/A) mówi, w jakiej odległości od osi trzeba by skupić całe pole, żeby dostać ten sam moment bezwładności. Potrzebny przy wyboczeniu: smukłość λ = l/i, a decyduje najmniejszy promień i₂ = i<sub>min</sub>.')
+      + eq(`i<sub>x</sub> = √(I<sub>xc</sub> / A) = √(${fmt(res.Ix)} / ${fmt(res.A)}) = √${fmt(res.Ix / res.A, 3)} = <b>${fmt(res.ix)} cm</b>`)
+      + eq(`i<sub>y</sub> = √(I<sub>yc</sub> / A) = √(${fmt(res.Iy)} / ${fmt(res.A)}) = √${fmt(res.Iy / res.A, 3)} = <b>${fmt(res.iy)} cm</b>`)
+      + eq(`i₁ = √(I₁ / A) = √(${fmt(res.I1)} / ${fmt(res.A)}) = √${fmt(res.I1 / res.A, 3)} = <b>${fmt(res.i1)} cm</b>`)
+      + eq(`i₂ = i<sub>min</sub> = √(I₂ / A) = √(${fmt(res.I2)} / ${fmt(res.A)}) = √${fmt(res.I2 / res.A, 3)} = <b>${fmt(res.i2)} cm</b>`);
+    if (res.bbox) {
+      b += hint('Wskaźnik wytrzymałości W = I / e<sub>max</sub> łączy moment zginający z największym naprężeniem: σ<sub>max</sub> = M / W. e<sub>max</sub> to odległość od osi środkowej do najdalszego włókna, bo tam naprężenie jest największe. Gdy przekrój nie jest symetryczny, włókna górne i dolne są w różnych odległościach i do W bierzemy większą.')
+        + eq(`włókna górne: e<sub>g</sub> = y<sub>max</sub> − y<sub>c</sub> = ${f3(res.bbox.ymax)} − ${par(res.yc, 3)} = ${f3(res.eTop)} cm,   włókna dolne: e<sub>d</sub> = y<sub>c</sub> − y<sub>min</sub> = ${f3(res.yc)} − ${par(res.bbox.ymin, 3)} = ${f3(res.eBottom)} cm`)
+        + eq(`W<sub>x</sub> = I<sub>xc</sub> / max(e<sub>g</sub>; e<sub>d</sub>) = ${fmt(res.Ix)} / ${f3(Math.max(res.eTop, res.eBottom))} = <b>${fmt(res.Wx)} cm³</b>`, true)
+        + eq(`włókna prawe: e<sub>p</sub> = x<sub>max</sub> − x<sub>c</sub> = ${f3(res.bbox.xmax)} − ${par(res.xc, 3)} = ${f3(res.eRight)} cm,   włókna lewe: e<sub>l</sub> = x<sub>c</sub> − x<sub>min</sub> = ${f3(res.xc)} − ${par(res.bbox.xmin, 3)} = ${f3(res.eLeft)} cm`)
+        + eq(`W<sub>y</sub> = I<sub>yc</sub> / max(e<sub>p</sub>; e<sub>l</sub>) = ${fmt(res.Iy)} / ${f3(Math.max(res.eRight, res.eLeft))} = <b>${fmt(res.Wy)} cm³</b>`, true);
+    } else {
+      b += hint('Wskaźników W nie liczymy: kształtownik z tablic nie ma podanego obrysu, więc nie znamy położenia skrajnych włókien.');
+    }
+    h += step(6, 'Promienie bezwładności i wskaźniki wytrzymałości', b);
+    return h;
+  }
+
+  globalThis.StatykaSectionSteps = { buildSectionStepsHtml, describe, fmt };
+})();
+
+</script>
+<script>
+/*
+  section-app.js — interfejs strony "Przekrój": rysunek w SVG, panel z figurami, przeciąganie.
+  Bez matematyki: wszystko liczy section-engine.js, rozpisuje section-steps.js.
+*/
+(() => {
+  const E = globalThis.StatykaSection;
+  const T = globalThis.StatykaSectionSteps;
+
+  // ---------- przykłady ----------
+  const PRESETS = {
+    'Teownik': [{ type: 'rect', x: 0, y: 10, b: 12, h: 2 }, { type: 'rect', x: 5, y: 0, b: 2, h: 10 }],
+    'Kątownik': [{ type: 'rect', x: 0, y: 0, b: 2, h: 12 }, { type: 'rect', x: 2, y: 0, b: 6, h: 2 }],
+    'Ceownik': [{ type: 'rect', x: 0, y: 0, b: 2, h: 16 }, { type: 'rect', x: 2, y: 0, b: 6, h: 2 }, { type: 'rect', x: 2, y: 14, b: 6, h: 2 }],
+    'Zetownik': [{ type: 'rect', x: 0, y: 14, b: 8, h: 2 }, { type: 'rect', x: 6, y: 2, b: 2, h: 12 }, { type: 'rect', x: 6, y: 0, b: 8, h: 2 }],
+    'Prostokąt z otworem': [{ type: 'rect', x: 0, y: 0, b: 12, h: 20 }, { type: 'circle', x: 6, y: 14, d: 6, hole: true }],
+    'Figura mieszana': [{ type: 'rect', x: 0, y: 0, b: 12, h: 8 }, { type: 'tri', x: 12, y: 0, b: 6, h: 8, corner: 'ld' }, { type: 'semi', x: 6, y: 8, r: 4, dir: 'g' }, { type: 'circle', x: 6, y: 4, d: 4, hole: true }],
+  };
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  let currentPreset = 'Teownik';
+  let state = { figures: clone(PRESETS[currentPreset]) };
+
+  // ---------- geometria rysunku ----------
+  const W = 960, H = 640, MX = 90, MY = 70;
+  const SNAP = 0.5;
+  const svg = document.getElementById('svg');
+  const panel = document.getElementById('panel');
+  const presetsEl = document.getElementById('presets');
+  const stepsEl = document.getElementById('steps-body');
+
+  // ---------- pomocnicze ----------
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  function el(tag, attrs, inner) {
+    let s = '<' + tag;
+    for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null) s += ' ' + k + '="' + esc(attrs[k]) + '"';
+    return s + (inner === undefined ? '/>' : '>' + inner + '</' + tag + '>');
+  }
+  const fmt = T.fmt; // do wyświetlania (z typograficznym minusem)
+  // do pól formularza: zwykły minus, bo pole liczbowe nie rozumie "−"
+  const num = (v) => String(Math.round(v * 1000) / 1000);
+  const snap = (v) => Math.round(v / SNAP) * SNAP;
+  const deg = (rad) => rad * 180 / Math.PI;
+
+  // obrys do rysowania; kształtownik z tablic nie ma kształtu, więc pokazujemy kwadrat o tym samym polu
+  function drawOutline(f) {
+    const o = E.outline(f, 72);
+    if (o) return o;
+    const a = Math.sqrt(f.A > 0 ? f.A : 1) / 2;
+    return [[f.x - a, f.y - a], [f.x + a, f.y - a], [f.x + a, f.y + a], [f.x - a, f.y + a]];
+  }
+  function bounds() {
+    let xmin = 0, xmax = 0, ymin = 0, ymax = 0; // początek układu zawsze widoczny
+    state.figures.forEach((f) => drawOutline(f).forEach(([x, y]) => {
+      if (!isFinite(x) || !isFinite(y)) return;
+      xmin = Math.min(xmin, x); xmax = Math.max(xmax, x); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
+    }));
+    return { xmin, xmax, ymin, ymax };
+  }
+  // widok = skala [px/cm] i środek; podczas przeciągania zamrożony, żeby rysunek nie "pływał" pod kursorem
+  let view = null;
+  function fitView() {
+    const b = bounds();
+    const sc = Math.min((W - 2 * MX) / Math.max(b.xmax - b.xmin, 1), (H - 2 * MY) / Math.max(b.ymax - b.ymin, 1));
+    return { sc, cx: (b.xmin + b.xmax) / 2, cy: (b.ymin + b.ymax) / 2 };
+  }
+  const X = (x) => W / 2 + (x - view.cx) * view.sc;
+  const Y = (y) => H / 2 - (y - view.cy) * view.sc; // y w górę, a w SVG w dół
+
+  function pill(x, y, str, anchor) {
+    const w = Math.round(str.length * 7.1 + 14), h = 21;
+    const rx = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+    return el('g', {}, el('rect', { x: rx, y: y - h / 2, width: w, height: h, rx: 10, class: 'pill' })
+      + el('text', { x: rx + w / 2, y: y + 4.5, class: 'pill-text', 'text-anchor': 'middle' }, esc(str)));
+  }
+  // podpis osi z indeksem dolnym, np. x_c
+  const axisLabel = (x, y, main, subTxt, cls, anchor) => el('text', { x, y, class: cls, 'text-anchor': anchor || 'start' },
+    esc(main) + (subTxt ? `<tspan dy="4" font-size="10">${esc(subTxt)}</tspan>` : ''));
+
+  // ---------- rysunek ----------
+  function renderSvg(res) {
+    if (!drag) view = fitView();
+    let g = '';
+    // siatka co "ładny" krok, tak żeby linie nie były gęściej niż co ~28 px
+    const stepCm = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((s) => s * view.sc >= 28) || 1000;
+    const x0 = view.cx - W / 2 / view.sc, x1 = view.cx + W / 2 / view.sc, y0 = view.cy - H / 2 / view.sc, y1 = view.cy + H / 2 / view.sc;
+    const every = stepCm * view.sc >= 40 ? 1 : 2; // podpisy co drugą linię, gdy siatka gęsta
+    const onAxisY = Math.min(Math.max(Y(0), 14), H - 18), onAxisX = Math.min(Math.max(X(0), 30), W - 10);
+    for (let k = Math.ceil(x0 / stepCm); k * stepCm <= x1; k++) {
+      const x = k * stepCm;
+      g += el('line', { x1: X(x), y1: 0, x2: X(x), y2: H, class: 'fgrid' });
+      if (k !== 0 && k % every === 0) g += el('text', { x: X(x), y: onAxisY + 14, class: 'lbl muted', 'text-anchor': 'middle' }, fmt(x));
+    }
+    for (let k = Math.ceil(y0 / stepCm); k * stepCm <= y1; k++) {
+      const y = k * stepCm;
+      g += el('line', { x1: 0, y1: Y(y), x2: W, y2: Y(y), class: 'fgrid' });
+      if (k !== 0 && k % every === 0) g += el('text', { x: onAxisX - 6, y: Y(y) + 4, class: 'lbl muted', 'text-anchor': 'end' }, fmt(y));
+    }
+    // osie układu odniesienia x, y ze strzałkami
+    g += el('line', { x1: 0, y1: Y(0), x2: W - 8, y2: Y(0), class: 'axis' }) + el('path', { d: `M${W - 2} ${Y(0)}l-10 -4v8z`, class: 'axis-head' });
+    g += el('line', { x1: X(0), y1: H, x2: X(0), y2: 8, class: 'axis' }) + el('path', { d: `M${X(0)} 2l-4 10h8z`, class: 'axis-head' });
+    g += axisLabel(W - 14, Y(0) - 8, 'x', '', 'lbl muted', 'end') + axisLabel(X(0) + 8, 14, 'y', '', 'lbl muted');
+
+    // figury: najpierw pełne, potem otwory (żeby otwór był widoczny na materiale)
+    const order = state.figures.map((f, i) => i).sort((a, b) => (state.figures[a].hole ? 1 : 0) - (state.figures[b].hole ? 1 : 0));
+    for (const i of order) {
+      const f = state.figures[i];
+      const pts = drawOutline(f);
+      if (pts.some(([x, y]) => !isFinite(x) || !isFinite(y))) continue;
+      const d = 'M' + pts.map(([x, y]) => X(x).toFixed(1) + ' ' + Y(y).toFixed(1)).join('L') + 'Z';
+      const cls = f.hole ? 'sfig-hole' : f.type === 'custom' ? 'sfig sfig-custom' : 'sfig';
+      g += el('g', { 'data-fig': i }, el('path', { d, class: cls }));
+    }
+    // numery figur w ich środkach ciężkości
+    state.figures.forEach((f, i) => {
+      const p = E.figureProps(f); if (!p) return;
+      const px = X(p.xc), py = Y(p.yc);
+      g += el('g', { 'data-fig': i }, el('rect', { x: px - 9, y: py - 9, width: 18, height: 18, rx: 5, class: 'mtag' })
+        + el('text', { x: px, y: py + 4, class: 'mtag-text', 'text-anchor': 'middle' }, String(i + 1)));
+    });
+
+    if (res.ok) {
+      const cx = X(res.xc), cy = Y(res.yc);
+      const b = bounds();
+      // osie środkowe: przez C, trochę dłuższe niż przekrój
+      const ax0 = Math.min(X(b.xmin), cx) - 46, ax1 = Math.max(X(b.xmax), cx) + 46, ay0 = Math.min(Y(b.ymax), cy) - 40, ay1 = Math.max(Y(b.ymin), cy) + 40;
+      // osie główne: obrócone o phi (w SVG oś y jest odwrócona, stąd minus przy sinusie).
+      // Rysowane PRZED osiami środkowymi: gdy phi = 0, przerywana oś środkowa zostaje widoczna na tle osi głównej.
+      if (!res.isotropic) {
+        const diag = Math.hypot(X(b.xmax) - X(b.xmin), Y(b.ymin) - Y(b.ymax)) / 2 + 30;
+        [[res.phi, '1'], [res.phi + Math.PI / 2, '2']].forEach(([a, name]) => {
+          const ux = Math.cos(a), uy = -Math.sin(a);
+          // oś nie może wyjść poza rysunek, bo zniknąłby jej podpis
+          const len = Math.min(diag, Math.min(cx - 20, W - 20 - cx) / Math.max(Math.abs(ux), 1e-9), Math.min(cy - 20, H - 20 - cy) / Math.max(Math.abs(uy), 1e-9));
+          g += el('line', { x1: cx - ux * len, y1: cy - uy * len, x2: cx + ux * len, y2: cy + uy * len, class: 'pax' });
+          // podpis na dodatnim końcu, odsunięty w bok od linii
+          g += el('text', { x: cx + ux * (len - 4) - uy * 13, y: cy + uy * (len - 4) + ux * 13 + 4, class: 'pax-text', 'text-anchor': 'middle' }, name);
+        });
+        // łuk kąta phi między osią x_c a osią 1
+        if (Math.abs(deg(res.phi)) > 0.5 && Math.abs(Math.abs(deg(res.phi)) - 90) > 0.5) {
+          const r = 54, a = res.phi;
+          g += el('path', { d: `M${cx + r} ${cy}A${r} ${r} 0 0 ${a > 0 ? 0 : 1} ${(cx + r * Math.cos(a)).toFixed(1)} ${(cy - r * Math.sin(a)).toFixed(1)}`, class: 'pax-arc' });
+          g += el('text', { x: cx + (r + 8) * Math.cos(a / 2), y: cy - (r + 8) * Math.sin(a / 2) + 4, class: 'pax-text small' }, `φ = ${fmt(deg(a), 1)}°`);
+        }
+      }
+      g += el('line', { x1: ax0, y1: cy, x2: ax1, y2: cy, class: 'cax' }) + el('line', { x1: cx, y1: ay0, x2: cx, y2: ay1, class: 'cax' });
+      g += axisLabel(ax1 - 4, cy + 16, 'x', 'c', 'cax-text', 'end') + axisLabel(cx - 8, ay0 + 10, 'y', 'c', 'cax-text', 'end');
+      g += el('circle', { cx, cy, r: 5, class: 'cdot' });
+      const lab = `C (${fmt(res.xc)}; ${fmt(res.yc)})`;
+      g += cx > W - 190 ? pill(cx - 10, cy + 24, lab, 'end') : pill(cx + 10, cy + 24, lab, 'start');
+    } else {
+      g += el('rect', { x: W / 2 - 300, y: 16, width: 600, height: 34, rx: 10, class: 'warnbox' })
+        + el('text', { x: W / 2, y: 38, class: 'lbl warn', 'text-anchor': 'middle' }, esc(res.reason));
+    }
+    svg.innerHTML = g;
+  }
+
+  // ---------- wyniki i krok po kroku ----------
+  function renderResults(res) {
+    const box = document.getElementById('results'); if (!box) return;
+    if (!res.ok) { box.innerHTML = `<div class="warntext">${esc(res.reason)}</div>`; return; }
+    const row = (name, tip, val, unit) => `<tr title="${esc(tip)}"><td>${name}</td><td>${val} ${unit}</td></tr>`;
+    let h = '<table class="react">'
+      + row('A', 'Pole przekroju (otwory odjęte).', fmt(res.A), 'cm²')
+      + row('x<sub>c</sub>', 'Położenie środka ciężkości C w układzie x, y.', fmt(res.xc), 'cm')
+      + row('y<sub>c</sub>', 'Położenie środka ciężkości C w układzie x, y.', fmt(res.yc), 'cm')
+      + row('I<sub>xc</sub>', 'Moment bezwładności względem poziomej osi środkowej x_c (zginanie w płaszczyźnie pionowej).', fmt(res.Ix), 'cm⁴')
+      + row('I<sub>yc</sub>', 'Moment bezwładności względem pionowej osi środkowej y_c.', fmt(res.Iy), 'cm⁴')
+      + row('I<sub>xcyc</sub>', 'Moment dewiacyjny (odśrodkowy) względem osi środkowych. Zero, gdy któraś z osi jest osią symetrii.', fmt(res.Ixy), 'cm⁴')
+      + row('I₁ = I<sub>max</sub>', 'Największy moment bezwładności, względem osi głównej 1.', fmt(res.I1), 'cm⁴')
+      + row('I₂ = I<sub>min</sub>', 'Najmniejszy moment bezwładności, względem osi głównej 2.', fmt(res.I2), 'cm⁴')
+      + row('φ', 'Kąt obrotu osi głównej 1 względem osi x_c. Dodatni = przeciwnie do wskazówek zegara.', res.isotropic ? 'dowolny' : fmt(deg(res.phi)), res.isotropic ? '' : '°')
+      + row('i₁, i₂', 'Promienie bezwładności i = √(I/A) względem osi głównych. i₂ = i_min decyduje o wyboczeniu.', `${fmt(res.i1)}; ${fmt(res.i2)}`, 'cm');
+    if (res.bbox) {
+      h += row('W<sub>x</sub>', 'Wskaźnik wytrzymałości przy zginaniu względem osi x_c: I_xc podzielone przez odległość najdalszego włókna.', fmt(res.Wx), 'cm³')
+        + row('W<sub>y</sub>', 'Wskaźnik wytrzymałości przy zginaniu względem osi y_c.', fmt(res.Wy), 'cm³');
+    }
+    h += '</table>';
+    h += `<div class="hint">${Math.abs(res.Ixy) < 1e-9 * Math.max(1, res.avg) ? 'I<sub>xcyc</sub> = 0: osie środkowe są jednocześnie osiami głównymi. ' : ''}I<sub>xc</sub> możesz wpisać na stronie Belka jako „Własne I”.</div>`;
+    box.innerHTML = h;
+  }
+  function renderAll() {
+    const res = E.sectionProps(state.figures);
+    renderSvg(res);
+    renderResults(res);
+    stepsEl.innerHTML = T.buildSectionStepsHtml(state.figures, res);
+  }
+
+  // ---------- panel ----------
+  const TYPE_NAMES = { rect: 'Prostokąt', tri: 'Trójkąt prostokątny', circle: 'Koło', semi: 'Półkole', quarter: 'Ćwierć koła', custom: 'Kształtownik z tablic' };
+  // podpowiedzi do oznaczeń (po najechaniu na literkę); klucz: typ figury + pole
+  const TIPS = {
+    'rect.x': 'x lewego dolnego narożnika prostokąta, w cm.', 'rect.y': 'y lewego dolnego narożnika prostokąta, w cm.',
+    'rect.b': 'b – szerokość (wymiar poziomy), w cm.', 'rect.h': 'h – wysokość (wymiar pionowy), w cm.',
+    'tri.x': 'x wierzchołka z kątem prostym, w cm.', 'tri.y': 'y wierzchołka z kątem prostym, w cm.',
+    'tri.b': 'b – przyprostokątna pozioma, w cm.', 'tri.h': 'h – przyprostokątna pionowa, w cm.',
+    'circle.x': 'x środka koła, w cm.', 'circle.y': 'y środka koła, w cm.', 'circle.d': 'd – średnica, w cm.',
+    'semi.x': 'x środka średnicy półkola, w cm.', 'semi.y': 'y środka średnicy półkola, w cm.', 'semi.r': 'r – promień, w cm.',
+    'quarter.x': 'x środka koła, czyli naroża ćwiartki, w cm.', 'quarter.y': 'y środka koła, czyli naroża ćwiartki, w cm.', 'quarter.r': 'r – promień, w cm.',
+    'custom.x': 'x środka ciężkości kształtownika w Twoim układzie, w cm.', 'custom.y': 'y środka ciężkości kształtownika w Twoim układzie, w cm.',
+    'custom.A': 'A – pole przekroju kształtownika z tablic, w cm².',
+    'custom.Ix': 'Moment bezwładności kształtownika względem jego własnej osi POZIOMEJ (w takim ułożeniu, w jakim leży w przekroju), w cm⁴.',
+    'custom.Iy': 'Moment bezwładności kształtownika względem jego własnej osi PIONOWEJ, w cm⁴.',
+    'custom.Ixy': 'Moment dewiacyjny kształtownika względem jego własnych osi, w cm⁴. Zero dla dwuteownika i ceownika; dla kątownika różny od zera, znak zależy od ułożenia.',
+  };
+  const FIELDS = { rect: ['x', 'y', 'b', 'h'], tri: ['x', 'y', 'b', 'h'], circle: ['x', 'y', 'd'], semi: ['x', 'y', 'r'], quarter: ['x', 'y', 'r'], custom: ['x', 'y', 'A', 'Ix', 'Iy', 'Ixy'] };
+  const UNITS = { A: 'cm²', Ix: 'cm⁴', Iy: 'cm⁴', Ixy: 'cm⁴' };
+  const LABELS = { Ix: 'I<sub>x</sub>', Iy: 'I<sub>y</sub>', Ixy: 'I<sub>xy</sub>' };
+  const field = (f, i, key) => {
+    const free = key === 'x' || key === 'y' || key === 'Ixy'; // te mogą być ujemne
+    return `<label class="field"><span title="${esc(TIPS[f.type + '.' + key] || '')}">${LABELS[key] || key}</span><input type="number" step="any"${free ? '' : ' min="0.001"'} data-fig="${i}" data-f="${key}" value="${num(f[key])}"><em>${UNITS[key] || 'cm'}</em></label>`;
+  };
+  const select = (i, key, tip, names, value) => `<label class="field"><span title="${esc(tip)}">${key === 'corner' ? '∟' : '◠'}</span><select data-fig="${i}" data-f="${key}">`
+    + Object.keys(names).map((k) => `<option value="${k}"${k === value ? ' selected' : ''}>${names[k]}</option>`).join('') + '</select></label>';
+
+  function renderPanel() {
+    let h = '<div class="section"><div class="section-head"><h2>Figury</h2></div><div class="adds">'
+      + Object.keys(TYPE_NAMES).map((t) => `<button class="add" data-add="${t}">+ ${TYPE_NAMES[t].toLowerCase()}</button>`).join('') + '</div>';
+    state.figures.forEach((f, i) => {
+      let fields = `<span class="tag">${i + 1}</span><span class="fig-name">${TYPE_NAMES[f.type]}</span>`;
+      if (f.type === 'tri') fields += select(i, 'corner', 'W którym narożu figury leży kąt prosty.', E.CORNER_NAMES, f.corner);
+      if (f.type === 'quarter') fields += select(i, 'corner', 'W którym narożu figury leży środek koła.', E.CORNER_NAMES, f.corner);
+      if (f.type === 'semi') fields += select(i, 'dir', 'W którą stronę zwrócona jest wypukłość półkola.', E.DIR_NAMES, f.dir);
+      fields += FIELDS[f.type].map((key) => field(f, i, key)).join('');
+      fields += `<label class="chk" title="Otwór: figura jest odejmowana od przekroju (pole i momenty ze znakiem minus)."><input type="checkbox" data-fig="${i}" data-f="hole"${f.hole ? ' checked' : ''}>otwór</label>`;
+      h += `<div class="item item-noico"><div class="fields">${fields}</div><button class="del" title="Usuń" data-del="${i}">×</button></div>`;
+    });
+    if (!state.figures.length) h += '<div class="empty">Brak figur. Dodaj pierwszą przyciskiem powyżej.</div>';
+    h += '<div class="hint">Układ x, y wybierasz dowolnie, zwykle przy lewym dolnym narożu przekroju. Figury pełne nie mogą na siebie nachodzić (wspólna część policzyłaby się podwójnie), a otwór musi leżeć w materiale. Kształtownik z tablic (ceownik, kątownik, dwuteownik) wpisujesz przez A, I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub> z tablic i położenie jego środka ciężkości; na rysunku jest kwadratem o tym samym polu.</div></div>';
+    h += '<div class="section"><div class="section-head"><h2>Wyniki</h2></div><div id="results"></div></div>';
+    panel.innerHTML = h;
+  }
+  function renderPresets() {
+    presetsEl.innerHTML = Object.keys(PRESETS).map((k) => `<button class="chip${k === currentPreset ? ' active' : ''}" data-preset="${esc(k)}">${esc(k)}</button>`).join('');
+  }
+  function modified() {
+    if (currentPreset !== null) { currentPreset = null; renderPresets(); }
+  }
+
+  // ---------- zdarzenia panelu ----------
+  panel.addEventListener('input', (e) => {
+    const t = e.target; if (t.dataset.fig === undefined) return;
+    const f = state.figures[+t.dataset.fig], key = t.dataset.f;
+    if (t.type === 'checkbox') f.hole = t.checked;
+    else if (t.type === 'number') { const v = parseFloat(t.value); if (!isFinite(v)) return; f[key] = v; }
+    else f[key] = t.value;
+    modified();
+    renderAll();
+  });
+  // nowa figura ląduje na prawo od przekroju, żeby nie przykryła istniejących
+  function newFigure(type) {
+    const x = state.figures.length ? Math.ceil(bounds().xmax) + 1 : 0;
+    if (type === 'rect') return { type, x, y: 0, b: 4, h: 6 };
+    if (type === 'tri') return { type, x, y: 0, b: 4, h: 6, corner: 'ld' };
+    if (type === 'circle') return { type, x: x + 2, y: 2, d: 4 };
+    if (type === 'semi') return { type, x: x + 3, y: 0, r: 3, dir: 'g' };
+    if (type === 'quarter') return { type, x, y: 0, r: 4, corner: 'ld' };
+    return { type, x: x + 3, y: 3, A: 13.5, Ix: 206, Iy: 29.3, Ixy: 0 }; // przykładowe wartości; student wpisuje swoje z tablic
+  }
+  panel.addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add]'), del = e.target.closest('[data-del]');
+    if (add) state.figures.push(newFigure(add.dataset.add));
+    else if (del) state.figures.splice(+del.dataset.del, 1);
+    else return;
+    modified(); renderPanel(); renderAll();
+  });
+  presetsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-preset]'); if (!b) return;
+    currentPreset = b.dataset.preset;
+    state = { figures: clone(PRESETS[currentPreset]) };
+    renderPresets(); renderPanel(); renderAll();
+  });
+
+  // ---------- motyw ----------
+  const themeBtn = document.getElementById('theme');
+  const isDark = () => document.documentElement.dataset.theme === 'dark'
+    || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const applyThemeLabel = () => { themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>'; };
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- przeciąganie figur ----------
+  let drag = null;
+  function toCm(evt) {
+    const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: view.cx + (p.x - W / 2) / view.sc, y: view.cy - (p.y - H / 2) / view.sc };
+  }
+  svg.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('[data-fig]'); if (!g) return;
+    e.preventDefault();
+    const idx = +g.dataset.fig, f = state.figures[idx];
+    drag = { idx, start: toCm(e), x: f.x, y: f.y };
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const m = toCm(e), f = state.figures[drag.idx];
+    f.x = snap(drag.x + m.x - drag.start.x); f.y = snap(drag.y + m.y - drag.start.y);
+    modified();
+    renderAll();
+  });
+  const endDrag = () => { if (!drag) return; drag = null; renderPanel(); renderAll(); };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  // ---------- start ----------
+  renderPresets();
+  renderPanel();
+  renderAll();
+})();
+
+</script>
+</body>
+</html>

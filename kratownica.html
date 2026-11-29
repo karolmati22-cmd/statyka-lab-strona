@@ -1,0 +1,1819 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kratownica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17h18M2 17l4-9h10l4 9M6 8l3 9 4-9 3 9"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kratownica z balsy w 3D: siły, wykorzystanie i pękanie</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html" class="on">Kratownica</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+<div class="presets-bar">
+  <span class="lbl">Wersje</span>
+  <button type="button" class="chip" data-ver="A">A · trójkąt wysoki</button>
+  <button type="button" class="chip" data-ver="B">B · trójkąt płaski</button>
+  <button type="button" class="chip" data-ver="C">C · pasy równoległe</button>
+  <button type="button" class="chip" data-ver="W">W · własna (edytor)</button>
+  <span class="kr-spec" id="spec"></span>
+</div>
+<main class="kr-main">
+  <section class="card kr-editor" id="editor" hidden aria-label="Edytor własnej kratownicy"></section>
+  <section class="card kr-stage" id="stage" aria-label="Model 3D kratownicy">
+    <div class="kr-bar kr-tl">
+      <div class="seg kr-seg" role="group" aria-label="Sposób pokazania">
+        <button type="button" data-mode="model" class="on" aria-pressed="true">Model</button>
+        <button type="button" data-mode="forces" aria-pressed="false">Siły</button>
+        <button type="button" data-mode="stress" aria-pressed="false">Naprężenia</button>
+        <button type="button" data-mode="defl" aria-pressed="false">Ugięcie</button>
+      </div>
+      <label class="kr-check"><input type="checkbox" id="c-threads" checked> nici</label>
+      <label class="kr-check"><input type="checkbox" id="c-env" checked> ławki</label>
+      <label class="kr-check"><input type="checkbox" id="c-sound" checked> dźwięk</label>
+    </div>
+    <div class="kr-bar kr-tr">
+      <div class="seg kr-seg" role="group" aria-label="Widok">
+        <button type="button" data-view="iso" class="on" aria-pressed="true">3D</button>
+        <button type="button" data-view="side" aria-pressed="false">Z boku</button>
+        <button type="button" data-view="top" aria-pressed="false">Z góry</button>
+        <button type="button" data-view="axis" aria-pressed="false">Wzdłuż</button>
+      </div>
+    </div>
+    <div class="kr-hint" id="hint">przeciągnij, by obrócić · kółko lub dwa palce, by przybliżyć · najedź na pręt</div>
+    <div class="kr-bar kr-bl">
+      <div class="kr-legend" id="legend" hidden></div>
+      <div class="kr-rcol">
+        <div class="kr-loadbox">
+          <button type="button" class="kr-play" id="b-play">▶ Obciąż</button>
+          <label for="s-mass">ciężar</label>
+          <input type="range" id="s-mass" min="0.1" max="6" step="0.1" value="1">
+          <output id="o-mass" for="s-mass">1,0 kg · 9,81 N</output>
+        </div>
+        <div class="kr-slider">
+          <label for="s-def">Ugięcie ×</label>
+          <input type="range" id="s-def" min="0" max="120" step="1" value="0">
+          <output id="o-def" for="s-def">0 mm</output>
+        </div>
+      </div>
+    </div>
+    <div class="kr-alarm" id="alarm" role="status" hidden></div>
+    <div class="kr-tip" id="tip" hidden></div>
+  </section>
+
+  <section class="card kr-figs" aria-label="Najważniejsze liczby">
+    <div class="kr-fig"><span class="l">masa</span><span class="v" id="f-mass">≈ 14 g</span><span class="s" id="f-mass-s">balsa, nakładki, klej i nici</span></div>
+    <div class="kr-fig"><span class="l">najmniejszy zapas</span><span class="v" id="f-safe">–</span><span class="s" id="f-safe-s"></span></div>
+    <div class="kr-fig"><span class="l">ściskanie max</span><span class="v c" id="f-comp">–</span><span class="s" id="f-comp-s"></span></div>
+    <div class="kr-fig"><span class="l">ugięcie</span><span class="v" id="f-def">–</span><span class="s" id="f-def-s"></span></div>
+    <div class="kr-fig"><span class="l">obciążenie graniczne</span><span class="v" id="f-fail">–</span><span class="s" id="f-fail-s"></span></div>
+  </section>
+
+  <div class="kr-lower">
+    <section class="section">
+      <div class="section-head"><h2>Pręty jednej ściany</h2></div>
+      <div class="kr-tablewrap">
+        <table class="kr-table">
+          <thead><tr><th>pręty</th><th>przekrój</th><th>siła N</th><th>σ max</th><th>wykorzystanie</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="section-head" style="margin-top:16px"><h2>Węzły klejone</h2></div>
+      <div class="kr-tablewrap">
+        <table class="kr-table">
+          <thead><tr><th>węzeł</th><th>siła w kleju</th><th>nośność kleju</th><th>wykorzystanie</th></tr></thead>
+          <tbody id="jbody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="section kr-notes">
+      <div class="section-head"><h2>Jak to pracuje</h2></div>
+      <div id="notes"></div>
+      <p class="kr-small">Siły i ugięcie liczy strona sama (<code>truss-engine.js</code>: węzły przegubowe, E = 2500 MPa, jednostki mm, N, MPa). Wykorzystanie to odwrotność zapasu: pręty ściskane N / P<sub>kr</sub> (wyboczenie Eulera), rozciągane σ / 8 MPa. Ugięcie porównuję z limitem L/250 = 3,9 mm. Klej CA na balsie trzyma tyle, ile balsa przy spoinie: przyjęte orientacyjnie 0,5 MPa na ścinanie i na odrywanie – to założenie, nie pomiar. Pręty ściskane tylko dociskają się w węzłach, więc ich kleju nie liczę. Suwak „Ugięcie ×” powiększa ugięcie, żeby było widać, jak kratownica się układa.</p>
+    </section>
+  </div>
+</main>
+<!-- three.js z sieci (CDN): ta strona potrzebuje internetu także w wersji z dist/ -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/*
+  truss-engine.js — kratownica płaska z balsy (jedna ściana modelu 3D na stronie kratownica.html).
+
+  Jednostki inne niż na reszcie stron, bo to model z listewek: mm, N, MPa (= N/mm²), masa ciężarka w kg.
+  Model: kratownica o węzłach przegubowych, pręty kwadratowe b x b mm, podpory: przegub w A, przesuw w E.
+  Ciężarek wisi w węźle `load`; każda z dwóch ścian bierze połowę jego ciężaru.
+
+  Liczymy metodą sztywności (jak w engine.js, tylko 2 przesuwy na węzeł, bez obrotu), wyniki dla 1 kg
+  zapamiętujemy (N1, util1, U1), a każdy inny ciężar to ich wielokrotność, bo układ jest liniowy.
+
+  Nośność:
+    - pręt ściskany: wyboczenie Eulera P_kr = π²·E·I / l², I = b⁴/12 (długość wyboczeniowa = długość pręta),
+    - pręt rozciągany: σ = N / b² porównane z f_t = 8 MPa,
+    - węzeł klejony: klej CA trzyma tyle, ile balsa przy spoinie, przyjęte 0,5 MPa (ZAŁOŻENIE, nie pomiar).
+  Wykorzystanie = 1 / zapas. Ciężar graniczny = 1 kg / największe wykorzystanie przy 1 kg.
+*/
+(() => {
+  const T = {};
+  T.E = 2500;          // MPa, balsa średnia (ostrożnie)
+  T.FT = 8;            // MPa, wytrzymałość na rozciąganie wzdłuż włókien
+  T.TAU = 0.5;         // MPa, klej: ścinanie wzdłuż spoiny (założenie)
+  T.SIG = 0.5;         // MPa, klej: odrywanie / czoło włókien (założenie)
+  T.G = 9.81;          // m/s²
+  T.P1 = T.G / 2;      // N na jedną ścianę od 1 kg
+  T.XA = 10; T.XE = 990; T.XC = 500;   // osie podpór i środka [mm]; ławki 960 mm, pas dolny 1000 mm
+  T.ULIM = (T.XE - T.XA) / 250;        // limit ugięcia L/250 [mm]
+
+  // dwie nici na krzyż między węzłami a i b (dxa: przesunięcie przy a, dy: wysokość, z: odsunięcie od osi)
+  function xpair(arr, a, b, dy, z, dxa) {
+    arr.push([a, [dxa, dy, -z], b, [0, dy, z]], [a, [dxa, dy, z], b, [0, dy, -z]]);
+  }
+
+  // ---------- wersja C: pasy równoległe (Pratt), 8 przedziałów po 122,5 mm, H = 120 ----------
+  function verC() {
+    const DX = 122.5, H = 120, nodes = [], members = [];
+    const BOT = ['A', 'B1', 'B2', 'B3', 'C', 'B4', 'B5', 'B6', 'E'], TOP = ['F', 'T1', 'T2', 'T3', 'G', 'T4', 'T5', 'T6', 'H'];
+    for (let k = 0; k < 9; k++) nodes.push([T.XA + k * DX, 0, BOT[k]]);
+    for (let k = 0; k < 9; k++) nodes.push([T.XA + k * DX, H, TOP[k]]);
+    const b = (k) => k, t = (k) => 9 + k;
+    for (let k = 0; k < 8; k++) members.push({ i: t(k), j: t(k + 1), b: 4, role: 'pas górny', z: 30 });
+    for (let k = 0; k < 8; k++) members.push({ i: b(k), j: b(k + 1), b: 2, role: 'pas dolny', z: 31 });
+    for (let k = 0; k < 9; k++) members.push({ i: b(k), j: t(k), b: 3, role: k === 4 ? 'słupek środkowy' : 'słupek', z: 30.5 });
+    for (let k = 0; k < 4; k++) {
+      members.push({ i: t(k), j: b(k + 1), b: 2, role: 'krzyżulec', z: 31 });
+      members.push({ i: t(8 - k), j: b(7 - k), b: 2, role: 'krzyżulec', z: 31 });
+    }
+    // poprzeczki łączące dwie ściany (tylko do rysunku 3D)
+    const crosses = [];
+    for (let k = 0; k < 9; k++) crosses.push({ n: t(k), dx: 0, dy: 3, w: 2, h: 2, len: 64, info: 'poprzeczka 2x2 na pasach górnych' });
+    crosses.push({ n: b(0), dx: 3, dy: 0, w: 2, h: 2, len: 60, info: 'poprzeczka dolna 2x2' });
+    crosses.push({ n: b(8), dx: -3, dy: 0, w: 2, h: 2, len: 60, info: 'poprzeczka dolna 2x2' });
+    crosses.push({ n: b(4), dx: 0, dy: 5, w: 4, h: 8, len: 64, info: 'belka 4x8 leżąca na pasach – na niej wisi ciężarek' });
+    // nakładki z papieru: obrys względem węzła [mm]
+    const gus = [];
+    for (let k = 0; k < 4; k++) {
+      const x0 = k === 0 ? -1.5 : -5;
+      gus.push([t(k), [[x0, 2], [18, 2], [18, -10], [12, -16], [x0, -16]]]);
+      gus.push([t(8 - k), [[-x0, 2], [-18, 2], [-18, -10], [-12, -16], [-x0, -16]]]);
+    }
+    for (let k = 1; k < 4; k++) {
+      gus.push([b(k), [[5, -1], [-18, -1], [-18, 10], [-12, 16], [5, 16]]]);
+      gus.push([b(8 - k), [[-5, -1], [18, -1], [18, 10], [12, 16], [-5, 16]]]);
+    }
+    gus.push([b(4), [[-18, -1], [18, -1], [18, 10], [12, 16], [-12, 16], [-18, 10]]]);
+    gus.push([b(0), [[-6, -1], [12, -1], [12, 6], [6, 12], [-1.5, 12], [-1.5, 1], [-6, 1]]]);
+    gus.push([b(8), [[6, -1], [-12, -1], [-12, 6], [-6, 12], [1.5, 12], [1.5, 1], [6, 1]]]);
+    const threads = [];
+    for (let k = 0; k < 8; k++) xpair(threads, t(k), t(k + 1), 2, 28, 1);
+    xpair(threads, b(0), b(4), 0, 29, 3); xpair(threads, b(4), b(8), 0, 29, 0);
+    threads.push([b(0), [0, 1, -29], t(0), [0, -2, 29]], [b(0), [0, 1, 29], t(0), [0, -2, -29]]);
+    threads.push([b(8), [0, 1, -29], t(8), [0, -2, 29]], [b(8), [0, 1, 29], t(8), [0, -2, -29]]);
+    return {
+      id: 'C', title: 'pasy równoległe', H, nodes, members, A: b(0), Eidx: b(8), load: b(4), hangDy: 1, hangFromNode: true,
+      crosses, gus, gusInfo: 'nakładka z papieru 80 g/m²', threads, mass: '≈ 14 g',
+      jointSpec: { diag: 14 },
+      spec: ['L <b>1000 mm</b> (ławki 960)', 'H <b>120 mm</b>', '8 × <b>122,5 mm</b>'],
+      notes: ['Ciężarek wisi na nici zaczepionej o belkę 4x8, która leży na pasach dolnych w środkowym węźle C. Każda z dwóch ścian bierze połowę, czyli 4,9 N.',
+        'Pas górny jest ściskany i najbardziej narażony na wyboczenie, dlatego ma przekrój 4x4. Pas dolny i ukośne krzyżulce są rozciągane, więc wystarcza im 2x2. Pionowe słupki są ściskane siłą 2,45 N i muszą mieć 3x3, bo 2x2 wyboczyłby się już przy 2,28 N.',
+        'Najcięższa z trzech wersji, bo przy poziomych pasach słupki i krzyżulce przenoszą prawdziwe siły i potrzebują nakładek w każdym węźle.',
+        'Belka 4x8 leży na pasach, więc ciężar dociska ją do nich i klej jest ściskany. Przyklejona pod pasami wisiałaby na samym kleju i puściłaby już przy ok. 0,8 kg. Środkowy słupek stoi na belce.'],
+    };
+  }
+
+  // ---------- wersje A i B: trójkąt; krokwie A-G-E podzielone na K odcinków ----------
+  // posts = true: słupki i krzyżulce Pratta (B); false: krzyżulce wachlarzem do C (A)
+  function triangle(id, H, K, posts) {
+    const { XA, XE, XC } = T;
+    const nodes = [[XA, 0, 'A'], [XE, 0, 'E'], [XC, 0, 'C'], [XC, H, 'G']];
+    const half = XC - XA, members = [];
+    const L = [], R = [], BL = [], BR = [];
+    for (let k = 1; k < K; k++) L.push(nodes.push([XA + k * half / K, k * H / K, 'T' + k]) - 1);
+    for (let k = 1; k < K; k++) R.push(nodes.push([XE - k * half / K, k * H / K, 'T' + (2 * K - 1 - k)]) - 1);
+    const left = [0, ...L, 3], right = [1, ...R, 3];
+    for (let q = 0; q < K; q++) {
+      members.push({ i: left[q], j: left[q + 1], b: 4, role: 'krokiew', z: 30 });
+      members.push({ i: right[q], j: right[q + 1], b: 4, role: 'krokiew', z: 30 });
+    }
+    if (posts) {
+      for (let k = 1; k < K; k++) BL.push(nodes.push([XA + k * half / K, 0, 'B' + k]) - 1);
+      for (let k = 1; k < K; k++) BR.push(nodes.push([XE - k * half / K, 0, 'B' + (2 * K - 1 - k)]) - 1);
+      const bl = [0, ...BL, 2], br = [1, ...BR, 2];
+      for (let q = 0; q < K; q++) {
+        members.push({ i: bl[q], j: bl[q + 1], b: 2, role: 'pas dolny', z: 31 });
+        members.push({ i: br[q], j: br[q + 1], b: 2, role: 'pas dolny', z: 31 });
+      }
+      for (let k = 0; k < K - 1; k++) {
+        members.push({ i: L[k], j: BL[k], b: 2, role: 'słupek', z: 31 });
+        members.push({ i: R[k], j: BR[k], b: 2, role: 'słupek', z: 31 });
+        members.push({ i: L[k], j: k + 1 < K - 1 ? BL[k + 1] : 2, b: 2, role: 'krzyżulec', z: 31 });
+        members.push({ i: R[k], j: k + 1 < K - 1 ? BR[k + 1] : 2, b: 2, role: 'krzyżulec', z: 31 });
+      }
+      members.push({ i: 2, j: 3, b: 2, role: 'słupek środkowy', z: 31 });
+    } else {
+      members.push({ i: 0, j: 2, b: 2, role: 'pas dolny', z: 31 }, { i: 2, j: 1, b: 2, role: 'pas dolny', z: 31 });
+      members.push({ i: 2, j: 3, b: 2, role: 'wieszak', z: 31 });
+      [...L, ...R].forEach((n) => members.push({ i: 2, j: n, b: 2, role: 'krzyżulec', z: 31 }));
+    }
+    const crosses = [];
+    [...L, ...R].forEach((n) => crosses.push({ n, dx: 0, dy: 4.5, w: 2, h: 2, len: 64, info: 'poprzeczka 2x2 na krokwiach' }));
+    crosses.push({ n: 3, dx: 0, dy: 6, w: 4, h: 8, len: 64, info: 'poprzeczka kalenicowa 4x8 – na niej wisi ciężarek' });
+    crosses.push({ n: 0, dx: -4, dy: 2, w: 2, h: 2, len: 64, info: 'poprzeczka skrajna 2x2' });
+    crosses.push({ n: 1, dx: 4, dy: 2, w: 2, h: 2, len: 64, info: 'poprzeczka skrajna 2x2' });
+    const gus = [[0, [[-8, -1], [40, -1], [40, 12], [-2, 1]]], [1, [[8, -1], [-40, -1], [-40, 12], [2, 1]]],
+      [3, [[-30, -12], [30, -12], [30, -4], [2, 2], [-2, 2], [-30, -4]]]];
+    if (!posts) gus.push([2, [[-26, -1], [26, -1], [14, 11], [-14, 11]]]);
+    const threads = [];
+    for (let q = 0; q < K; q++) { xpair(threads, left[q], left[q + 1], 4, 28, 0); xpair(threads, right[q], right[q + 1], 4, 28, 0); }
+    if (posts) {
+      const s2 = BL[1], s5 = BR[1];
+      xpair(threads, 0, s2, 0, 29, 0); xpair(threads, s2, s5, 0, 29, 0); xpair(threads, s5, 1, 0, 29, 0);
+      crosses.push({ n: s2, dx: 0, dy: -2, w: 2, h: 2, len: 64, info: 'poprzeczka dolna 2x2' });
+      crosses.push({ n: s5, dx: 0, dy: -2, w: 2, h: 2, len: 64, info: 'poprzeczka dolna 2x2' });
+    } else {
+      xpair(threads, 0, 2, 0, 29, 0); xpair(threads, 2, 1, 0, 29, 0);
+      crosses.push({ n: 2, dx: 0, dy: -2, w: 2, h: 2, len: 64, info: 'poprzeczka dolna 2x2' });
+    }
+    return { id, H, nodes, members, A: 0, Eidx: 1, load: 3, hangDy: 10, hangFromNode: false, crosses, gus, threads };
+  }
+  function verA() {
+    return Object.assign(triangle('A', 240, 3, false), {
+      title: 'trójkąt wysoki', mass: '≈ 11 g', gusInfo: 'nakładka z balsy 1 mm', jointSpec: { heel: { foot: 9, gus: 34 } },
+      spec: ['L <b>1000 mm</b> (ławki 960)', 'H <b>240 mm</b>', 'krokiew 3 × <b>181,9 mm</b>'],
+      notes: ['Ciężarek wisi na nici zaczepionej o poprzeczkę kalenicową 4x8 w szczycie G. Każda ściana bierze 4,9 N.',
+        'Całą pracę robią dwie krokwie 4x4 (ściskane) i pas dolny 2x2 (rozciągany). Krzyżulce i wieszak mają siłę zero: tylko przytrzymują krokwie w węzłach, żeby się nie wyboczyły.',
+        'Wysoki trójkąt daje małe siły, ale długie odcinki krokwi (181,9 mm) obniżają zapas na wyboczenie.'],
+    });
+  }
+  function verB() {
+    return Object.assign(triangle('B', 120, 4, true), {
+      title: 'trójkąt płaski', mass: '≈ 10–11 g', gusInfo: 'nakładka z balsy 1 mm', jointSpec: { heel: { foot: 17, gus: 48 } },
+      spec: ['L <b>1000 mm</b> (ławki 960)', 'H <b>120 mm</b>', 'krokiew 4 × <b>126,1 mm</b>'],
+      notes: ['Ciężarek wisi na nici zaczepionej o poprzeczkę kalenicową 4x8 w szczycie G. Każda ściana bierze 4,9 N.',
+        'Niższy trójkąt podwaja siły w krokwiach i pasie (ok. 10 N), ale krokiew jest podparta co 126 mm, więc zapas na wyboczenie rośnie.',
+        'Słupki i krzyżulce mają siłę zero przy ciężarku w szczycie – tylko usztywniają. To najlżejsza z trzech wersji.'],
+    });
+  }
+
+  // ---------- metoda sztywności dla kratownicy (2 przesuwy na węzeł) ----------
+  // Uzupełnia: m.L, m.c, m.s, m.N [N], m.sigma [MPa], m.Pkr [N], m.util, m.safe; v.U [mm], v.defl, v.dn, v.R (reakcje).
+  function solveTruss(v, P = T.P1) {
+    const n = v.nodes.length * 2;
+    const K = Array.from({ length: n }, () => new Float64Array(n));
+    const F = new Float64Array(n);
+    v.members.forEach((m) => {
+      const [x1, y1] = v.nodes[m.i], [x2, y2] = v.nodes[m.j];
+      const L = Math.hypot(x2 - x1, y2 - y1), c = (x2 - x1) / L, s = (y2 - y1) / L, k = T.E * m.b * m.b / L;
+      const d = [2 * m.i, 2 * m.i + 1, 2 * m.j, 2 * m.j + 1], w = [-c, -s, c, s];
+      for (let a = 0; a < 4; a++) for (let q = 0; q < 4; q++) K[d[a]][d[q]] += k * w[a] * w[q];
+      Object.assign(m, { L, c, s });
+    });
+    F[2 * v.load + 1] = -P;                                   // ciężar w dół
+    const Kfull = K.map((row) => row.slice());                // kopia do policzenia reakcji
+    const fixed = [2 * v.A, 2 * v.A + 1, 2 * v.Eidx + 1];     // przegub A (x, y), przesuw E (tylko y)
+    let kmax = 0;                                             // skala sztywności, do wykrycia zera na przekątnej
+    for (let d = 0; d < n; d++) kmax = Math.max(kmax, Math.abs(K[d][d]));
+    fixed.forEach((d) => { for (let j = 0; j < n; j++) { K[d][j] = 0; K[j][d] = 0; } K[d][d] = 1; F[d] = 0; });
+    v.error = null;
+    // eliminacja Gaussa z wyborem elementu głównego
+    for (let col = 0; col < n; col++) {
+      let p = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(K[r][col]) > Math.abs(K[p][col])) p = r;
+      // brak niezerowego elementu w kolumnie = jakiś przesuw nie jest niczym zablokowany: układ jest mechanizmem
+      if (Math.abs(K[p][col]) < 1e-9 * kmax) { v.error = 'mechanizm'; return v; }
+      [K[col], K[p]] = [K[p], K[col]]; [F[col], F[p]] = [F[p], F[col]];
+      for (let r = col + 1; r < n; r++) {
+        const f = K[r][col] / K[col][col];
+        if (f) { for (let c2 = col; c2 < n; c2++) K[r][c2] -= f * K[col][c2]; F[r] -= f * F[col]; }
+      }
+    }
+    const u = new Float64Array(n);
+    for (let r = n - 1; r >= 0; r--) { let s = F[r]; for (let c2 = r + 1; c2 < n; c2++) s -= K[r][c2] * u[c2]; u[r] = s / K[r][r]; }
+    v.members.forEach((m) => {
+      const du = (u[2 * m.j] - u[2 * m.i]) * m.c + (u[2 * m.j + 1] - u[2 * m.i + 1]) * m.s;
+      m.N = T.E * m.b * m.b / m.L * du;                       // + rozciąganie, − ściskanie
+      if (Math.abs(m.N) < 1e-6) m.N = 0;
+      const I = Math.pow(m.b, 4) / 12;
+      m.Pkr = Math.PI * Math.PI * T.E * I / (m.L * m.L);
+      m.sigma = m.N / (m.b * m.b);
+      m.util = m.N < 0 ? -m.N / m.Pkr : (m.N > 0 ? m.sigma / T.FT : 0);
+      m.safe = m.util > 1e-12 ? 1 / m.util : Infinity;
+    });
+    // reakcje: R = K·u − F w zablokowanych kierunkach (F tylko od ciężaru)
+    const react = (d) => { let s = 0; for (let j = 0; j < n; j++) s += Kfull[d][j] * u[j]; return s - (d === 2 * v.load + 1 ? -P : 0); };
+    v.R = { Ax: react(2 * v.A), Ay: react(2 * v.A + 1), Ey: react(2 * v.Eidx + 1) };
+    v.U = u; v.defl = -u[2 * v.load + 1];
+    v.dn = v.nodes.map((_, i) => Math.hypot(u[2 * i], u[2 * i + 1]));
+    v.span = Math.abs(v.nodes[v.Eidx][0] - v.nodes[v.A][0]);  // rozpiętość między podporami [mm]
+    v.ulim = v.span / 250;                                    // limit ugięcia L/250
+    return v;
+  }
+
+  // ---------- węzły klejone: gdzie klej przenosi siłę ----------
+  function makeJoints(v) {
+    const J = [], js = v.jointSpec || {};
+    const nm = (i) => v.nodes[i][2];
+    if (js.diag) v.members.forEach((m) => {                   // rozciągany krzyżulec: czoło + nakładka z papieru
+      if (m.role !== 'krzyżulec' || m.N1 <= 1e-6) return;
+      [m.i, m.j].forEach((n) => J.push({
+        kind: 'diag', n, m, other: n === m.i ? m.j : m.i, group: 'końce krzyżulców',
+        label: `koniec krzyżulca ${nm(m.i)}–${nm(m.j)} przy ${nm(n)}`, d1: m.N1,
+        cap: T.SIG * m.b * m.b + T.TAU * m.b * js.diag, how: `czoło 2x2 + nakładka z papieru ${js.diag} mm`,
+      }));
+    });
+    // kierunek pręta m patrząc od węzła n (wektor jednostkowy)
+    const away = (m, n) => (m.i === n ? [m.c, m.s] : [-m.c, -m.s]);
+    // pręt przechodzi przez węzeł n prosto w inny pręt (np. pas z jednej listewki) – tam nie ma klejonego końca
+    const continues = (m, n) => v.members.some((o) => o !== m && (o.i === n || o.j === n)
+      && away(m, n)[0] * away(o, n)[0] + away(m, n)[1] * away(o, n)[1] < -0.9999);
+    if (js.tension) v.members.forEach((m) => {                // własny układ: rozciągane pręty tam, gdzie się kończą
+      if (m.N1 <= 1e-6) return;
+      [m.i, m.j].filter((n) => !continues(m, n)).forEach((n) => J.push({
+        kind: 'diag', n, m, other: n === m.i ? m.j : m.i, group: `końce prętów rozciąganych ${m.b}x${m.b}`,
+        label: `koniec pręta ${nm(m.i)}–${nm(m.j)} przy ${nm(n)}`, d1: m.N1,
+        cap: T.SIG * m.b * m.b + T.TAU * m.b * js.tension, how: `czoło ${m.b}x${m.b} + nakładka z papieru ${js.tension} mm`,
+      }));
+    });
+    if (js.heel) [v.A, v.Eidx].forEach((n) => {               // pięta: krokiew pcha pas dolny, klej ścinany
+      const t = v.members.find((m) => m.role === 'pas dolny' && (m.i === n || m.j === n));
+      J.push({ kind: 'heel', n, m: t, group: 'pięty A i E', label: `pięta ${nm(n)} (krokiew pcha pas dolny)`, d1: Math.abs(t.N1),
+        cap: T.TAU * 2 * js.heel.foot + T.TAU * 2 * js.heel.gus, how: `stopa krokwi ${js.heel.foot} mm + nakładka ${js.heel.gus} mm na pasie` });
+    });
+    J.forEach((j) => { j.util1 = j.d1 / j.cap; j.util = j.util1; j.d = j.d1; });
+    return J;
+  }
+
+  // liczy wersję dla 1 kg i zapamiętuje wyniki bazowe, najsłabszy element i ciężar graniczny
+  function prepare(v) {
+    solveTruss(v);
+    if (v.error) return v;                                    // mechanizm: nie ma czego zapamiętywać
+    v.U1 = v.U.slice(); v.defl1 = v.defl; v.dn1 = v.dn.slice();
+    v.members.forEach((m) => { m.N1 = m.N; m.util1 = m.util; });
+    v.joints = makeJoints(v);
+    const wm = v.members.reduce((a, m) => (m.util1 > a.util1 ? m : a));
+    const wj = v.joints.reduce((a, j) => (!a || j.util1 > a.util1 ? j : a), null);
+    v.weak = wj && wj.util1 > wm.util1 ? { type: 'joint', j: wj, util1: wj.util1 } : { type: 'member', m: wm, util1: wm.util1 };
+    // ciężar [kg], przy którym najsłabszy element ma 100%; ciężarek nad podporą nie obciąża prętów -> nieskończoność
+    v.mfail = v.weak.util1 > 1e-12 ? 1 / v.weak.util1 : Infinity;
+    return v;
+  }
+
+  // ---------- własna kratownica z edytora ----------
+  // model = { nodes: [{ x, y }] [mm], members: [{ i, j, b }], A, E, load }  (A, E, load: numery węzłów albo -1)
+  // A – podpora przegubowa (blokuje x i y), E – podpora przesuwna (blokuje tylko y), load – węzeł z ciężarkiem.
+  const RHO = 1.6e-4;                                         // g/mm³ (balsa 160 kg/m³)
+  const WALLS = 64;                                           // rozstaw zewnętrzny ścian [mm], jak w wersjach A–C
+
+  // stopień statycznej niewyznaczalności kratownicy płaskiej: n = m + r − 2w (r = 3 reakcje)
+  const degree = (model) => model.members.length + 3 - 2 * model.nodes.length;
+
+  // błędy, które nie pozwalają policzyć układu; pusta lista = można liczyć
+  function validateModel(model) {
+    const err = [], w = model.nodes.length, m = model.members.length;
+    if (w < 3 || m < 3) err.push('Narysuj co najmniej 3 węzły i 3 pręty (najprostsza kratownica to trójkąt).');
+    if (!(model.A >= 0)) err.push('Ustaw podporę przegubową A (narzędzie „Podpora A”).');
+    if (!(model.E >= 0)) err.push('Ustaw podporę przesuwną E (narzędzie „Podpora E”).');
+    if (model.A >= 0 && model.A === model.E) err.push('Podpory A i E muszą być w dwóch różnych węzłach.');
+    if (!(model.load >= 0)) err.push('Wskaż węzeł, w którym wisi ciężarek (narzędzie „Ciężar”).');
+    const used = new Array(w).fill(0);
+    model.members.forEach((mb) => { used[mb.i]++; used[mb.j]++; });
+    used.forEach((u, k) => { if (!u) err.push(`Węzeł W${k + 1} nie ma żadnego pręta – połącz go albo usuń.`); });
+    model.members.forEach((mb) => {
+      const a = model.nodes[mb.i], b = model.nodes[mb.j];
+      if (a && b && Math.hypot(b.x - a.x, b.y - a.y) < 1) err.push(`Pręt W${mb.i + 1}–W${mb.j + 1} ma zerową długość (węzły w jednym miejscu).`);
+    });
+    if (w >= 3 && m + 3 < 2 * w) {
+      err.push(`Za mało prętów: m + r = ${m} + 3 = ${m + 3} < 2w = ${2 * w}. Układ jest mechanizmem – dodaj ${2 * w - m - 3} pręt(y), najlepiej przekątne.`);
+    }
+    return err;
+  }
+
+  // zamienia model z edytora na wersję taką jak A–C (do obliczeń i do sceny 3D)
+  function custom(model) {
+    const nodes = model.nodes.map((p, k) => [p.x, p.y, 'W' + (k + 1)]);
+    const members = model.members.map((mb) => ({ i: mb.i, j: mb.j, b: mb.b, role: 'pręt', z: WALLS / 2 - mb.b / 2 }));
+    const ys = nodes.map((nd) => nd[1]), H = Math.max(...ys) - Math.min(...ys);
+    // poprzeczka 2x2 łącząca ściany w każdym węźle (do rysunku 3D i masy)
+    const crosses = nodes.map((_, n) => ({ n, dx: 0, dy: 0, w: 2, h: 2, len: WALLS, info: 'poprzeczka 2x2 łącząca ściany' }));
+    let balsa = crosses.length * WALLS * 4 * RHO;
+    members.forEach((m) => {
+      const [x1, y1] = nodes[m.i], [x2, y2] = nodes[m.j];
+      balsa += 2 * Math.hypot(x2 - x1, y2 - y1) * m.b * m.b * RHO;   // dwie ściany
+    });
+    const n = degree(model);
+    return {
+      id: 'W', title: 'własna', custom: true, H: Math.max(H, 40), nodes, members,
+      A: model.A, Eidx: model.E, load: model.load, hangDy: -1, hangFromNode: true,
+      crosses, gus: [], threads: [], gusInfo: '', mass: '≈ ' + balsa.toFixed(1).replace('.', ',') + ' g',
+      massInfo: 'sama balsa (bez kleju, nakładek i nici)',
+      jointSpec: { tension: 14 },
+      spec: [`węzłów <b>${nodes.length}</b>`, `prętów <b>${members.length}</b>`,
+        `rozpiętość <b>${Math.abs(nodes[model.E][0] - nodes[model.A][0]).toFixed(0)} mm</b>`],
+      notes: [
+        n === 0
+          ? `Układ jest statycznie wyznaczalny: m + r = ${members.length} + 3 = 2w = ${2 * nodes.length}. Siły w prętach wynikają z samych równań równowagi węzłów.`
+          : `Układ jest ${n}-krotnie statycznie niewyznaczalny: m + r = ${members.length + 3} > 2w = ${2 * nodes.length}. Siły zależą też od sztywności prętów (przekrojów), więc program liczy je metodą sztywności.`,
+        'Każdy pręt rysujesz w obu ścianach (rozstaw 64 mm), w każdym węźle jest poprzeczka 2x2. Masa liczy tylko balsę.',
+        'Klej sprawdzam na końcach prętów rozciąganych: czoło pręta + nakładka z papieru 14 mm, klej przyjęty 0,5 MPa (założenie, nie pomiar). Pręty leżące w jednej linii po obu stronach węzła traktuję jak jedną ciągłą listewkę, więc tam końca nie ma. Pręty ściskane tylko dociskają się w węzłach.',
+      ],
+    };
+  }
+
+  // model z edytora -> { v, errors }: v to policzona wersja, gdy errors jest puste
+  function buildCustom(model) {
+    const errors = validateModel(model);
+    if (errors.length) return { v: null, errors };
+    const v = prepare(custom(model));
+    if (v.error) {
+      return { v: null, errors: ['Układ jest geometrycznie zmienny (mechanizm), choć prętów jest dość: któryś węzeł albo fragment może się przesunąć bez wydłużania prętów. Typowo brakuje przekątnej w prostokącie albo trzy węzły leżą na jednej prostej.'] };
+    }
+    return { v, errors: [] };
+  }
+
+  // wersja A–C -> model do edytora (przycisk „Wczytaj”)
+  function toModel(v) {
+    return {
+      nodes: v.nodes.map(([x, y]) => ({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })),
+      members: v.members.map((m) => ({ i: m.i, j: m.j, b: m.b })),
+      A: v.A, E: v.Eidx, load: v.load,
+    };
+  }
+
+  // przeskalowanie wyników z 1 kg na f kg (f = masa · postęp animacji)
+  function applyLoad(v, f) {
+    v.U = v.U1.map((x) => x * f); v.defl = v.defl1 * f; v.dn = v.dn1.map((x) => x * f);
+    v.members.forEach((m) => {
+      m.N = m.N1 * f; m.sigma = m.N / (m.b * m.b); m.util = m.util1 * f;
+      m.safe = m.util > 1e-9 ? 1 / m.util : Infinity;
+    });
+    v.joints.forEach((j) => { j.d = j.d1 * f; j.util = j.util1 * f; });
+  }
+
+  // trzy gotowe wersje, każda świeżo policzona
+  function buildVersions() {
+    return { A: prepare(verA()), B: prepare(verB()), C: prepare(verC()) };
+  }
+
+  Object.assign(T, { solveTruss, makeJoints, prepare, applyLoad, buildVersions, verA, verB, verC,
+    validateModel, custom, buildCustom, toModel, degree });
+  globalThis.StatykaTruss = T;
+})();
+
+</script>
+<script>
+// truss-editor.js — edytor własnej kratownicy (widok z boku, SVG) na stronie „Kratownica”.
+// Użytkownik rysuje węzły i pręty, ustawia podpory A i E oraz węzeł z ciężarkiem; po każdej zmianie
+// edytor liczy układ (StatykaTruss.buildCustom), pokazuje siły w prętach dla 1 kg i woła onChange,
+// żeby strona przebudowała model 3D. Model zapamiętuje się w przeglądarce (localStorage).
+//
+// Jednostki: mm, y w górę (w SVG y rośnie w dół, więc rysujemy w punkcie (x, −y)).
+(function () {
+  'use strict';
+  const T = globalThis.StatykaTruss;
+  const SNAP = 10;                                     // skok siatki [mm]
+  const VB = { x: -100, y: -420, w: 1200, h: 560 };    // widoczny obszar w mm (y od −140 do 420)
+  const KEY = 'statyka-kratownica-wlasna';
+  const TOOLS = [
+    ['bar', 'Pręt', 'Kliknij węzeł, potem drugi – powstanie pręt. Klik w puste miejsce tworzy tam węzeł. Rysujesz dalej od ostatniego węzła; klik w niego jeszcze raz kończy.'],
+    ['node', 'Węzeł', 'Kliknij w puste miejsce, żeby dodać węzeł (siatka co 10 mm).'],
+    ['move', 'Przesuń', 'Przeciągnij węzeł. Siły przeliczają się w trakcie, model 3D po puszczeniu.'],
+    ['A', 'Podpora A', 'Kliknij węzeł: podpora przegubowa (blokuje przesuw poziomy i pionowy).'],
+    ['E', 'Podpora E', 'Kliknij węzeł: podpora przesuwna (blokuje tylko przesuw pionowy).'],
+    ['load', 'Ciężar', 'Kliknij węzeł, w którym ma wisieć ciężarek.'],
+    ['size', 'Przekrój', 'Kliknij pręt, żeby nadać mu przekrój wybrany obok.'],
+    ['del', 'Usuń', 'Kliknij węzeł (razem z jego prętami) albo sam pręt.'],
+  ];
+  const fmt = (x, d = 2) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(d).replace('.', ',');
+  const snap = (v) => Math.round(v / SNAP) * SNAP;
+
+  function create(root, opts) {
+    let model = null;
+    try { model = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* brak pamięci albo zły zapis */ }
+    if (!model || !Array.isArray(model.nodes) || !Array.isArray(model.members)) model = JSON.parse(JSON.stringify(opts.model));
+    let tool = 'bar', size = 2, sel = -1, drag = -1, result = null;
+    const hist = [];                                   // poprzednie stany do „Cofnij”
+
+    root.innerHTML = `
+      <div class="kr-ed-head">
+        <div class="section-head" style="margin:0"><h2>Edytor własnej kratownicy</h2></div>
+        <div class="kr-ed-tools">
+          <div class="seg" role="group" aria-label="Narzędzie">${TOOLS.map(([id, name]) => `<button type="button" data-tool="${id}">${name}</button>`).join('')}</div>
+          <label class="kr-ed-lbl">przekrój
+            <select data-ed="size"><option value="2">2x2</option><option value="3">3x3</option><option value="4">4x4</option></select></label>
+          <button type="button" class="ghost" data-ed="undo">↶ Cofnij</button>
+          <label class="kr-ed-lbl">wczytaj
+            <select data-ed="preset"><option value="">…</option><option value="A">wersję A</option><option value="B">wersję B</option><option value="C">wersję C</option></select></label>
+          <button type="button" class="ghost" data-ed="clear">Wyczyść</button>
+        </div>
+      </div>
+      <div class="kr-ed-hint" data-ed="hint"></div>
+      <div class="kr-ed-canvas"><svg data-ed="svg" viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" xmlns="http://www.w3.org/2000/svg" aria-label="Rysunek kratownicy: węzły i pręty"></svg></div>
+      <div class="kr-ed-msg" data-ed="msg" role="status"></div>`;
+    const $ = (k) => root.querySelector(`[data-ed="${k}"]`);
+    const svg = $('svg');
+
+    // ---------- zmiany modelu ----------
+    function snapshot() { hist.push(JSON.stringify(model)); if (hist.length > 100) hist.shift(); }
+    function compute() { result = T.buildCustom(model); }
+    function commit() {
+      compute(); render();
+      try { localStorage.setItem(KEY, JSON.stringify(model)); } catch (e) { /* prywatne okno */ }
+      opts.onChange(model, result);
+    }
+    const nodeAt = (x, y) => model.nodes.findIndex((p) => Math.abs(p.x - x) < 0.5 && Math.abs(p.y - y) < 0.5);
+    function addNode(x, y) {
+      const k = nodeAt(x, y);
+      if (k >= 0) return k;
+      model.nodes.push({ x, y });
+      return model.nodes.length - 1;
+    }
+    function addMember(i, j) {
+      if (i === j || model.members.some((m) => (m.i === i && m.j === j) || (m.i === j && m.j === i))) return;
+      model.members.push({ i, j, b: size });
+    }
+    function removeNode(k) {
+      model.members = model.members.filter((m) => m.i !== k && m.j !== k)
+        .map((m) => ({ i: m.i > k ? m.i - 1 : m.i, j: m.j > k ? m.j - 1 : m.j, b: m.b }));
+      model.nodes.splice(k, 1);
+      ['A', 'E', 'load'].forEach((key) => {           // numery podpór i ciężaru przesuwają się razem z węzłami
+        if (model[key] === k) model[key] = -1; else if (model[key] > k) model[key] -= 1;
+      });
+    }
+
+    // ---------- trafianie myszką ----------
+    function toModel(ev) {                             // piksele -> mm (y w górę)
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: p.x, y: -p.y };
+    }
+    const tol = () => 12 * VB.w / Math.max(1, svg.clientWidth);   // 12 px w jednostkach rysunku
+    function hitNode(p) {
+      let best = -1, bd = tol();
+      model.nodes.forEach((n, k) => { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < bd) { bd = d; best = k; } });
+      return best;
+    }
+    function hitMember(p) {
+      let best = -1, bd = tol() * 0.7;
+      model.members.forEach((m, k) => {
+        const a = model.nodes[m.i], b = model.nodes[m.j], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2));
+        const d = Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+        if (d < bd) { bd = d; best = k; }
+      });
+      return best;
+    }
+
+    svg.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      const p = toModel(ev), k = hitNode(p);
+      if (tool === 'node') {
+        if (k < 0) { snapshot(); addNode(snap(p.x), snap(p.y)); commit(); }
+      } else if (tool === 'bar') {
+        let target = k;
+        if (target < 0) { snapshot(); target = addNode(snap(p.x), snap(p.y)); } else if (sel >= 0 && target !== sel) snapshot();
+        if (sel < 0) sel = target;
+        else if (target === sel) sel = -1;             // drugi klik w ten sam węzeł kończy rysowanie
+        else { addMember(sel, target); sel = target; }
+        commit();
+      } else if (tool === 'move') {
+        if (k >= 0) { snapshot(); drag = k; svg.setPointerCapture(ev.pointerId); }
+      } else if (tool === 'A' || tool === 'E' || tool === 'load') {
+        if (k >= 0) {
+          snapshot();
+          model[tool] = k;
+          if (tool === 'A' && model.E === k) model.E = -1;   // jedna podpora w węźle
+          if (tool === 'E' && model.A === k) model.A = -1;
+          commit();
+        }
+      } else if (tool === 'size') {
+        const mk = hitMember(p);
+        if (mk >= 0 && model.members[mk].b !== size) { snapshot(); model.members[mk].b = size; commit(); }
+      } else if (tool === 'del') {
+        if (k >= 0) { snapshot(); removeNode(k); sel = -1; commit(); } else {
+          const mk = hitMember(p);
+          if (mk >= 0) { snapshot(); model.members.splice(mk, 1); commit(); }
+        }
+      }
+    });
+    svg.addEventListener('pointermove', (ev) => {
+      if (drag < 0) return;
+      const p = toModel(ev), x = snap(p.x), y = snap(p.y), other = nodeAt(x, y);
+      if (other >= 0 && other !== drag) return;       // nie kładziemy węzła na innym węźle
+      const n = model.nodes[drag];
+      if (n.x === x && n.y === y) return;
+      n.x = x; n.y = y; compute(); render();           // na żywo tylko rysunek i siły; 3D po puszczeniu
+    });
+    const endDrag = () => { if (drag >= 0) { drag = -1; commit(); } };
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+
+    // ---------- przyciski ----------
+    function setTool(t) {
+      tool = t; sel = -1;
+      root.querySelectorAll('[data-tool]').forEach((b) => {
+        const on = b.dataset.tool === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+      });
+      $('hint').textContent = TOOLS.find((x) => x[0] === t)[2];
+      svg.dataset.tool = t;
+      render();
+    }
+    root.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+    $('size').addEventListener('change', (e) => { size = +e.target.value; });
+    $('undo').addEventListener('click', () => { if (hist.length) { model = JSON.parse(hist.pop()); sel = -1; commit(); } });
+    $('clear').addEventListener('click', () => {
+      snapshot(); model = { nodes: [], members: [], A: -1, E: -1, load: -1 }; sel = -1; commit();
+    });
+    $('preset').addEventListener('change', (e) => {
+      const id = e.target.value; e.target.value = '';
+      if (!id) return;
+      snapshot(); model = T.toModel(T.buildVersions()[id]); sel = -1; commit();
+    });
+    window.addEventListener('keydown', (ev) => {
+      if (root.hidden || ev.target.closest('input, select, textarea')) return;
+      if (ev.key === 'Escape') { sel = -1; render(); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); $('undo').click(); }
+    });
+
+    // ---------- rysunek ----------
+    function render() {
+      const v = result && result.v, s = [];
+      // siatka co 50 mm i oś y = 0
+      for (let x = Math.ceil(VB.x / 50) * 50; x <= VB.x + VB.w; x += 50) {
+        s.push(`<line class="kr-ed-grid${x % 500 === 0 ? ' major' : ''}" x1="${x}" y1="${VB.y}" x2="${x}" y2="${VB.y + VB.h}"/>`);
+      }
+      for (let y = Math.ceil(VB.y / 50) * 50; y <= VB.y + VB.h; y += 50) {
+        s.push(`<line class="kr-ed-grid${y === 0 ? ' axis' : ''}" x1="${VB.x}" y1="${y}" x2="${VB.x + VB.w}" y2="${y}"/>`);
+      }
+      // pręty: grubość wg przekroju, kolor wg siły (gdy układ się liczy)
+      model.members.forEach((m, k) => {
+        const a = model.nodes[m.i], b = model.nodes[m.j];
+        const N = v ? v.members[k].N1 : null;
+        const cls = N === null ? 'none' : (N < -1e-6 ? 'comp' : (N > 1e-6 ? 'tens' : 'zero'));
+        s.push(`<line class="kr-ed-bar ${cls}" x1="${a.x}" y1="${-a.y}" x2="${b.x}" y2="${-b.y}" stroke-width="${m.b * 1.3 + 0.8}"/>`);
+      });
+      // wartości sił w połowie prętów (dla 1 kg)
+      if (v) model.members.forEach((m, k) => {
+        const a = model.nodes[m.i], b = model.nodes[m.j], N = v.members[k].N1;
+        const mx = (a.x + b.x) / 2, my = -(a.y + b.y) / 2;
+        const txt = Math.abs(N) < 0.005 ? '0' : (N > 0 ? '+' : '') + fmt(N);
+        s.push(`<text class="kr-ed-n" x="${mx}" y="${my}" dy="0.35em">${txt}</text>`);
+      });
+      // podpory i ciężarek
+      const sup = (k, roller) => {
+        const n = model.nodes[k]; if (!n) return;
+        const x = n.x, y = -n.y;
+        s.push(`<path class="kr-ed-sup" d="M${x},${y + 8} l-16,28 h32 z"/>`);
+        if (roller) s.push(`<line class="kr-ed-sup-line" x1="${x - 20}" y1="${y + 44}" x2="${x + 20}" y2="${y + 44}"/>`);
+        s.push(`<text class="kr-ed-tag" x="${x + 22}" y="${y + 30}">${roller ? 'E' : 'A'}</text>`);
+      };
+      if (model.A >= 0) sup(model.A, false);
+      if (model.E >= 0) sup(model.E, true);
+      if (model.load >= 0 && model.nodes[model.load]) {
+        const n = model.nodes[model.load];
+        s.push(`<line class="kr-ed-load" x1="${n.x}" y1="${-n.y + 12}" x2="${n.x}" y2="${-n.y + 70}"/>`
+          + `<path class="kr-ed-load-head" d="M${n.x},${-n.y + 78} l-8,-14 h16 z"/>`
+          + `<text class="kr-ed-tag load" x="${n.x + 14}" y="${-n.y + 52}">1 kg</text>`);
+      }
+      // węzły i ich numery
+      model.nodes.forEach((n, k) => {
+        s.push(`<circle class="kr-ed-node${k === sel ? ' sel' : ''}${k === drag ? ' drag' : ''}" cx="${n.x}" cy="${-n.y}" r="8"/>`
+          + `<text class="kr-ed-lab" x="${n.x - 10}" y="${-n.y - 12}">W${k + 1}</text>`);
+      });
+      svg.innerHTML = s.join('');
+      // komunikaty: błędy albo stopień statycznej niewyznaczalności i legenda
+      const msg = $('msg');
+      if (!result || result.errors.length) {
+        msg.className = 'kr-ed-msg bad';
+        msg.innerHTML = `<b>Tego układu nie da się policzyć:</b><ul>${(result ? result.errors : []).map((e) => `<li>${e}</li>`).join('')}</ul>`
+          + '<div>Model 3D i liczby niżej pokazują ostatni poprawny układ.</div>';
+      } else {
+        const w = model.nodes.length, m = model.members.length, n = T.degree(model);
+        msg.className = 'kr-ed-msg ok';
+        msg.innerHTML = `<b>${n === 0 ? 'Statycznie wyznaczalna' : `${n}-krotnie statycznie niewyznaczalna`}</b>: `
+          + `m + r = ${m} + 3 = ${m + 3}, 2w = ${2 * w}. Liczby na prętach to siły N [N] w jednej ścianie dla 1 kg: `
+          + '<span class="kr-ed-key comp">ściskanie (−)</span> <span class="kr-ed-key tens">rozciąganie (+)</span> '
+          + `<span class="kr-ed-key zero">zero</span>. Ciężar graniczny: ≈ ${isFinite(v.mfail) ? fmt(v.mfail, v.mfail < 1 ? 2 : 1) + ' kg' : 'brak (ciężarek nad podporą)'}.`;
+      }
+    }
+
+    setTool('bar');
+    compute(); render();
+    return { result: () => result, model: () => model };
+  }
+
+  globalThis.StatykaTrussEditor = { create };
+})();
+
+</script>
+<script>
+// truss-app.js — strona „Kratownica”: model 3D (three.js) kratownicy z balsy, tryby Model / Siły / Naprężenia /
+// Ugięcie, animacja obciążania ciężarkiem, pękanie pręta albo klejonego węzła po przekroczeniu nośności, dźwięk.
+// Obliczenia są w truss-engine.js (StatykaTruss); tutaj tylko rysowanie i obsługa przycisków.
+(function () {
+  'use strict';
+  const T = globalThis.StatykaTruss;
+  const VERS = T.buildVersions();
+
+  // ---------- wersja W: własna kratownica z edytora ----------
+  // VERS.W to zawsze ostatni układ, który dało się policzyć; gdy w edytorze jest błąd, scena pokazuje poprzedni.
+  const editor = globalThis.StatykaTrussEditor.create(document.getElementById('editor'), {
+    model: T.toModel(VERS.C),                          // pierwszy raz: kopia wersji C do przerabiania
+    onChange: (model, res) => {
+      if (!res.v) return;
+      VERS.W = res.v;
+      if (V && V.id === 'W') selectVersion('W', true, true);
+    },
+  });
+  VERS.W = (editor.result() && editor.result().v) || T.buildCustom(T.toModel(VERS.C)).v;
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  const isDark = () => document.documentElement.dataset.theme === 'dark'
+    || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const themeLabel = () => { themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>'; };
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    themeLabel();
+  });
+  themeLabel();
+
+  const fmt = (x, d = 2) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(d).replace('.', ',');
+  const sgn = (x) => (Math.abs(x) < 0.005 ? '0' : (x > 0 ? '+' : '') + fmt(x));
+  const fmtKg = (x) => fmt(x, x < 1 ? 2 : 1) + ' kg';   // poniżej 1 kg dwa miejsca, żeby nie było „0,0 kg”
+  const pct = (u) => Math.round(u * 100) + '%';
+  function check(m) {
+    if (m.N < 0) return 'wyboczenie: P<sub>kr</sub> ' + fmt(m.Pkr, 1) + ' N, zapas ' + fmt(m.safe, 2);
+    if (m.N > 0) return 'naprężenie ' + fmt(m.N / (m.b * m.b), 2) + ' MPa, zapas ' + fmt(m.safe, 1);
+    return 'pręt usztywniający (siła 0)';
+  }
+  // przyciski w grupie: zaznaczony ma klasę "on" (wygląd z style.css) i aria-pressed (czytniki ekranu)
+  function press(sel, key, val) {
+    document.querySelectorAll(sel).forEach((b) => {
+      const on = b.dataset[key] === val;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  // ---------- scena ----------
+  const stage = document.getElementById('stage');
+  if (!window.THREE) { stage.insertAdjacentHTML('beforeend', "<p style='padding:24px'>Nie udało się wczytać biblioteki 3D (three.js z internetu). Sprawdź połączenie i odśwież stronę.</p>"); return; }
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 5, 20000);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 150; controls.maxDistance = 5000;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9199, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  sun.position.set(700, 1300, 900); sun.target.position.set(500, 0, 0);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -900, right: 900, top: 700, bottom: -700, near: 100, far: 4000 });
+  sun.shadow.bias = -0.0004;
+  scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.25); fill.position.set(-600, 300, -700); scene.add(fill);
+
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const balsaMat = new THREE.MeshStandardMaterial({ color: 0xd8b483, roughness: 0.82 });
+  const paperMat = new THREE.MeshStandardMaterial({ color: 0xfbfbf8, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+  const threadMat = new THREE.LineBasicMaterial({ color: 0x2c3e50 });
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0x8d8f86, roughness: 0.9 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x5d646b, roughness: 0.35, metalness: 0.7 });
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  // ławki i podłoga: ławka kończy się 10 mm za osią podpory, blat 1 mm pod węzłem podporowym
+  const env = new THREE.Group(); scene.add(env);
+  const BENCH = 130;                                   // szerokość blatu ławki [mm]
+  const benches = [0, 1].map(() => {
+    const top = new THREE.Mesh(new THREE.BoxGeometry(BENCH, 30, 240), benchMat);
+    top.receiveShadow = true; top.castShadow = true; env.add(top);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(30, 310, 200), benchMat);
+    leg.receiveShadow = true; env.add(leg);
+    return { top, leg };
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; env.add(floor);
+  let envAt = null;                                    // gdzie są blaty i podłoga (do spadania kawałków)
+  function placeEnv(v) {
+    const a = v.nodes[v.A], e = v.nodes[v.Eidx];
+    const [L, R] = a[0] <= e[0] ? [a, e] : [e, a];
+    const xl1 = L[0] + 10, xr0 = R[0] - 10;
+    benches[0].top.position.set(xl1 - BENCH / 2, L[1] - 16, 0); benches[0].leg.position.set(xl1 - BENCH / 2, L[1] - 186, 0);
+    benches[1].top.position.set(xr0 + BENCH / 2, R[1] - 16, 0); benches[1].leg.position.set(xr0 + BENCH / 2, R[1] - 186, 0);
+    const floorY = Math.min(L[1], R[1]) - 341;
+    floor.position.y = floorY;
+    envAt = { xl0: xl1 - BENCH, xl1, yl: L[1] - 1, xr0, xr1: xr0 + BENCH, yr: R[1] - 1, floor: floorY };
+    sun.target.position.set((L[0] + R[0]) / 2, 0, 0);
+  }
+
+  // ciężarek i nić
+  const weight = new THREE.Group();
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(25, 25, 64, 40), steelMat); cyl.castShadow = true; weight.add(cyl);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(5, 1.2, 8, 24), steelMat); hook.position.y = 38; weight.add(hook);
+  scene.add(weight);
+  const hangGeo = new THREE.BufferGeometry();
+  hangGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+  scene.add(new THREE.Line(hangGeo, threadMat));
+
+  // ---------- budowa wersji ----------
+  let V = null, truss = null, memberMeshes = [], cross = [], gussets = [], threadGeo = null, threadGroup = null, scale = 0;
+  let massKg = 1, loadF = 1;                           // loadF: 0..1 w czasie animacji
+  let dropY = 0;                                       // ciężarek uniesiony w animacji (mm)
+  let collapse = 0, Ucol = null, broken = null;        // pęknięcie: 0..1 składania się kratownicy
+  let markers = [];
+  const pieces = [];                                   // kawałki pękniętego pręta i drzazgi
+  const applyLoad = (v) => T.applyLoad(v, massKg * loadF);
+  const pos = (i) => {
+    let x = V.nodes[i][0] + scale * V.U[2 * i], y = V.nodes[i][1] + scale * V.U[2 * i + 1];
+    if (collapse > 0) { x += collapse * Ucol[2 * i]; y += collapse * Ucol[2 * i + 1]; }
+    return [x, y];
+  };
+  const markerGeo = new THREE.SphereGeometry(3.2, 16, 12);
+  function build(v) {
+    if (truss) {
+      scene.remove(truss);
+      truss.traverse((o) => {
+        if (o.geometry && o.geometry !== boxGeo && o.geometry !== markerGeo) o.geometry.dispose();
+        if (o.material && o.material !== balsaMat && o.material !== paperMat && o.material !== threadMat) o.material.dispose();
+      });
+    }
+    V = v; truss = new THREE.Group(); scene.add(truss);
+    placeEnv(v);
+    memberMeshes = []; cross = []; gussets = [];
+    [-1, 1].forEach((side) => v.members.forEach((m) => {   // dwie ściany: z = −m.z i +m.z
+      const mesh = new THREE.Mesh(boxGeo, balsaMat.clone());
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData = { m, side };
+      truss.add(mesh); memberMeshes.push(mesh);
+    }));
+    v.crosses.forEach((c) => {
+      const mesh = new THREE.Mesh(boxGeo, balsaMat);
+      mesh.scale.set(c.w, c.h, c.len); mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.userData = c; truss.add(mesh); cross.push(mesh);
+    });
+    v.gus.forEach(([n, pts]) => {
+      const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(p[0], p[1]))));
+      [-1, 1].forEach((side) => {
+        const mesh = new THREE.Mesh(geo, paperMat);
+        mesh.userData = { n, side }; truss.add(mesh); gussets.push(mesh);
+      });
+    });
+    threadGroup = new THREE.Group(); truss.add(threadGroup);
+    threadGroup.visible = document.getElementById('c-threads').checked;
+    threadGeo = new THREE.BufferGeometry();
+    threadGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v.threads.length * 6), 3));
+    threadGroup.add(new THREE.LineSegments(threadGeo, threadMat));
+    markers = [];                                       // znaczniki węzłów klejonych (widoczne w trybie Naprężenia)
+    v.joints.forEach((j) => [-1, 1].forEach((side) => {
+      const mk = new THREE.Mesh(markerGeo, new THREE.MeshStandardMaterial({ color: 0x2f9e44, roughness: 0.4 }));
+      mk.userData = { j, side }; truss.add(mk); markers.push(mk);
+    }));
+    update(); recolor(); fillPage();
+  }
+  function jointPos(j, side) {
+    const [x, y] = pos(j.n);
+    if (j.kind === 'diag') {
+      const [ox, oy] = pos(j.other), L = Math.hypot(ox - x, oy - y);
+      return [x + (ox - x) / L * 9, y + (oy - y) / L * 9, side * 34];
+    }
+    return [x + (j.n === V.A ? 14 : -14), y + 3, side * 34];   // pięta
+  }
+
+  function update() {
+    memberMeshes.forEach((mesh) => {
+      const { m, side } = mesh.userData;
+      const [x1, y1] = pos(m.i), [x2, y2] = pos(m.j);
+      const L = Math.hypot(x2 - x1, y2 - y1);
+      const chord = m.role === 'pas dolny' || m.role === 'pas górny' || m.role === 'krokiew';
+      mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, side * m.z);
+      mesh.rotation.set(0, 0, Math.atan2(y2 - y1, x2 - x1));
+      mesh.scale.set(Math.max(1, L - (chord ? 0 : m.b * 0.6)), m.b, m.b);
+    });
+    cross.forEach((mesh) => { const c = mesh.userData, [x, y] = pos(c.n); mesh.position.set(x + c.dx, y + c.dy, 0); });
+    gussets.forEach((mesh) => { const [x, y] = pos(mesh.userData.n); mesh.position.set(x, y, mesh.userData.side * 32.4); });
+    const arr = threadGeo.attributes.position.array;
+    V.threads.forEach((t, q) => {
+      const [ax, ay] = pos(t[0]), [bx, by] = pos(t[2]);
+      arr.set([ax + t[1][0], ay + t[1][1], t[1][2], bx + t[3][0], by + t[3][1], t[3][2]], q * 6);
+    });
+    threadGeo.attributes.position.needsUpdate = true;
+    markers.forEach((mk) => mk.position.set(...jointPos(mk.userData.j, mk.userData.side)));
+    if (broken) return;                                // ciężarek i nić prowadzi fizyka spadania
+    const [lx, ly] = pos(V.load);
+    const sc = Math.cbrt(Math.max(0.1, massKg));      // wielkość ciężarka ~ pierwiastek 3. stopnia z masy
+    // C: ciężarek wisi tuż pod węzłem; A i B: z kalenicy przez całą wysokość, hak zawsze ok. 52 mm pod podporami
+    const hookY = (V.hangFromNode ? ly - 52 : -52 - scale * V.defl) + dropY;
+    hangGeo.attributes.position.array.set([lx, ly + V.hangDy, 0, lx, dropY > 0.5 ? ly + V.hangDy - 4 : hookY, 0]);
+    hangGeo.attributes.position.needsUpdate = true;
+    weight.scale.setScalar(sc);
+    weight.position.set(lx, hookY - 38 * sc, 0);
+  }
+
+  // ---------- kolory ----------
+  let mode = 'model';
+  function utilColor(u) {                               // 0 zielony, 0,5 bursztynowy, 1+ czerwony
+    const ok = new THREE.Color(css('--ok')), mid = new THREE.Color(css('--N')), bad = new THREE.Color(css('--warn'));
+    const t = Math.max(0, Math.min(1, u));
+    return t < 0.5 ? ok.lerp(mid, t / 0.5) : mid.lerp(bad, (t - 0.5) / 0.5);
+  }
+  const memberDefl = (m) => (V.dn[m.i] + V.dn[m.j]) / 2;
+  function recolor(live) {
+    const comp = new THREE.Color(css('--M')), tens = new THREE.Color(css('--w')), zero = new THREE.Color(css('--muted'));
+    const balsa = css('--kr-balsa');
+    balsaMat.color.set(balsa); paperMat.color.set(css('--kr-paper')); threadMat.color.set(css('--kr-thread'));
+    // skala sił: dla pełnego wybranego ciężaru, żeby w animacji kolor narastał od szarego
+    const nmax = Math.max(1e-9, ...V.members.map((m) => Math.abs(m.N1) * massKg));
+    memberMeshes.forEach((mesh) => {
+      const m = mesh.userData.m;
+      if (mode === 'model') mesh.material.color.set(balsa);
+      else if (mode === 'forces') {
+        const t = Math.min(1, Math.abs(m.N) / nmax);
+        mesh.material.color.copy(m.N < 0 ? zero.clone().lerp(comp, 0.25 + 0.75 * t) : (m.N > 0 ? zero.clone().lerp(tens, 0.25 + 0.75 * t) : zero));
+      } else if (mode === 'stress') mesh.material.color.copy(m.N1 === 0 ? zero : utilColor(m.util));
+      else mesh.material.color.copy(utilColor(memberDefl(m) / V.ulim));
+    });
+    paperMat.opacity = mode === 'model' ? 0.92 : 0.25;
+    markers.forEach((mk) => {
+      const j = mk.userData.j;
+      mk.visible = mode === 'stress' && !(broken && broken.w.type === 'joint' && broken.w.j === j);
+      if (mk.visible) mk.material.color.copy(utilColor(j.util));
+    });
+    const lg = document.getElementById('legend');
+    lg.hidden = mode === 'model';
+    if (mode === 'forces') {
+      lg.innerHTML = `<div><b>Siła w pręcie</b> (jedna ściana)</div><div class="kr-ramp"></div>
+        <div class="kr-ends"><span>${fmt(-nmax, 1)} N</span><span>0</span><span>+${fmt(nmax, 1)} N</span></div>`;
+    } else if (mode === 'stress') {
+      const umax = Math.max(...V.members.map((m) => m.util), ...V.joints.map((j) => j.util));
+      lg.innerHTML = `<div><b>Wykorzystanie nośności</b> · max ${pct(umax)}</div><div class="kr-ramp util"></div>
+        <div class="kr-ends"><span>0%</span><span>50%</span><span>100%</span></div>
+        <div class="kr-sub">pręty: ściskane N / P<sub>kr</sub>, rozciągane σ / 8 MPa; kulki: węzły klejone (siła / nośność kleju); szare – siła 0</div>`;
+    } else if (mode === 'defl') {
+      lg.innerHTML = `<div><b>Ugięcie względem limitu</b> · max ${pct(V.defl / V.ulim)}</div><div class="kr-ramp util"></div>
+        <div class="kr-ends"><span>0</span><span>${fmt(V.ulim / 2, 1)} mm</span><span>${fmt(V.ulim, 1)} mm</span></div>
+        <div class="kr-sub">limit L/250 = ${fmt(V.span, 0)} / 250 = ${fmt(V.ulim, 2)} mm</div>`;
+    }
+    if (V && !live) fillTable();
+    alarm();
+  }
+  function alarm() {
+    const el = document.getElementById('alarm');
+    const again = ' Zmniejsz ciężar albo naciśnij „Obciąż”, żeby zacząć od nowa.';
+    if (broken && broken.w.type === 'joint') {
+      const j = broken.w.j;
+      el.hidden = false;
+      el.textContent = `Puścił klejony węzeł: ${j.label} przy ${fmtKg(V.mfail)} (${j.how}; klej przyjęty 0,5 MPa).` + again;
+      return;
+    }
+    if (broken) {
+      const w = broken.w.m;
+      el.hidden = false;
+      el.textContent = `Pręt pękł: ${w.role} ${V.nodes[w.i][2]}–${V.nodes[w.j][2]} (${w.N1 < 0 ? 'wyboczenie' : 'zerwanie'}) przy ${fmtKg(V.mfail)}.` + again;
+      return;
+    }
+    const w = V.members.reduce((a, m) => (m.util > a.util ? m : a));
+    const wj = V.joints.reduce((a, j) => (!a || j.util > a.util ? j : a), null);
+    if (Math.max(w.util, wj ? wj.util : 0) < 1) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = wj && wj.util > w.util
+      ? `Przekroczona nośność kleju: ${wj.label} (${pct(wj.util)}). Granica ok. ${fmtKg(V.mfail)}.`
+      : `Przekroczona nośność: ${w.role} ${V.nodes[w.i][2]}–${V.nodes[w.j][2]} (${w.N < 0 ? 'wyboczenie' : 'zerwanie'}, ${pct(w.util)}). Granica ok. ${fmtKg(V.mfail)}.`;
+  }
+
+  // ---------- liczby, tabele, opis ----------
+  const ROLE = { 'pas górny': 'pas górny', 'pas dolny': 'pas dolny', 'krokiew': 'krokwie', 'słupek': 'słupki',
+    'słupek środkowy': 'słupek środkowy', 'krzyżulec': 'krzyżulce', 'wieszak': 'wieszak', 'pręt': 'pręty' };
+  function fillPage() {
+    document.getElementById('spec').innerHTML = [`wersja <b>${V.id}</b> · ${V.title}`, ...V.spec, `obciążenie <b>${fmtKg(massKg)}</b>`]
+      .map((s) => `<span>${s}</span>`).join('');
+    document.getElementById('f-fail').textContent = isFinite(V.mfail) ? '≈ ' + fmtKg(V.mfail) : 'brak';
+    document.getElementById('f-fail-s').textContent = !isFinite(V.mfail) ? 'ciężarek wisi nad podporą – pręty bez sił'
+      : V.weak.type === 'joint'
+        ? `pierwszy puści klej: ${V.weak.j.group}`
+        : `pierwszy: ${V.weak.m.role} ${V.nodes[V.weak.m.i][2]}–${V.nodes[V.weak.m.j][2]}, ${V.weak.m.N1 < 0 ? 'wyboczenie' : 'zerwanie'}`;
+    document.getElementById('notes').innerHTML = V.notes.map((s) => `<p>${s}</p>`).join('');
+    document.getElementById('f-mass').textContent = V.mass;
+    document.getElementById('f-mass-s').textContent = V.massInfo || 'balsa, nakładki, klej i nici';
+    document.getElementById('f-def').textContent = fmt(V.defl, 2) + ' mm';
+    document.getElementById('f-def-s').textContent = `${pct(V.defl / V.ulim)} limitu L/250 = ${fmt(V.ulim, 1)} mm`;
+    const worst = V.members.reduce((a, m) => (m.safe < a.safe ? m : a));
+    const wj = V.joints.reduce((a, j) => (!a || j.util > a.util ? j : a), null);
+    if (wj && wj.util > worst.util) {
+      document.getElementById('f-safe').textContent = fmt(1 / wj.util, 2);
+      document.getElementById('f-safe-s').textContent = `klej: ${wj.group} · wykorzystanie ${pct(wj.util)}`;
+    } else {
+      document.getElementById('f-safe').textContent = isFinite(worst.safe) ? fmt(worst.safe, 2) : '∞';
+      document.getElementById('f-safe-s').textContent = `${worst.role} ${worst.b}x${worst.b}, ${worst.N < 0 ? 'wyboczenie' : 'rozciąganie'} · wykorzystanie ${pct(worst.util)}`;
+    }
+    const mc = V.members.reduce((a, m) => (m.N < a.N ? m : a));
+    document.getElementById('f-comp').textContent = fmt(mc.N, 2) + ' N';
+    document.getElementById('f-comp-s').textContent = `${mc.role} ${V.nodes[mc.i][2]}–${V.nodes[mc.j][2]}`;
+    fillTable();
+    document.getElementById('f-safe').classList.toggle('c', Math.max(worst.util, wj ? wj.util : 0) >= 1);
+    const sl = document.getElementById('s-def');
+    sl.max = String(Math.min(5000, Math.max(10, Math.round(130 / Math.max(1e-6, V.defl1 * massKg)))));
+    document.querySelectorAll('[data-ver]').forEach((b) => {
+      const on = b.dataset.ver === V.id;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function ubar(u, color) {
+    return `<span class="kr-ubar"><i style="width:${Math.min(100, u * 100).toFixed(0)}%;background:${color}"></i></span>`;
+  }
+  function fillTable() {
+    const groups = [];
+    V.members.forEach((m) => {
+      let g = groups.find((x) => x.role === m.role && x.b === m.b);   // grupa = rola i przekrój
+      if (!g) groups.push(g = { role: m.role, b: m.b, list: [] });
+      g.list.push(m);
+    });
+    document.getElementById('tbody').innerHTML = groups.map((g) => {
+      const Ns = g.list.map((m) => m.N), lo = Math.min(...Ns), hi = Math.max(...Ns);
+      const ext = Math.abs(lo) > Math.abs(hi) ? lo : hi;
+      const w = g.list.reduce((a, m) => (m.safe < a.safe ? m : a));
+      const col = Math.abs(ext) < 1e-6 ? 'var(--muted)' : (ext < 0 ? 'var(--M)' : 'var(--w)');
+      const range = Math.abs(hi - lo) < 0.005 ? (Math.abs(lo) < 1e-6 ? '0' : sgn(lo)) : `${sgn(ext === lo ? hi : lo)} … ${sgn(ext)}`;
+      const smax = Math.max(...g.list.map((m) => Math.abs(m.sigma)));
+      const u = w.util, ucol = Math.abs(ext) < 1e-6 ? 'transparent' : utilColor(u).getStyle();
+      const how = !isFinite(w.safe) ? '' : (w.N < 0 ? ' wybocz.' : ' rozc.');
+      return `<tr><td><span class="kr-sw" style="background:${col}"></span>${ROLE[g.role] || g.role} (${g.list.length})</td>`
+        + `<td class="num">${g.b}x${g.b}</td><td class="num">${range}</td>`
+        + `<td class="num">${smax < 0.005 ? '0' : fmt(smax, 2) + ' MPa'}</td>`
+        + `<td class="num">${ubar(u, ucol)}${pct(u)}${how}</td></tr>`;
+    }).join('');
+    const jg = [];
+    V.joints.forEach((j) => {
+      let g = jg.find((x) => x.group === j.group);
+      if (!g) jg.push(g = { group: j.group, list: [] });
+      g.list.push(j);
+    });
+    document.getElementById('jbody').innerHTML = jg.length ? jg.map((g) => {
+      const w = g.list.reduce((a, j) => (j.util > a.util ? j : a));
+      return `<tr><td>${g.group} (${g.list.length})<div class="kr-sub">${w.how}</div></td>`
+        + `<td class="num">${fmt(w.d, 2)} N</td><td class="num">${fmt(w.cap, 1)} N</td>`
+        + `<td class="num">${ubar(w.util, utilColor(w.util).getStyle())}${pct(w.util)}</td></tr>`;
+    }).join('') : '<tr><td colspan="4">brak węzłów, w których klej przenosi siłę</td></tr>';
+  }
+
+  // ---------- kamera ----------
+  // ustawienia kamery liczone od środka i rozmiaru kratownicy (dla A–C: środek x = 500, dół y = 0, k = 1)
+  function views() {
+    const xs = V.nodes.map((n) => n[0]), ys = V.nodes.map((n) => n[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, y0 = Math.min(...ys), h = V.H;
+    const k = Math.max(1, (Math.max(...xs) - Math.min(...xs)) / 980);   // większa kratownica = kamera dalej
+    return {
+      iso: { p: [cx + 430 * k, y0 + 300 * k + h * 0.6, 720 * k + h * 0.6], t: [cx, y0 + h * 0.35 - 20, 0] },
+      side: { p: [cx, y0 + h / 2, 1650 * k], t: [cx, y0 + h / 2 - 20, 0] },
+      top: { p: [cx, y0 + 1700 * k, 1], t: [cx, y0, 0] },
+      axis: { p: [cx - 1020 * k, y0 + 110 + h * 0.4, 260], t: [cx, y0 + h * 0.3, 0] },
+    };
+  }
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let anim = null, curView = 'iso';
+  function goView(name, instant) {
+    curView = name;
+    const v = views()[name];
+    press('[data-view]', 'view', name);
+    const fromP = camera.position.clone(), fromT = controls.target.clone();
+    const toP = new THREE.Vector3(...v.p), toT = new THREE.Vector3(...v.t);
+    if (instant || reduce) { camera.position.copy(toP); controls.target.copy(toT); controls.update(); return; }
+    const t0 = performance.now();
+    anim = (now) => {
+      const k = Math.min(1, (now - t0) / 650), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      camera.position.lerpVectors(fromP, toP, e); controls.target.lerpVectors(fromT, toT, e);
+      if (k >= 1) anim = null;
+    };
+  }
+
+  // ---------- podpowiedź po najechaniu ----------
+  const tip = document.getElementById('tip');
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  let hovered = null;
+  function unhover() { if (hovered) { hovered.material.emissive.setRGB(0, 0, 0); hovered = null; } }
+  function pick(ev) {
+    const r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    const hit = ray.intersectObjects([...markers.filter((k) => k.visible), ...memberMeshes.filter((k) => k.visible), ...cross.filter((k) => k.visible)], false)[0];
+    if (!hit || hit.object !== hovered) unhover();
+    if (!hit) { tip.hidden = true; return; }
+    const o = hit.object;
+    if (o.userData.m) {
+      hovered = o; o.material.emissive.setRGB(0.18, 0.18, 0.18);
+      const m = o.userData.m, kind = m.N < 0 ? 'ściskanie' : (m.N > 0 ? 'rozciąganie' : 'bez siły');
+      const extra = mode === 'defl'
+        ? `<div><span class="k">przemieszczenie końców</span> <span class="n">${fmt(V.dn[m.i], 2)} / ${fmt(V.dn[m.j], 2)} mm</span></div>
+           <div><span class="k">względem L/250</span> <span class="n">${pct(memberDefl(m) / V.ulim)}</span></div>`
+        : `<div><span class="k">σ =</span> <span class="n">${fmt(m.sigma, 2)} MPa</span> · <span class="k">wykorzystanie</span> <span class="n">${pct(m.util)}</span></div>
+           <div class="k">${check(m)}</div>`;
+      tip.innerHTML = `<div><b>${m.role}</b> ${V.nodes[m.i][2]}–${V.nodes[m.j][2]}</div>
+        <div><span class="k">przekrój</span> ${m.b}x${m.b} mm · <span class="k">l</span> ${fmt(m.L, 1)} mm</div>
+        <div><span class="k">N =</span> <span class="n">${m.N > 0 ? '+' : ''}${fmt(m.N, 2)} N</span> · ${kind}</div>${extra}`;
+    } else if (o.userData.j) {
+      const j = o.userData.j;
+      tip.innerHTML = `<div><b>węzeł klejony</b> · ${j.label}</div>
+        <div><span class="k">siła w kleju</span> <span class="n">${fmt(j.d, 2)} N</span> · <span class="k">nośność</span> <span class="n">${fmt(j.cap, 1)} N</span></div>
+        <div><span class="k">wykorzystanie</span> <span class="n">${pct(j.util)}</span></div>
+        <div class="k">${j.how}</div>`;
+    } else tip.innerHTML = `<div><b>${o.userData.info}</b></div>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
+    if (x + tw > r.width - 8) x = ev.clientX - r.left - tw - 14;
+    if (y + th > r.height - 8) y = ev.clientY - r.top - th - 14;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+  }
+  renderer.domElement.addEventListener('pointermove', pick);
+  renderer.domElement.addEventListener('pointerdown', (ev) => { document.getElementById('hint').hidden = true; if (ev.pointerType !== 'mouse') pick(ev); });
+  renderer.domElement.addEventListener('pointerleave', () => { tip.hidden = true; unhover(); });
+
+  function setMode(m) {
+    mode = m;
+    press('[data-mode]', 'mode', m);
+    if (m === 'defl' && scale === 0) setScale(autoScale());   // od razu widać kształt ugięcia
+    recolor();
+  }
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => goView(b.dataset.view)));
+  document.getElementById('c-threads').addEventListener('change', (e) => { threadGroup.visible = e.target.checked; });
+  document.getElementById('c-env').addEventListener('change', (e) => { env.visible = e.target.checked; });
+  const sl = document.getElementById('s-def'), out = document.getElementById('o-def');
+  function setScale(val) {
+    scale = val; sl.value = String(val); update();
+    out.textContent = scale === 0 ? '0 mm' : `×${scale} (${fmt(V.defl * scale, 0)} mm)`;
+  }
+  sl.addEventListener('input', () => setScale(+sl.value));
+  const autoScale = () => Math.min(5000, Math.max(1, Math.round(60 / Math.max(1e-6, V.defl1 * massKg))));
+
+  // ---------- ciężar ----------
+  const sm = document.getElementById('s-mass'), om = document.getElementById('o-mass'), play = document.getElementById('b-play');
+  function showMass() { om.textContent = `${fmt(massKg, 1)} kg · ${fmt(massKg * T.G, 2)} N`; }
+  sm.addEventListener('input', () => {
+    massKg = +sm.value; showMass();
+    if (loadAnim) return;                              // w trakcie animacji nowa wartość wejdzie na końcu
+    resetBreak();
+    const over = massKg >= V.mfail;
+    loadF = over ? V.mfail / massKg : 1;               // pręt pęka dokładnie na granicy nośności
+    applyLoad(V); update(); recolor(); fillPage();
+    setScale(scale > 0 ? Math.min(scale, Math.max(1, Math.round(150 / V.defl))) : 0);   // rysunek ugięcia max ok. 150 mm
+    if (over) breakNow();
+  });
+
+  // ---------- dźwięk (Web Audio, syntezowany na żywo) ----------
+  const snd = document.getElementById('c-sound');
+  try { if (localStorage.getItem('statyka-dzwiek') === '0') snd.checked = false; } catch (e) { /* brak pamięci przeglądarki */ }
+  snd.addEventListener('change', () => { try { localStorage.setItem('statyka-dzwiek', snd.checked ? '1' : '0'); } catch (e) { /* trudno */ } });
+  let actx = null, noiseBuf = null, gestured = false;
+  function audio() {
+    if (!snd.checked || !gestured) return null;        // przed pierwszym kliknięciem przeglądarka nie pozwala grać
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!actx) {
+      actx = new AC();
+      noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * 0.5), actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  ['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { gestured = true; if (snd.checked) audio(); }, { once: true }));
+  function burst(ctx, t, dur, freq, q, vol) {          // krótki impuls szumu przez filtr pasmowy
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(t, Math.random() * 0.3, dur + 0.02);
+  }
+  function knock(ctx, t, f0, f1, dur, vol) {           // głuche uderzenie: opadający ton
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function playCrack(buckling) {                       // pęknięcie pręta
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime + 0.01, base = buckling ? 1800 : 2800;
+    burst(ctx, t, 0.16, base, 0.7, 0.9);
+    burst(ctx, t, 0.05, base * 2.2, 1.2, 0.5);
+    knock(ctx, t, buckling ? 220 : 320, 70, 0.14, 0.45);
+    for (let k = 0; k < 7; k++) burst(ctx, t + 0.03 + Math.random() * 0.32, 0.02 + Math.random() * 0.03, 1500 + Math.random() * 4500, 2, 0.12 + Math.random() * 0.2);
+  }
+  function playPop() {                                 // klej puszcza: ostre pyknięcie i darcie papieru
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime + 0.01;
+    burst(ctx, t, 0.04, 4800, 1.4, 0.8);
+    knock(ctx, t, 520, 180, 0.07, 0.3);
+    for (let k = 0; k < 14; k++) burst(ctx, t + 0.03 + k * 0.016 + Math.random() * 0.01, 0.014, 2600 + Math.random() * 3800, 3, 0.1 + Math.random() * 0.1);
+  }
+  function playThud() {                                // ciężarek uderza w podłogę
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime + 0.005;
+    knock(ctx, t, 95, 38, 0.38, 0.85);
+    burst(ctx, t, 0.09, 380, 0.6, 0.35);
+  }
+
+  // ---------- pękanie ----------
+  const G = 9810 * 0.5;                                // grawitacja spowolniona o połowę, żeby było widać upadek
+  const brokenMat = new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.8 });
+  let weightV = 0, thudDone = true;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function addPiece(mesh, v, w, halfH) {
+    mesh.castShadow = true; scene.add(mesh);
+    pieces.push({ mesh, v, w, halfH, rest: false });
+  }
+  function fallClone(o, v, w, halfH) {                 // kopia obiektu w świecie, która spada; oryginał ukryty
+    o.updateWorldMatrix(true, false);
+    const c = o.clone(); c.material = o.material;
+    o.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+    o.visible = false;
+    addPiece(c, v, w, halfH);
+    return c;
+  }
+  const collapseShape = () => {                        // kształt składania = kształt ugięcia, ok. 110 mm
+    const kmax = Math.max(...V.U1.map(Math.abs));
+    return Array.from(V.U1, (x) => x * 110 / kmax);
+  };
+  function breakJoint(j) {
+    gussets.filter((g) => g.userData.n === j.n).forEach((g) => fallClone(g, new THREE.Vector3(rnd(-80, 80), rnd(60, 160), g.userData.side * rnd(80, 160)),
+      new THREE.Vector3(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)), 1));
+    Ucol = collapseShape();                            // bez tego połączenia kratownica się składa
+    if (j.kind === 'diag') memberMeshes.filter((o) => o.userData.m === j.m).forEach((o) => {
+      const c = fallClone(o, new THREE.Vector3(rnd(-60, 60), rnd(80, 200), o.userData.side * rnd(30, 90)),
+        new THREE.Vector3(rnd(-3, 3), rnd(-3, 3), rnd(-5, 5)), j.m.b / 2);
+      c.material = brokenMat;
+    });
+    for (let q = 0; q < 14; q++) {                     // strzępy papieru i kleju
+      const sp = new THREE.Mesh(boxGeo, paperMat);
+      const [x, y, z] = jointPos(j, q % 2 ? 1 : -1);
+      sp.scale.set(rnd(1, 3), 0.2, rnd(1, 3)); sp.position.set(x, y, z);
+      addPiece(sp, new THREE.Vector3(rnd(-250, 250), rnd(100, 350), rnd(-250, 250)), new THREE.Vector3(rnd(0, 25), rnd(0, 25), rnd(0, 25)), 0.2);
+    }
+    playPop();
+  }
+  function breakNow() {
+    const w = V.weak;
+    broken = { w, t0: performance.now() };
+    brokenMat.color.set(css('--warn'));
+    hangGeo.attributes.position.array.fill(0); hangGeo.attributes.position.needsUpdate = true;   // nić opada razem z ciężarkiem
+    weightV = 0; thudDone = false; tip.hidden = true; unhover();
+    if (w.type === 'joint') { breakJoint(w.j); recolor(); return; }
+    const m = w.m;
+    Ucol = collapseShape();
+    memberMeshes.filter((o) => o.userData.m === m).forEach((o) => {
+      o.visible = false;
+      const side = o.userData.side;
+      const [x1, y1] = pos(m.i), [x2, y2] = pos(m.j);
+      const L = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1);
+      const ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      [[x1, y1, -1], [x2, y2, 1]].forEach(([ex, ey, dir]) => {   // dwie połówki pręta
+        const piece = new THREE.Mesh(boxGeo, brokenMat);
+        piece.scale.set(L / 2 - 1, m.b, m.b);
+        piece.position.set(ex + (-dir) * ux * L / 4, ey + (-dir) * uy * L / 4, side * m.z);
+        piece.rotation.set(0, 0, ang);
+        addPiece(piece, new THREE.Vector3(dir * ux * 90 + rnd(-30, 30), rnd(160, 280), side * rnd(40, 100)),
+          new THREE.Vector3(rnd(-3, 3), rnd(-2, 2), dir * rnd(3, 7)), m.b / 2);
+      });
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      for (let q = 0; q < 10; q++) {                    // drzazgi balsy
+        const sp = new THREE.Mesh(boxGeo, balsaMat);
+        sp.scale.set(0.8, 0.8, rnd(3, 8));
+        sp.position.set(mx, my, side * m.z);
+        addPiece(sp, new THREE.Vector3(rnd(-250, 250), rnd(150, 500), rnd(-200, 200)), new THREE.Vector3(rnd(0, 20), rnd(0, 20), rnd(0, 20)), 0.5);
+      }
+    });
+    playCrack(m.N1 < 0);
+    alarm();
+  }
+  function stepBreak(now, dt) {
+    collapse = Math.min(1, Math.pow((now - broken.t0) / 900, 2));   // składanie przyspiesza
+    update();
+    pieces.forEach((p) => {
+      if (p.rest) return;
+      p.v.y -= G * dt;
+      p.mesh.position.addScaledVector(p.v, dt);
+      p.mesh.rotation.x += p.w.x * dt; p.mesh.rotation.y += p.w.y * dt; p.mesh.rotation.z += p.w.z * dt;
+      const x = p.mesh.position.x, onBench = Math.abs(p.mesh.position.z) < 120;
+      const benchTop = onBench && x >= envAt.xl0 && x <= envAt.xl1 ? envAt.yl
+        : (onBench && x >= envAt.xr0 && x <= envAt.xr1 ? envAt.yr : envAt.floor);
+      if (p.mesh.position.y - p.halfH <= benchTop) { p.mesh.position.y = benchTop + p.halfH; p.rest = true; }
+    });
+    const sc = weight.scale.x, bottom = envAt.floor + 32 * sc;
+    if (weight.position.y > bottom) {
+      weightV -= G * dt; weight.position.y = Math.max(bottom, weight.position.y + weightV * dt);
+      if (weight.position.y <= bottom && !thudDone) { thudDone = true; playThud(); }
+    }
+  }
+  function resetBreak() {
+    if (!broken && !pieces.length) return;
+    pieces.forEach((p) => scene.remove(p.mesh)); pieces.length = 0;
+    memberMeshes.forEach((o) => { o.visible = true; });
+    gussets.forEach((o) => { o.visible = true; }); cross.forEach((o) => { o.visible = true; });
+    broken = null; collapse = 0; Ucol = null;
+    update(); recolor();
+  }
+
+  // ---------- animacja obciążania ----------
+  let loadAnim = null;
+  function runLoad() {
+    resetBreak();
+    const willBreak = massKg >= V.mfail;
+    if (reduce) {
+      loadF = willBreak ? V.mfail / massKg : 1; dropY = 0; applyLoad(V); update(); recolor(); fillPage();
+      if (willBreak) breakNow();
+      return;
+    }
+    play.disabled = true; play.textContent = 'obciążanie…';
+    if (scale === 0) setScale(autoScale());            // bez powiększenia ugięcia animacja byłaby niewidoczna
+    const t0 = performance.now(), DROP = 700, RAMP = 1500, RING = 1400;
+    function finish() {
+      loadAnim = null; play.disabled = false; play.textContent = '▶ Obciąż';
+      recolor(); fillPage();
+    }
+    loadAnim = (now) => {
+      const t = now - t0;
+      if (t < DROP) {                                   // ciężarek opada na nić
+        const k = t / DROP; dropY = 140 * (1 - k * k); loadF = 0;
+      } else if (t < DROP + RAMP) {                     // obciążenie narasta
+        const k = (t - DROP) / RAMP; dropY = 0; loadF = k * k * (3 - 2 * k);
+      } else if (t < DROP + RAMP + RING) {              // lekkie drgania i wygaszanie
+        const s = (t - DROP - RAMP) / 1000; dropY = 0; loadF = 1 + 0.12 * Math.exp(-4 * s) * Math.sin(16 * s);
+      } else { loadF = 1; dropY = 0; }
+      if (massKg * loadF >= V.mfail) {                  // przekroczona nośność: pęka teraz
+        loadF = V.mfail / massKg; applyLoad(V); update(); recolor(true);
+        breakNow(); finish(); return;
+      }
+      applyLoad(V); update(); recolor(true);
+      out.textContent = `×${scale} (${fmt(V.defl * scale, 0)} mm)`;
+      if (t >= DROP + RAMP + RING) finish();
+    };
+  }
+  play.addEventListener('click', () => { if (!loadAnim) runLoad(); });
+
+  // ---------- wybór wersji (także z adresu: kratownica.html#wersja-b) ----------
+  // keepCam = true: przebudowa po zmianie w edytorze, kamera zostaje tam, gdzie użytkownik ją ustawił
+  function selectVersion(id, instant, keepCam) {
+    tip.hidden = true; unhover();
+    document.getElementById('editor').hidden = id !== 'W';
+    if (loadAnim) { loadAnim = null; play.disabled = false; play.textContent = '▶ Obciąż'; }
+    pieces.forEach((p) => scene.remove(p.mesh)); pieces.length = 0; broken = null; collapse = 0; Ucol = null;
+    loadF = 1; dropY = 0;
+    // przy zmianie w edytorze (keepCam) nic nie pęka – widać tylko czerwony alarm; pęka „Obciąż” albo suwak ciężaru
+    const over = !keepCam && massKg >= VERS[id].mfail;
+    if (over) loadF = VERS[id].mfail / massKg;
+    scale = 0; applyLoad(VERS[id]); build(VERS[id]); setScale(mode === 'defl' ? autoScale() : 0);
+    if (!keepCam) goView(curView, instant);
+    if (over) breakNow();
+    if (location.hash !== '#wersja-' + id.toLowerCase()) history.replaceState(null, '', '#wersja-' + id.toLowerCase());
+  }
+  document.querySelectorAll('[data-ver]').forEach((b) => b.addEventListener('click', () => selectVersion(b.dataset.ver)));
+  function fromHash() {
+    const m = /^#wersja-([abcw])$/i.exec(location.hash);
+    return m ? m[1].toUpperCase() : 'C';
+  }
+  window.addEventListener('hashchange', () => { const id = fromHash(); if (id !== V.id) selectVersion(id); });
+
+  // kolory sceny idą za motywem
+  new MutationObserver(() => recolor()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onScheme = () => { recolor(); themeLabel(); };
+  if (mq.addEventListener) mq.addEventListener('change', onScheme); else mq.addListener(onScheme);
+
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 560 ? 44 : 32; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize();
+  selectVersion(fromHash(), true);
+  showMass();
+  let last = performance.now();
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (anim) anim(now);
+    if (loadAnim) loadAnim(now);
+    if (broken) stepBreak(now, dt);
+    controls.update(); renderer.render(scene, camera);
+  });
+})();
+
+</script>
+</body>
+</html>
