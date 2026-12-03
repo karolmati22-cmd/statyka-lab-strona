@@ -317,6 +317,7 @@ main.kr-main { grid-template-columns: minmax(0, 1fr); }
 .kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
 .kr-loadbox input { width: clamp(110px, 20vw, 200px); }
 .kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
 .kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
 .kr-slider input { width: clamp(110px, 22vw, 220px); }
 .kr-slider output { min-width: 6.5em; text-align: right; }
@@ -458,6 +459,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
           <label for="s-mass">ciężar</label>
           <input type="range" id="s-mass" min="0.1" max="6" step="0.1" value="1">
           <output id="o-mass" for="s-mass">1,0 kg · 9,81 N</output>
+          <label for="s-node">w węźle</label>
+          <select id="s-node" title="Węzeł, w którym wisi ciężarek"></select>
         </div>
         <div class="kr-slider">
           <label for="s-def">Ugięcie ×</label>
@@ -899,7 +902,16 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     return { A: prepare(verA()), B: prepare(verB()), C: prepare(verC()) };
   }
 
-  Object.assign(T, { solveTruss, makeJoints, prepare, applyLoad, buildVersions, verA, verB, verC,
+  // wersja A/B/C z ciężarkiem w innym węźle niż w projekcie (k = numer węzła); designLoad pamięta węzeł z projektu
+  const MAKERS = { A: verA, B: verB, C: verC };
+  function withLoad(id, k) {
+    const v = MAKERS[id]();
+    v.designLoad = v.load;
+    if (k >= 0 && k < v.nodes.length) v.load = k;
+    return prepare(v);
+  }
+
+  Object.assign(T, { solveTruss, makeJoints, prepare, applyLoad, buildVersions, withLoad, verA, verB, verC,
     validateModel, custom, buildCustom, toModel, degree });
   globalThis.StatykaTruss = T;
 })();
@@ -1132,10 +1144,13 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         msg.innerHTML = `<b>Tego układu nie da się policzyć:</b><ul>${(result ? result.errors : []).map((e) => `<li>${e}</li>`).join('')}</ul>`
           + '<div>Model 3D i liczby niżej pokazują ostatni poprawny układ.</div>';
       } else {
-        const w = model.nodes.length, m = model.members.length, n = T.degree(model);
+        // pręty tylko rozciągane, które teraz byłyby ściskane, nie pracują – do m liczymy tylko pracujące
+        const off = v.members.filter((x) => x.off).length;
+        const w = model.nodes.length, m = model.members.length - off, n = m + 3 - 2 * w;
         msg.className = 'kr-ed-msg ok';
         msg.innerHTML = `<b>${n === 0 ? 'Statycznie wyznaczalna' : `${n}-krotnie statycznie niewyznaczalna`}</b>: `
-          + `m + r = ${m} + 3 = ${m + 3}, 2w = ${2 * w}. Liczby na prętach to siły N [N] w jednej ścianie dla 1 kg: `
+          + `m + r = ${m} + 3 = ${m + 3}, 2w = ${2 * w}${off ? ` (bez ${off} prętów tylko rozciąganych, które teraz nie pracują)` : ''}. `
+          + 'Liczby na prętach to siły N [N] w jednej ścianie dla 1 kg: '
           + '<span class="kr-ed-key comp">ściskanie (−)</span> <span class="kr-ed-key tens">rozciąganie (+)</span> '
           + `<span class="kr-ed-key zero">zero</span>. Ciężar graniczny: ≈ ${isFinite(v.mfail) ? fmt(v.mfail, v.mfail < 1 ? 2 : 1) + ' kg' : 'brak (ciężarek nad podporą)'}.`;
       }
@@ -1143,7 +1158,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 
     setTool('bar');
     compute(); render();
-    return { result: () => result, model: () => model };
+    // setLoad: zmiana węzła z ciężarkiem z zewnątrz (lista „w węźle” pod modelem 3D), z możliwością cofnięcia
+    return { result: () => result, model: () => model, setLoad: (k) => { snapshot(); model.load = k; commit(); } };
   }
 
   globalThis.StatykaTrussEditor = { create };
@@ -1770,9 +1786,14 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     if (broken) return;                                // ciężarek i nić prowadzi fizyka spadania
     const [lx, ly] = pos(V.load);
     const sc = Math.cbrt(Math.max(0.1, massKg));      // wielkość ciężarka ~ pierwiastek 3. stopnia z masy
-    // C: ciężarek wisi tuż pod węzłem; A i B: z kalenicy przez całą wysokość, hak zawsze ok. 52 mm pod podporami
-    const hookY = (V.hangFromNode ? ly - 52 : -52 - scale * V.defl) + dropY;
-    hangGeo.attributes.position.array.set([lx, ly + V.hangDy, 0, lx, dropY > 0.5 ? ly + V.hangDy - 4 : hookY, 0]);
+    // hak ciężarka ok. 52 mm pod najniższym węzłem (przy ciężarku w węźle górnym nić idzie przez całą wysokość),
+    // razem z ugięciem węzła, w którym wisi ciężarek
+    const y0 = V.nodes[V.load][1], ymin = Math.min(...V.nodes.map((n) => n[1]));
+    const hookY = Math.min(y0, ymin) + (ly - y0) - 52 + dropY;
+    // nić zaczyna się pod belką / poprzeczką z projektu; w innym węźle – pod pasem (pętla przez oba pasy)
+    const moved = V.designLoad !== undefined && V.load !== V.designLoad;
+    const hangDy = moved ? (y0 === ymin ? -1 : -2) : V.hangDy;
+    hangGeo.attributes.position.array.set([lx, ly + hangDy, 0, lx, dropY > 0.5 ? ly + hangDy - 4 : hookY, 0]);
     hangGeo.attributes.position.needsUpdate = true;
     weight.scale.setScalar(sc);
     weight.position.set(lx, hookY - 38 * sc, 0);
@@ -1853,15 +1874,27 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
   const ROLE = { 'pas górny': 'pas górny', 'pas dolny': 'pas dolny', 'krokiew': 'krokwie', 'słupek': 'słupki',
     'słupek środkowy': 'słupek środkowy', 'krzyżulec': 'krzyżulce', 'wieszak': 'wieszak', 'pręt': 'pręty',
     'krzyżulec na krzyż': 'krzyżulce na krzyż', 'pręt tylko rozciągany': 'pręty tylko rozciągane' };
+  // lista „w węźle”: wszystkie węzły wersji, zaznaczony ten z ciężarkiem; węzeł z projektu ma dopisek
+  function fillNodeSelect() {
+    const s = document.getElementById('s-node'), design = V.designLoad !== undefined ? V.designLoad : V.load;
+    s.innerHTML = V.nodes.map((n, k) => `<option value="${k}"${k === V.load ? ' selected' : ''}>${n[2]}${
+      V.id !== 'W' && k === design ? ' (projekt)' : ''}${k === V.A || k === V.Eidx ? ' – nad podporą' : ''}</option>`).join('');
+  }
   function fillPage() {
-    document.getElementById('spec').innerHTML = [`wersja <b>${V.id}</b> · ${V.title}`, ...V.spec, `obciążenie <b>${fmtKg(massKg)}</b>`]
+    document.getElementById('spec').innerHTML = [`wersja <b>${V.id}</b> · ${V.title}`, ...V.spec,
+      `obciążenie <b>${fmtKg(massKg)}</b> w węźle <b>${V.nodes[V.load][2]}</b>`]
       .map((s) => `<span>${s}</span>`).join('');
+    fillNodeSelect();
     document.getElementById('f-fail').textContent = isFinite(V.mfail) ? '≈ ' + fmtKg(V.mfail) : 'brak';
     document.getElementById('f-fail-s').textContent = !isFinite(V.mfail) ? 'ciężarek wisi nad podporą – pręty bez sił'
       : V.weak.type === 'joint'
         ? `pierwszy puści klej: ${V.weak.j.group}`
         : `pierwszy: ${V.weak.m.role} ${V.nodes[V.weak.m.i][2]}–${V.nodes[V.weak.m.j][2]}, ${V.weak.m.N1 < 0 ? 'wyboczenie' : 'zerwanie'}`;
-    document.getElementById('notes').innerHTML = V.notes.map((s) => `<p>${s}</p>`).join('');
+    const movedNote = V.designLoad !== undefined && V.load !== V.designLoad
+      ? [`<b>Ciężarek przeniesiony</b> z węzła ${V.nodes[V.designLoad][2]} (projekt) do węzła ${V.nodes[V.load][2]}. Wieszamy go pętlą przez oba pasy tuż przy węźle – nie w połowie pręta ani na środku poprzeczki 2x2, bo tam listewka pęka od zginania. `
+        + (isFinite(V.mfail) ? `Ciężar graniczny w tym miejscu: ok. ${fmtKg(V.mfail)}.` : 'Węzeł jest nad podporą, więc pręty nie dostają sił.')]
+      : [];
+    document.getElementById('notes').innerHTML = [...movedNote, ...V.notes].map((s) => `<p>${s}</p>`).join('');
     document.getElementById('f-mass').textContent = V.mass;
     document.getElementById('f-mass-s').textContent = V.massInfo || 'balsa, nakładki, klej i nici';
     document.getElementById('f-def').textContent = fmt(V.defl, 2) + ' mm';
@@ -2033,6 +2066,15 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     applyLoad(V); update(); recolor(); fillPage();
     setScale(scale > 0 ? Math.min(scale, Math.max(1, Math.round(150 / V.defl))) : 0);   // rysunek ugięcia max ok. 150 mm
     if (over) breakNow();
+  });
+
+  // ---------- węzeł z ciężarkiem ----------
+  // A/B/C: wersja liczona od nowa z ciężarkiem w wybranym węźle; W: zmiana w modelu edytora (z „Cofnij”)
+  document.getElementById('s-node').addEventListener('change', (e) => {
+    const k = +e.target.value;
+    if (V.id === 'W') { editor.setLoad(k); return; }   // edytor sam przelicza i przebudowuje scenę (onChange)
+    VERS[V.id] = T.withLoad(V.id, k);
+    selectVersion(V.id, true, true);
   });
 
   // ---------- dźwięk (Web Audio, syntezowany na żywo) ----------
