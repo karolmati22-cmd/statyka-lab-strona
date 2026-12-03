@@ -553,8 +553,16 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     for (let k = 0; k < 8; k++) members.push({ i: b(k), j: b(k + 1), b: 2, role: 'pas dolny', z: 31 });
     for (let k = 0; k < 9; k++) members.push({ i: b(k), j: t(k), b: 3, role: k === 4 ? 'słupek środkowy' : 'słupek', z: 30.5 });
     for (let k = 0; k < 4; k++) {
-      members.push({ i: t(k), j: b(k + 1), b: 2, role: 'krzyżulec', z: 31 });
-      members.push({ i: t(8 - k), j: b(7 - k), b: 2, role: 'krzyżulec', z: 31 });
+      // w polach z krzyżem (k ≥ 1) krzyżulec główny też pracuje tylko na rozciąganie: ściskany 2x2 wyboczyłby się przy 1,1 N
+      members.push({ i: t(k), j: b(k + 1), b: 2, role: 'krzyżulec', z: 31, tension: k > 0 });
+      members.push({ i: t(8 - k), j: b(7 - k), b: 2, role: 'krzyżulec', z: 31, tension: k > 0 });
+    }
+    // krzyżulce na krzyż w 6 środkowych polach (2026-12-03): pracują tylko na rozciąganie (tension: true).
+    // Przy ciężarze w środku są ściskane, więc nie pracują; przy ciężarze z boku przejmują siłę zamiast
+    // ściskanego krzyżulca głównego (ten wyboczyłby się już przy 1,1 N). Skrajne pola ich nie potrzebują.
+    for (let k = 1; k < 4; k++) {
+      members.push({ i: b(k), j: t(k + 1), b: 2, role: 'krzyżulec na krzyż', z: 31, tension: true });
+      members.push({ i: b(8 - k), j: t(7 - k), b: 2, role: 'krzyżulec na krzyż', z: 31, tension: true });
     }
     // poprzeczki łączące dwie ściany (tylko do rysunku 3D)
     const crosses = [];
@@ -562,18 +570,19 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     crosses.push({ n: b(0), dx: 3, dy: 0, w: 2, h: 2, len: 60, info: 'poprzeczka dolna 2x2' });
     crosses.push({ n: b(8), dx: -3, dy: 0, w: 2, h: 2, len: 60, info: 'poprzeczka dolna 2x2' });
     crosses.push({ n: b(4), dx: 0, dy: 5, w: 4, h: 8, len: 64, info: 'belka 4x8 leżąca na pasach – na niej wisi ciężarek' });
-    // nakładki z papieru: obrys względem węzła [mm]
+    // nakładki z papieru: obrys względem węzła [mm]; tam, gdzie dochodzą krzyżulce z obu stron – symetryczne
     const gus = [];
-    for (let k = 0; k < 4; k++) {
+    const topBoth = [[-18, 2], [18, 2], [18, -10], [12, -16], [-12, -16], [-18, -10]];
+    const botBoth = [[-18, -1], [18, -1], [18, 10], [12, 16], [-12, 16], [-18, 10]];
+    for (let k = 0; k < 2; k++) {                     // F, T1 (i H, T6): krzyżulec tylko z jednej strony
       const x0 = k === 0 ? -1.5 : -5;
       gus.push([t(k), [[x0, 2], [18, 2], [18, -10], [12, -16], [x0, -16]]]);
       gus.push([t(8 - k), [[-x0, 2], [-18, 2], [-18, -10], [-12, -16], [-x0, -16]]]);
     }
-    for (let k = 1; k < 4; k++) {
-      gus.push([b(k), [[5, -1], [-18, -1], [-18, 10], [-12, 16], [5, 16]]]);
-      gus.push([b(8 - k), [[-5, -1], [18, -1], [18, 10], [12, 16], [-5, 16]]]);
-    }
-    gus.push([b(4), [[-18, -1], [18, -1], [18, 10], [12, 16], [-12, 16], [-18, 10]]]);
+    for (let k = 2; k < 4; k++) { gus.push([t(k), topBoth]); gus.push([t(8 - k), topBoth]); }   // T2, T3, T4, T5
+    gus.push([t(4), topBoth]);                        // G: dochodzą tu dwa krzyżulce na krzyż
+    for (let k = 1; k < 4; k++) { gus.push([b(k), botBoth]); gus.push([b(8 - k), botBoth]); }   // B1…B6
+    gus.push([b(4), botBoth]);
     gus.push([b(0), [[-6, -1], [12, -1], [12, 6], [6, 12], [-1.5, 12], [-1.5, 1], [-6, 1]]]);
     gus.push([b(8), [[6, -1], [-12, -1], [-12, 6], [-6, 12], [1.5, 12], [1.5, 1], [6, 1]]]);
     const threads = [];
@@ -583,13 +592,14 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     threads.push([b(8), [0, 1, -29], t(8), [0, -2, 29]], [b(8), [0, 1, 29], t(8), [0, -2, -29]]);
     return {
       id: 'C', title: 'pasy równoległe', H, nodes, members, A: b(0), Eidx: b(8), load: b(4), hangDy: 1, hangFromNode: true,
-      crosses, gus, gusInfo: 'nakładka z papieru 80 g/m²', threads, mass: '≈ 14 g',
+      crosses, gus, gusInfo: 'nakładka z papieru 80 g/m²', threads, mass: '≈ 16 g',
       jointSpec: { diag: 14 },
       spec: ['L <b>1000 mm</b> (ławki 960)', 'H <b>120 mm</b>', '8 × <b>122,5 mm</b>'],
       notes: ['Ciężarek wisi na nici zaczepionej o belkę 4x8, która leży na pasach dolnych w środkowym węźle C. Każda z dwóch ścian bierze połowę, czyli 4,9 N.',
         'Pas górny jest ściskany i najbardziej narażony na wyboczenie, dlatego ma przekrój 4x4. Pas dolny i ukośne krzyżulce są rozciągane, więc wystarcza im 2x2. Pionowe słupki są ściskane siłą 2,45 N i muszą mieć 3x3, bo 2x2 wyboczyłby się już przy 2,28 N.',
         'Najcięższa z trzech wersji, bo przy poziomych pasach słupki i krzyżulce przenoszą prawdziwe siły i potrzebują nakładek w każdym węźle.',
-        'Belka 4x8 leży na pasach, więc ciężar dociska ją do nich i klej jest ściskany. Przyklejona pod pasami wisiałaby na samym kleju i puściłaby już przy ok. 0,8 kg. Środkowy słupek stoi na belce.'],
+        'Belka 4x8 leży na pasach, więc ciężar dociska ją do nich i klej jest ściskany. Przyklejona pod pasami wisiałaby na samym kleju i puściłaby już przy ok. 0,8 kg. Środkowy słupek stoi na belce.',
+        'W 6 środkowych polach są krzyżulce na krzyż. Przy ciężarze w środku nie pracują (byłyby ściskane), ale gdy ciężar zawiśnie w innym węźle, przejmują siłę zamiast ściskanego krzyżulca 2x2. Bez nich ciężar w B3 albo T3 złamałby kratownicę już przy 0,43 kg; z nimi każdy węzeł trzyma co najmniej ok. 2,4 kg.'],
     };
   }
 
@@ -676,9 +686,10 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     v.members.forEach((m) => {
       const [x1, y1] = v.nodes[m.i], [x2, y2] = v.nodes[m.j];
       const L = Math.hypot(x2 - x1, y2 - y1), c = (x2 - x1) / L, s = (y2 - y1) / L, k = T.E * m.b * m.b / L;
+      Object.assign(m, { L, c, s });
+      if (m.off) return;                                      // pręt wyłączony (tylko rozciągany, a byłby ściskany)
       const d = [2 * m.i, 2 * m.i + 1, 2 * m.j, 2 * m.j + 1], w = [-c, -s, c, s];
       for (let a = 0; a < 4; a++) for (let q = 0; q < 4; q++) K[d[a]][d[q]] += k * w[a] * w[q];
-      Object.assign(m, { L, c, s });
     });
     F[2 * v.load + 1] = -P;                                   // ciężar w dół
     const Kfull = K.map((row) => row.slice());                // kopia do policzenia reakcji
@@ -703,7 +714,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     for (let r = n - 1; r >= 0; r--) { let s = F[r]; for (let c2 = r + 1; c2 < n; c2++) s -= K[r][c2] * u[c2]; u[r] = s / K[r][r]; }
     v.members.forEach((m) => {
       const du = (u[2 * m.j] - u[2 * m.i]) * m.c + (u[2 * m.j + 1] - u[2 * m.i + 1]) * m.s;
-      m.N = T.E * m.b * m.b / m.L * du;                       // + rozciąganie, − ściskanie
+      m.du = du;                                              // wydłużenie (+) albo skrócenie (−) odległości końców
+      m.N = m.off ? 0 : T.E * m.b * m.b / m.L * du;           // + rozciąganie, − ściskanie; wyłączony nie przenosi siły
       if (Math.abs(m.N) < 1e-6) m.N = 0;
       const I = Math.pow(m.b, 4) / 12;
       m.Pkr = Math.PI * Math.PI * T.E * I / (m.L * m.L);
@@ -726,7 +738,7 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     const J = [], js = v.jointSpec || {};
     const nm = (i) => v.nodes[i][2];
     if (js.diag) v.members.forEach((m) => {                   // rozciągany krzyżulec: czoło + nakładka z papieru
-      if (m.role !== 'krzyżulec' || m.N1 <= 1e-6) return;
+      if (!m.role.startsWith('krzyżulec') || m.N1 <= 1e-6) return;   // także krzyżulce na krzyż
       [m.i, m.j].forEach((n) => J.push({
         kind: 'diag', n, m, other: n === m.i ? m.j : m.i, group: 'końce krzyżulców',
         label: `koniec krzyżulca ${nm(m.i)}–${nm(m.j)} przy ${nm(n)}`, d1: m.N1,
@@ -757,7 +769,27 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 
   // liczy wersję dla 1 kg i zapamiętuje wyniki bazowe, najsłabszy element i ciężar graniczny
   function prepare(v) {
-    solveTruss(v);
+    // pręty tylko rozciągane (tension: true, np. krzyżulce na krzyż): liczymy, wyłączamy te, które wyszły ściskane,
+    // włączamy z powrotem te wyłączone, których końce się oddalają (byłyby rozciągane) – aż nic się nie zmienia
+    v.members.forEach((m) => { m.off = false; });
+    for (let it = 0; it < 30; it++) {
+      solveTruss(v);
+      if (v.error) break;
+      let changed = false;
+      v.members.forEach((m) => {
+        if (!m.tension) return;
+        if (!m.off && m.N < -1e-9) { m.off = true; changed = true; }
+        else if (m.off && m.du > 1e-12) { m.off = false; changed = true; }
+      });
+      if (!changed) break;
+    }
+    // pręty tylko rozciągane z siłą zero wyłączamy, o ile układ nie staje się mechanizmem – wtedy pracujące pręty
+    // tworzą kratownicę statycznie wyznaczalną i krok po kroku da się ją policzyć metodą węzłów (siły się nie zmieniają)
+    if (!v.error) v.members.forEach((m) => {
+      if (!m.tension || m.off || Math.abs(m.N) > 1e-9) return;
+      m.off = true; solveTruss(v);
+      if (v.error) { m.off = false; solveTruss(v); }
+    });
     if (v.error) return v;                                    // mechanizm: nie ma czego zapamiętywać
     v.U1 = v.U.slice(); v.defl1 = v.defl; v.dn1 = v.dn.slice();
     v.members.forEach((m) => { m.N1 = m.N; m.util1 = m.util; });
@@ -803,7 +835,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
   // zamienia model z edytora na wersję taką jak A–C (do obliczeń i do sceny 3D)
   function custom(model) {
     const nodes = model.nodes.map((p, k) => [p.x, p.y, 'W' + (k + 1)]);
-    const members = model.members.map((mb) => ({ i: mb.i, j: mb.j, b: mb.b, role: 'pręt', z: WALLS / 2 - mb.b / 2 }));
+    const members = model.members.map((mb) => ({ i: mb.i, j: mb.j, b: mb.b, role: mb.t ? 'pręt tylko rozciągany' : 'pręt',
+      z: WALLS / 2 - mb.b / 2, tension: !!mb.t }));
     const ys = nodes.map((nd) => nd[1]), H = Math.max(...ys) - Math.min(...ys);
     // poprzeczka 2x2 łącząca ściany w każdym węźle (do rysunku 3D i masy)
     const crosses = nodes.map((_, n) => ({ n, dx: 0, dy: 0, w: 2, h: 2, len: WALLS, info: 'poprzeczka 2x2 łącząca ściany' }));
@@ -846,7 +879,7 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
   function toModel(v) {
     return {
       nodes: v.nodes.map(([x, y]) => ({ x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 })),
-      members: v.members.map((m) => ({ i: m.i, j: m.j, b: m.b })),
+      members: v.members.map((m) => (m.tension ? { i: m.i, j: m.j, b: m.b, t: true } : { i: m.i, j: m.j, b: m.b })),
       A: v.A, E: v.Eidx, load: v.load,
     };
   }
@@ -1141,7 +1174,9 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
   const Nsym = (v, m) => `N<sub>${mName(v, m)}</sub>`;
   const away = (m, k) => (m.i === k ? [m.c, m.s] : [-m.c, -m.s]);   // kierunek pręta patrząc od węzła k
   const kind = (N) => (Math.abs(N) < 5e-4 ? 'pręt zerowy' : (N > 0 ? 'rozciąganie' : 'ściskanie'));
-  const degree = (v) => v.members.length + 3 - 2 * v.nodes.length;
+  // pręty, które przy tym obciążeniu pracują; pręt „tylko rozciągany”, który byłby ściskany (m.off), jest pomijany
+  const active = (v) => v.members.filter((m) => !m.off);
+  const degree = (v) => active(v).length + 3 - 2 * v.nodes.length;
 
   // reakcje z równań równowagi całej kratownicy (obciążenie tylko pionowe P w węźle load)
   function reactions(v, P) {
@@ -1168,7 +1203,7 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
   // na kierunek do nich prostopadły.
   function findCuts(v) {
     if (v._cuts) return v._cuts;                     // wynik zapamiętany na wersji (liczy się raz)
-    const W = v.nodes.length, M = v.members, adj = v.nodes.map(() => []);
+    const W = v.nodes.length, M = active(v), adj = v.nodes.map(() => []);
     M.forEach((m) => { adj[m.i].push([m, m.j]); adj[m.j].push([m, m.i]); });
     const parts = (skip) => {                          // numer części dla każdego węzła po usunięciu prętów skip
       const id = new Array(W).fill(-1); let c = 0;
@@ -1233,7 +1268,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
   function solveByJoints(v, P = T.P1) {
     const R = reactions(v, P), F = external(v, R, P);
     const N = new Map(), order = [];
-    const atNode = (k) => v.members.filter((m) => m.i === k || m.j === k);
+    v.members.forEach((m) => { if (m.off) N.set(m, 0); });          // wyłączone pręty: siła zero, znana od razu
+    const atNode = (k) => active(v).filter((m) => m.i === k || m.j === k);
     // kolejność szukania: najpierw podpory (tam zwykle zaczyna się w zeszycie), potem reszta po numerach
     const tryOrder = [v.A, v.Eidx, ...v.nodes.map((_, k) => k).filter((k) => k !== v.A && k !== v.Eidx)];
     let stuck = false;
@@ -1365,9 +1401,14 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
     h += step(1, 'Dane i geometria prętów', b1);
 
     // ---- krok 2: stopień wyznaczalności ----
-    const w = v.nodes.length, mm = v.members.length;
+    const w = v.nodes.length, mm = active(v).length, offs = v.members.filter((m) => m.off);
     let b2 = hint('Po co: w każdym węźle mamy 2 równania (ΣX = 0, ΣY = 0), czyli razem 2w równań. Niewiadome to siły w m prętach i r = 3 reakcje '
       + '(przegub A daje 2, przesuw E daje 1). Gdy niewiadomych jest tyle co równań, siły wynikają z samej statyki.');
+    if (offs.length) {
+      b2 += hint(`<b>Pręty, które teraz nie pracują:</b> ${offs.map((m) => mName(v, m)).join(', ')}. To krzyżulce na krzyż, które pracują tylko na rozciąganie `
+        + '(cienki pręt 2x2 przy ściskaniu od razu by się wyboczył). Przy tym obciążeniu byłyby ściskane, więc ich nie liczymy: N = 0 i nie wchodzą do m. '
+        + 'Zaczną pracować, gdy ciężar zawiśnie w innym węźle.');
+    }
     b2 += line(`węzły w = <b>${w}</b>,   pręty m = <b>${mm}</b>,   reakcje r = 2 + 1 = <b>3</b>`);
     b2 += line(`n = m + r − 2w = ${mm} + 3 − 2·${w} = ${mm + 3} − ${2 * w} = <b>${deg}</b>`, true);
     b2 += hint(deg === 0
@@ -1463,7 +1504,7 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
       h += step(5, 'Kontrola', b5);
 
       // ---- krok 6: metoda Rittera ----
-      const withCut = v.members.map((m, i) => ({ m, i, r: ritterFor(v, m, F) })).filter((o) => o.r);
+      const withCut = v.members.map((m, i) => ({ m, i, r: m.off ? null : ritterFor(v, m, F) })).filter((o) => o.r);
       let b6r = hint('Po co: metoda Rittera daje siłę w wybranym pręcie od razu, bez liczenia węzłów po kolei. Przecinamy kratownicę przez 3 pręty '
         + '(w tym szukany) tak, żeby rozpadła się na dwie części, i dla jednej z nich piszemy równanie momentów względem punktu, w którym przecinają się '
         + 'osie dwóch pozostałych prętów. To dobra kontrola metody węzłów i najszybsza droga do siły w pasie w środku przęsła.');
@@ -1475,9 +1516,9 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
         b6r += `<label class="kr-ed-lbl" style="margin:4px 0 8px">pręt <select data-ritter>${withCut.map((o) =>
           `<option value="${o.i}"${o === def ? ' selected' : ''}>${mName(v, o.m)} (${o.m.role}, ${fmt(o.m.N1)} N)</option>`).join('')}</select></label>`;
         b6r += `<div data-ritter-out>${ritterBlock(v, def.r, N.has(def.m) ? N.get(def.m) : def.m.N1)}</div>`;
-        if (withCut.length < v.members.length) {
-          const none = v.members.filter((m) => !withCut.some((o) => o.m === m)).map((m) => mName(v, m)).join(', ');
-          b6r += hint(`Na liście jest ${withCut.length} z ${v.members.length} prętów. Dla prętów ${none} nie ma przekroju przez dokładnie 3 pręty `
+        if (withCut.length < active(v).length) {
+          const none = active(v).filter((m) => !withCut.some((o) => o.m === m)).map((m) => mName(v, m)).join(', ');
+          b6r += hint(`Na liście jest ${withCut.length} z ${active(v).length} pracujących prętów. Dla prętów ${none} nie ma przekroju przez dokładnie 3 pręty `
             + 'z punktem Rittera, który by je wyodrębnił (np. wszystkie 3 przecięte pręty schodzą się w jednym węźle) – tam zostaje metoda węzłów.');
         }
       }
@@ -1810,7 +1851,8 @@ table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
 
   // ---------- liczby, tabele, opis ----------
   const ROLE = { 'pas górny': 'pas górny', 'pas dolny': 'pas dolny', 'krokiew': 'krokwie', 'słupek': 'słupki',
-    'słupek środkowy': 'słupek środkowy', 'krzyżulec': 'krzyżulce', 'wieszak': 'wieszak', 'pręt': 'pręty' };
+    'słupek środkowy': 'słupek środkowy', 'krzyżulec': 'krzyżulce', 'wieszak': 'wieszak', 'pręt': 'pręty',
+    'krzyżulec na krzyż': 'krzyżulce na krzyż', 'pręt tylko rozciągany': 'pręty tylko rozciągane' };
   function fillPage() {
     document.getElementById('spec').innerHTML = [`wersja <b>${V.id}</b> · ${V.title}`, ...V.spec, `obciążenie <b>${fmtKg(massKg)}</b>`]
       .map((s) => `<span>${s}</span>`).join('');
