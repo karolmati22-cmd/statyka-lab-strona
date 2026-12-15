@@ -441,9 +441,31 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-fig-react { stroke: var(--react); stroke-width: 2; }
 .ku-fig-head-r { fill: var(--react); }
 .ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
-.ku-fig-txt { fill: var(--ink); font-size: 14px; font-weight: 600; }
-.ku-fig-txt-r { fill: var(--react); font-size: 14px; font-weight: 600; }
-.ku-fig-txt-d { fill: var(--muted); font-size: 13px; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
 @media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
 </style>
 </head>
@@ -462,6 +484,14 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 </header>
 
 <main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
 
   <!-- ====================== wstęp ====================== -->
   <section class="card ku-card">
@@ -469,8 +499,8 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     <p>Dla studentów budownictwa Politechniki Bydgoskiej (studia inżynierskie). Lekcje idą w kolejności zajęć:
       semestr 1 to <b>Mechanika teoretyczna</b>, semestr 2 to pierwsza część <b>Wytrzymałości materiałów I</b>.
       Zakres jest wzięty z kart przedmiotów (nabór 2026/27) i z projektów, które oddaje się na zaliczenie.</p>
-    <p>Każda lekcja ma ten sam układ: po co to jest, teoria w kilku zdaniach, przykład rozpisany jak w zeszycie,
-      typowe błędy, zadanie do samodzielnego rozwiązania i sprawdzenie w narzędziu ze Statyka Lab.</p>
+    <p>Każda lekcja ma ten sam układ: po co to jest, teoria z rysunkami, model, którym możesz poruszać,
+      przykład rozpisany jak w zeszycie, typowe błędy, zadanie ze sprawdzaniem odpowiedzi i sprawdzenie w narzędziu ze Statyka Lab.</p>
     <p class="ku-small">Oznaczenia przy lekcjach: <span class="ku-badge ku-done">gotowa</span> lekcja jest napisana,
       <span class="ku-badge ku-todo">w przygotowaniu</span> lekcja jest dopiero w planie,
       <span class="ku-badge ku-tool">narzędzie</span> temat da się już przeliczyć w Statyka Lab.</p>
@@ -542,6 +572,40 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     <div class="eq">ΣM<sub>O</sub> = 0 &nbsp;&nbsp; suma momentów względem dowolnego punktu O</div>
     <p>Trzy równania pozwalają znaleźć trzy niewiadome. Jeśli podpory dają razem dokładnie trzy reakcje (i belka nie może się ruszyć),
       belka jest <b>statycznie wyznaczalna</b>.</p>
+
+    <p><b>Podpory.</b> Każda podpora blokuje jakiś ruch belki, a w zamian daje reakcję w tym kierunku. Fioletowe strzałki to reakcje.</p>
+    <svg class="ku-fig" viewBox="0 0 640 190" role="img" aria-label="Trzy rodzaje podpór: przesuwna daje V, nieprzesuwna daje V i H, utwierdzenie daje V, H i M">
+      <!-- przesuwna -->
+      <line x1="40" y1="60" x2="170" y2="60" class="ku-fig-beam"/>
+      <path d="M105 60L91 80H119Z" class="ku-fig-sup"/>
+      <line x1="85" y1="86" x2="125" y2="86" class="ku-fig-sup"/>
+      <line x1="105" y1="140" x2="105" y2="92" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="113" y="130" class="ku-fig-txt-r">V</text>
+      <text x="105" y="170" text-anchor="middle" class="ku-fig-txt">przesuwna</text>
+      <text x="105" y="186" text-anchor="middle" class="ku-fig-txt-d">1 reakcja</text>
+      <!-- nieprzesuwna -->
+      <line x1="250" y1="60" x2="380" y2="60" class="ku-fig-beam"/>
+      <path d="M315 60L301 84H329Z" class="ku-fig-sup"/>
+      <line x1="295" y1="84" x2="335" y2="84" class="ku-fig-sup"/>
+      <line x1="315" y1="140" x2="315" y2="90" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="323" y="130" class="ku-fig-txt-r">V</text>
+      <line x1="212" y1="60" x2="246" y2="60" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="216" y="50" class="ku-fig-txt-r">H</text>
+      <text x="315" y="170" text-anchor="middle" class="ku-fig-txt">nieprzesuwna</text>
+      <text x="315" y="186" text-anchor="middle" class="ku-fig-txt-d">2 reakcje</text>
+      <!-- utwierdzenie -->
+      <line x1="480" y1="20" x2="480" y2="100" class="ku-fig-sup"/>
+      <path d="M480 28l-10 10M480 44l-10 10M480 60l-10 10M480 76l-10 10M480 92l-10 10" class="ku-fig-sup"/>
+      <line x1="480" y1="60" x2="610" y2="60" class="ku-fig-beam"/>
+      <line x1="494" y1="140" x2="494" y2="68" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="502" y="130" class="ku-fig-txt-r">V</text>
+      <line x1="430" y1="60" x2="464" y2="60" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="434" y="50" class="ku-fig-txt-r">H</text>
+      <path d="M520 84A26 26 0 0 0 520 36" class="ku-fig-react ku-fig-nofill" marker-end="url(#ku-arr-r)"/>
+      <text x="552" y="44" class="ku-fig-txt-r">M</text>
+      <text x="530" y="170" text-anchor="middle" class="ku-fig-txt">utwierdzenie</text>
+      <text x="530" y="186" text-anchor="middle" class="ku-fig-txt-d">3 reakcje</text>
+    </svg>
     <table class="calc ku-table">
       <tr><th>Podpora</th><th>Co blokuje</th><th>Reakcje</th></tr>
       <tr><td>przegubowa przesuwna</td><td>ruch w pionie</td><td>V</td></tr>
@@ -551,18 +615,102 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     <p><b>Moment siły</b> względem punktu to siła razy ramię, czyli odległość punktu od linii działania siły.
       Umowa znaków w tej lekcji: moment kręcący przeciwnie do ruchu wskazówek zegara jest dodatni, siły w górę i w prawo są dodatnie.
       Umowa może być inna, byle ta sama w całym równaniu.</p>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Ta sama siła 10 kN na ramieniu 4 m daje moment 40 kNm, a na ramieniu 2 m daje 20 kNm">
+      <!-- lewy: ramię 4 m (1 m = 50 px) -->
+      <line x1="40" y1="100" x2="240" y2="100" class="ku-fig-beam"/>
+      <circle cx="40" cy="100" r="6" class="ku-fig-dot"/>
+      <text x="22" y="92" class="ku-fig-txt">O</text>
+      <line x1="240" y1="36" x2="240" y2="96" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="248" y="50" class="ku-fig-txt">10 kN</text>
+      <path d="M16 82A30 30 0 0 1 64 82" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <line x1="40" y1="128" x2="240" y2="128" class="ku-fig-dim"/>
+      <line x1="40" y1="120" x2="40" y2="136" class="ku-fig-dim"/>
+      <line x1="240" y1="120" x2="240" y2="136" class="ku-fig-dim"/>
+      <text x="140" y="146" text-anchor="middle" class="ku-fig-txt-d">ramię 4 m</text>
+      <text x="140" y="166" text-anchor="middle" class="ku-fig-txt-a">M = 10 · 4 = 40 kNm</text>
+      <!-- prawy: ramię 2 m -->
+      <line x1="380" y1="100" x2="580" y2="100" class="ku-fig-beam"/>
+      <circle cx="380" cy="100" r="6" class="ku-fig-dot"/>
+      <text x="362" y="92" class="ku-fig-txt">O</text>
+      <line x1="480" y1="36" x2="480" y2="96" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="488" y="50" class="ku-fig-txt">10 kN</text>
+      <path d="M356 82A30 30 0 0 1 404 82" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <line x1="380" y1="128" x2="480" y2="128" class="ku-fig-dim"/>
+      <line x1="380" y1="120" x2="380" y2="136" class="ku-fig-dim"/>
+      <line x1="480" y1="120" x2="480" y2="136" class="ku-fig-dim"/>
+      <text x="430" y="146" text-anchor="middle" class="ku-fig-txt-d">ramię 2 m</text>
+      <text x="430" y="166" text-anchor="middle" class="ku-fig-txt-a">M = 10 · 2 = 20 kNm</text>
+    </svg>
+    <p class="ku-small">Ta sama siła, dwa razy krótsze ramię, dwa razy mniejszy moment. Niebieski łuk pokazuje, w którą stronę siła obraca belkę wokół punktu O.</p>
+
     <p><b>Obciążenie ciągłe</b> q [kN/m] na odcinku o długości a zastępujesz do liczenia reakcji jedną siłą Q = q · a,
       przyłożoną w środku tego odcinka.</p>
+    <svg class="ku-fig" viewBox="0 0 640 150" role="img" aria-label="Obciążenie ciągłe 4 kN/m na 6 m zastąpione siłą 24 kN w środku odcinka">
+      <line x1="40" y1="90" x2="280" y2="90" class="ku-fig-beam"/>
+      <line x1="40" y1="46" x2="280" y2="46" class="ku-fig-load"/>
+      <line x1="40" y1="46" x2="40" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="100" y1="46" x2="100" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="160" y1="46" x2="160" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="220" y1="46" x2="220" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="280" y1="46" x2="280" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="160" y="34" text-anchor="middle" class="ku-fig-txt">q = 4 kN/m</text>
+      <line x1="40" y1="118" x2="280" y2="118" class="ku-fig-dim"/>
+      <line x1="40" y1="110" x2="40" y2="126" class="ku-fig-dim"/>
+      <line x1="280" y1="110" x2="280" y2="126" class="ku-fig-dim"/>
+      <text x="160" y="138" text-anchor="middle" class="ku-fig-txt-d">a = 6 m</text>
+      <text x="320" y="96" text-anchor="middle" class="ku-fig-txt">=</text>
+      <line x1="360" y1="90" x2="600" y2="90" class="ku-fig-beam"/>
+      <line x1="480" y1="26" x2="480" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="490" y="40" class="ku-fig-txt">Q = 4 · 6 = 24 kN</text>
+      <line x1="360" y1="118" x2="600" y2="118" class="ku-fig-dim"/>
+      <line x1="360" y1="110" x2="360" y2="126" class="ku-fig-dim"/>
+      <line x1="480" y1="110" x2="480" y2="126" class="ku-fig-dim"/>
+      <line x1="600" y1="110" x2="600" y2="126" class="ku-fig-dim"/>
+      <text x="420" y="138" text-anchor="middle" class="ku-fig-txt-d">3 m</text>
+      <text x="540" y="138" text-anchor="middle" class="ku-fig-txt-d">3 m</text>
+    </svg>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Przesuń siłę po belce (palcem, myszką albo suwakiem) i zmień jej wartość. Reakcje i równania przeliczają się od razu.
+      Sprawdź, co się dzieje, gdy siła stanie nad podporą, w połowie rozpiętości i na przewieszeniu za podporą B.</p>
+    <div class="ku-widget">
+      <svg id="ku-w-svg" class="ku-fig ku-w-svg" viewBox="0 0 640 240" role="img" aria-label="Interaktywna belka: podpory A i B w rozstawie 7 m, przesuwana siła P i reakcje liczone na żywo">
+        <line x1="50" y1="90" x2="590" y2="90" class="ku-fig-beam"/>
+        <path d="M50 90L36 114H64Z" class="ku-fig-sup"/>
+        <line x1="30" y1="114" x2="70" y2="114" class="ku-fig-sup"/>
+        <path d="M470 90L456 110H484Z" class="ku-fig-sup"/>
+        <line x1="450" y1="116" x2="490" y2="116" class="ku-fig-sup"/>
+        <text x="30" y="82" class="ku-fig-txt">A</text>
+        <text x="478" y="82" class="ku-fig-txt">B</text>
+        <!-- siła P: położenie ustawia kurs.js -->
+        <line id="ku-w-force" x1="290" y1="34" x2="290" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <circle id="ku-w-handle" cx="290" cy="26" r="10" class="ku-w-handle"/>
+        <text id="ku-w-plabel" x="304" y="32" class="ku-fig-txt">P = 30 kN</text>
+        <!-- reakcje -->
+        <line id="ku-w-ra" x1="50" y1="170" x2="50" y2="124" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+        <text id="ku-w-ralabel" x="59" y="150" class="ku-fig-txt-r">V_A</text>
+        <line id="ku-w-rb" x1="470" y1="170" x2="470" y2="124" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+        <text id="ku-w-rblabel" x="479" y="150" class="ku-fig-txt-r">V_B</text>
+        <!-- ramię siły względem A -->
+        <line id="ku-w-arm" x1="50" y1="214" x2="290" y2="214" class="ku-fig-acc"/>
+        <line x1="50" y1="206" x2="50" y2="222" class="ku-fig-acc"/>
+        <line id="ku-w-armtick" x1="290" y1="206" x2="290" y2="222" class="ku-fig-acc"/>
+        <text id="ku-w-armtxt" x="170" y="234" text-anchor="middle" class="ku-fig-txt-a">ramię x = 4,0 m</text>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Położenie siły <b id="ku-w-xout">4,0 m</b><input id="ku-w-x" type="range" min="0" max="9" step="0.5" value="4"></label>
+        <label>Wartość siły <b id="ku-w-pout">30 kN</b><input id="ku-w-p" type="range" min="5" max="50" step="5" value="30"></label>
+      </div>
+      <div class="eq" id="ku-w-eq1"></div>
+      <div class="eq" id="ku-w-eq2"></div>
+      <p class="ku-w-hint" id="ku-w-hint"></p>
+    </div>
 
     <h3>Przykład krok po kroku</h3>
     <p>Belka z przewieszeniem. Podpora nieprzesuwna w A, przesuwna w B, odległość między nimi 7 m.
       Siła 30 kN działa 4 m od A, siła 10 kN na końcu przewieszenia, 2 m za podporą B.</p>
 
     <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Belka z przewieszeniem: podpory A i B, siły 30 kN i 10 kN, reakcje V_A, H_A, V_B">
-      <defs>
-        <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
-        <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
-      </defs>
       <!-- belka: 1 m = 60 px, A w x = 50 -->
       <line x1="50" y1="90" x2="590" y2="90" class="ku-fig-beam"/>
       <!-- podpora A (nieprzesuwna) -->
@@ -575,7 +723,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       <line x1="290" y1="30" x2="290" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
       <text x="298" y="44" class="ku-fig-txt">30 kN</text>
       <line x1="590" y1="30" x2="590" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
-      <text x="548" y="44" class="ku-fig-txt">10 kN</text>
+      <text x="582" y="44" text-anchor="end" class="ku-fig-txt">10 kN</text>
       <!-- reakcje -->
       <line x1="50" y1="170" x2="50" y2="120" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
       <text x="58" y="166" class="ku-fig-txt-r">V_A</text>
@@ -658,6 +806,12 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     <p>Belka swobodnie podparta o rozpiętości 6 m: podpora nieprzesuwna w A (x = 0), przesuwna w B (x = 6 m).
       Na całej długości działa obciążenie ciągłe q = 4 kN/m, a 2 m od A dodatkowo siła skupiona P = 12 kN.
       Policz H<sub>A</sub>, V<sub>A</sub>, V<sub>B</sub> i zrób kontrolę.</p>
+    <form class="ku-check" id="ku-check">
+      <label>V<sub>A</sub> = <input id="ku-check-va" type="text" inputmode="decimal" autocomplete="off" aria-label="Twoja wartość V_A w kN"> kN</label>
+      <label>V<sub>B</sub> = <input id="ku-check-vb" type="text" inputmode="decimal" autocomplete="off" aria-label="Twoja wartość V_B w kN"> kN</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
     <details class="ku-details">
       <summary>Pokaż rozwiązanie</summary>
       <div class="eq">Wypadkowa obciążenia ciągłego: Q = q · 6 = 4 · 6 = 24 kN, w środku belki, czyli 3 m od A.</div>
@@ -678,8 +832,32 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 </main>
 
 <script>
-// kurs.js — strona kursu nie ma obliczeń, tylko przełącznik motywu (tak samo jak na pozostałych stronach).
+// kurs.js — strona kursu: przełącznik motywu, interaktywna belka z lekcji 1.4 i sprawdzanie odpowiedzi do zadania.
+// Dwie czyste funkcje na górze (bez przeglądarki) są testowane w tests/kurs.test.js.
 (function () {
+  // ---------- czyste funkcje ----------
+  // Belka: podpora nieprzesuwna A w x = 0, przesuwna B w x = a. Siła P (w dół) w odległości x od A.
+  // ΣM_A = 0:  V_B · a − P · x = 0   →   V_B = P · x / a
+  // ΣY  = 0:  V_A + V_B − P = 0      →   V_A = P − V_B
+  function reactions(P, x, a) {
+    const VB = P * x / a;
+    return { VA: P - VB, VB };
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek albo kropkę, tolerancja 0,05 kN.
+  function checkAnswer(text, expected) {
+    const v = parseFloat(String(text).trim().replace(',', '.'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= 0.05;
+  }
+  // Liczba po polsku (przecinek), bez „−0”.
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  globalThis.StatykaKurs = { reactions, checkAnswer, fmt };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
   const themeBtn = document.getElementById('theme');
   function isDark() {
     return document.documentElement.dataset.theme === 'dark'
@@ -696,6 +874,94 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     applyThemeLabel();
   });
   applyThemeLabel();
+
+  // ---------- lekcja 1.4: belka, po której przesuwasz siłę ----------
+  const svg = document.getElementById('ku-w-svg');
+  if (svg) {
+    const A = 7, L = 9;                    // rozstaw podpór i długość belki [m]
+    const X = (m) => 50 + 60 * m;          // metry -> piksele rysunku (1 m = 60 px, A w x = 50)
+    const el = (id) => document.getElementById(id);
+    const sx = el('ku-w-x'), sp = el('ku-w-p');
+    const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+
+    // strzałka reakcji pod podporą: dodatnia w górę, ujemna w dół, długość zależy od wartości
+    function drawReaction(line, label, xpx, name, V) {
+      const len = Math.max(18, Math.min(78, Math.abs(V) * 2));
+      const top = 124, bot = top + len;
+      if (Math.abs(V) < 0.005) line.setAttribute('visibility', 'hidden');
+      else {
+        line.setAttribute('visibility', 'visible');
+        set(line, V > 0 ? { x1: xpx, y1: bot, x2: xpx, y2: top } : { x1: xpx, y1: top, x2: xpx, y2: bot });
+      }
+      set(label, { x: xpx + 9, y: top + Math.max(len, 24) / 2 + 5 });
+      label.textContent = name + ' = ' + fmt(V) + ' kN';
+    }
+
+    function draw() {
+      const x = parseFloat(sx.value), P = parseFloat(sp.value);
+      const r = reactions(P, x, A);
+      const px = X(x);
+      set(el('ku-w-force'), { x1: px, x2: px });
+      set(el('ku-w-handle'), { cx: px });
+      const lab = el('ku-w-plabel');
+      set(lab, x > 7.4 ? { x: px - 14, 'text-anchor': 'end' } : { x: px + 14, 'text-anchor': 'start' });
+      lab.textContent = 'P = ' + fmt(P, 0) + ' kN';
+      // ramię siły względem A
+      const arm = el('ku-w-arm'), armT = el('ku-w-armtxt'), armTick = el('ku-w-armtick');
+      const showArm = x > 0.01 ? 'visible' : 'hidden';
+      arm.setAttribute('visibility', showArm); armT.setAttribute('visibility', showArm); armTick.setAttribute('visibility', showArm);
+      set(arm, { x2: px }); set(armTick, { x1: px, x2: px });
+      set(armT, { x: (X(0) + px) / 2 }); armT.textContent = 'ramię x = ' + fmt(x, 1) + ' m';
+      drawReaction(el('ku-w-ra'), el('ku-w-ralabel'), X(0), 'V_A', r.VA);
+      drawReaction(el('ku-w-rb'), el('ku-w-rblabel'), X(A), 'V_B', r.VB);
+
+      el('ku-w-xout').textContent = fmt(x, 1) + ' m';
+      el('ku-w-pout').textContent = fmt(P, 0) + ' kN';
+      el('ku-w-eq1').innerHTML = 'ΣM<sub>A</sub> = 0: &nbsp; V<sub>B</sub> · 7 − ' + fmt(P, 0) + ' · ' + fmt(x, 1) + ' = 0 &nbsp; ⇒ &nbsp; V<sub>B</sub> = '
+        + fmt(P * x, 1) + ' / 7 = <b>' + fmt(r.VB) + ' kN</b>';
+      el('ku-w-eq2').innerHTML = 'ΣY = 0: &nbsp; V<sub>A</sub> = ' + fmt(P, 0) + ' − ' + fmt(r.VB) + ' = <b>' + fmt(r.VA) + ' kN</b>';
+      let hint;
+      if (x < 0.01) hint = 'Siła stoi dokładnie nad podporą A. Jej ramię względem A jest zerowe, więc całą siłę bierze podpora A, a B nie dostaje nic.';
+      else if (Math.abs(x - A) < 0.01) hint = 'Siła stoi dokładnie nad podporą B. Całą siłę bierze podpora B, a V_A = 0.';
+      else if (x > A) hint = 'Siła jest na przewieszeniu, za podporą B. Belka chce się obrócić wokół B i unieść nad podporą A, więc V_A wychodzi ujemne: podpora A trzyma belkę w dół. V_B jest większe od samej siły P.';
+      else if (Math.abs(x - A / 2) < 0.01) hint = 'Siła jest w połowie między podporami, więc obie reakcje są równe: po P/2.';
+      else hint = 'Im bliżej podpory stoi siła, tym większą część tej siły bierze ta podpora. Reakcje zawsze dają w sumie P.';
+      el('ku-w-hint').textContent = hint;
+    }
+
+    // przeciąganie siły po rysunku (mysz i dotyk)
+    let dragging = false;
+    function moveTo(evt) {
+      const box = svg.getBoundingClientRect();
+      const px = (evt.clientX - box.left) * 640 / box.width;       // piksele ekranu -> jednostki viewBox
+      const m = Math.max(0, Math.min(L, Math.round((px - 50) / 60 * 2) / 2));   // co 0,5 m
+      sx.value = m; draw();
+    }
+    svg.addEventListener('pointerdown', (e) => { dragging = true; svg.setPointerCapture(e.pointerId); moveTo(e); });
+    svg.addEventListener('pointermove', (e) => { if (dragging) moveTo(e); });
+    svg.addEventListener('pointerup', () => { dragging = false; });
+    svg.addEventListener('pointercancel', () => { dragging = false; });
+    sx.addEventListener('input', draw);
+    sp.addEventListener('input', draw);
+    draw();
+  }
+
+  // ---------- lekcja 1.4: sprawdzanie odpowiedzi do zadania (V_A = 20, V_B = 16) ----------
+  const form = document.getElementById('ku-check');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const okA = checkAnswer(document.getElementById('ku-check-va').value, 20);
+      const okB = checkAnswer(document.getElementById('ku-check-vb').value, 16);
+      const out = document.getElementById('ku-check-out');
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (okA && okB ? 'ku-ok' : 'ku-bad');
+      if (okA && okB) out.textContent = 'Dobrze! Obie reakcje się zgadzają. Zrób jeszcze kontrolę ΣM względem B i porównaj z rozwiązaniem poniżej.';
+      else if (okB) out.textContent = 'V_B jest dobrze. V_A jeszcze nie: w równaniu ΣY = 0 muszą być obie siły w dół, wypadkowa Q = 24 kN i siła P = 12 kN.';
+      else if (okA) out.textContent = 'V_A jest dobrze, ale V_B nie. Sprawdź ramiona względem A: wypadkowa Q działa 3 m od A, siła P 2 m od A.';
+      else out.textContent = 'Jeszcze nie. Zacznij od wypadkowej obciążenia ciągłego: Q = 4 · 6 = 24 kN w środku belki (3 m od A), potem ΣM względem A.';
+    });
+  }
 })();
 
 </script>
