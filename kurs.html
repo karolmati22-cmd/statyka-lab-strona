@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+.ku-fig-txt { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 14px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+
+  <!-- ====================== wstęp ====================== -->
+  <section class="card ku-card">
+    <h2>Dla kogo jest ten kurs</h2>
+    <p>Dla studentów budownictwa Politechniki Bydgoskiej (studia inżynierskie). Lekcje idą w kolejności zajęć:
+      semestr 1 to <b>Mechanika teoretyczna</b>, semestr 2 to pierwsza część <b>Wytrzymałości materiałów I</b>.
+      Zakres jest wzięty z kart przedmiotów (nabór 2026/27) i z projektów, które oddaje się na zaliczenie.</p>
+    <p>Każda lekcja ma ten sam układ: po co to jest, teoria w kilku zdaniach, przykład rozpisany jak w zeszycie,
+      typowe błędy, zadanie do samodzielnego rozwiązania i sprawdzenie w narzędziu ze Statyka Lab.</p>
+    <p class="ku-small">Oznaczenia przy lekcjach: <span class="ku-badge ku-done">gotowa</span> lekcja jest napisana,
+      <span class="ku-badge ku-todo">w przygotowaniu</span> lekcja jest dopiero w planie,
+      <span class="ku-badge ku-tool">narzędzie</span> temat da się już przeliczyć w Statyka Lab.</p>
+  </section>
+
+  <!-- ====================== plan ====================== -->
+  <section class="card ku-card">
+    <h2>Plan kursu</h2>
+
+    <h3>Semestr 1 · Mechanika teoretyczna</h3>
+    <p class="ku-small">15 godzin wykładu i 30 godzin ćwiczeń, egzamin pisemny. Ćwiczenia kończą się zaliczeniem pisemnym.</p>
+    <ol class="ku-plan">
+      <li><b>1.1 Siła i moment siły.</b> Rzuty siły na osie, moment względem punktu i osi, para sił.
+        <span class="ku-badge ku-todo">w przygotowaniu</span></li>
+      <li><b>1.2 Redukcja i równowaga układu sił.</b> Wypadkowa, moment główny, trzy równania równowagi na płaszczyźnie.
+        <span class="ku-badge ku-todo">w przygotowaniu</span></li>
+      <li><b>1.3 Podpory, stopnie swobody, analiza kinematyczna.</b> Co odbiera każda podpora, kiedy układ jest
+        statycznie wyznaczalny i geometrycznie niezmienny.
+        <span class="ku-badge ku-todo">w przygotowaniu</span></li>
+      <li><b><a href="#lekcja-1-4">1.4 Reakcje podporowe belki.</a></b> Równania równowagi po kolei i kontrola wyniku.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b>1.5 Przeguby: belka wieloprzęsłowa i rama trójprzegubowa.</b> Dodatkowe równanie w przegubie, rozbiór na części.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a>, <a href="rama.html">Rama</a></span></li>
+      <li><b>1.6 Kratownica: metoda równoważenia węzłów.</b> Pręty zerowe, kolejność węzłów, znak siły.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="kratownica.html">Kratownica</a></span></li>
+      <li><b>1.7 Kratownica: metoda Rittera.</b> Przekrój przez trzy pręty i punkt Rittera.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="kratownica.html">Kratownica</a></span></li>
+      <li><b>1.8 Charakterystyki geometryczne figur płaskich.</b> Środek ciężkości, momenty bezwładności, twierdzenie Steinera, osie główne.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="przekroj.html">Przekrój</a></span></li>
+    </ol>
+
+    <h3>Semestr 2 · Wytrzymałość materiałów I (część pierwsza)</h3>
+    <p class="ku-small">30 godzin wykładu, 15 godzin ćwiczeń i 15 godzin projektu, egzamin pisemny. Cztery projekty do oddania i obrony:
+      kratownica, belka wieloprzęsłowa przegubowa, rama, charakterystyka złożonej figury.</p>
+    <ol class="ku-plan">
+      <li><b>2.1 Siły wewnętrzne w belce.</b> N, T, M w przedziałach, zależność dM/dx = T, rysowanie wykresów.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b>2.2 Projekt: belka wieloprzęsłowa przegubowa.</b> Od schematu do wykresów T i M.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b>2.3 Projekt: rama.</b> Reakcje, wykresy N, T, M, rozkład sił na pręcie ukośnym.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="rama.html">Rama</a></span></li>
+      <li><b>2.4 Projekt: kratownica.</b> Analiza kinematyczna, reakcje, siły we wszystkich prętach dwiema metodami.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="kratownica.html">Kratownica</a></span></li>
+      <li><b>2.5 Projekt: charakterystyka złożonej figury płaskiej.</b> Figura z kształtowników, osie środkowe i główne.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="przekroj.html">Przekrój</a></span></li>
+      <li><b>2.6 Rozciąganie i ściskanie osiowe.</b> Naprężenie σ = N/A, prawo Hooke'a, wydłużenie pręta.
+        <span class="ku-badge ku-todo">w przygotowaniu</span></li>
+      <li><b>2.7 Zginanie czyste.</b> Naprężenie σ = M/W, wskaźnik wytrzymałości, rozkład naprężeń w przekroju.
+        <span class="ku-badge ku-todo">w przygotowaniu</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b>2.8 Stan naprężenia i odkształcenia.</b> Naprężenia główne, obrót układu, koło Mohra.
+        <span class="ku-badge ku-todo">w przygotowaniu</span></li>
+    </ol>
+  </section>
+
+  <!-- ====================== lekcja 1.4 ====================== -->
+  <section class="card ku-card" id="lekcja-1-4">
+    <div class="ku-kicker">Semestr 1 · lekcja 1.4</div>
+    <h2>Reakcje podporowe belki</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Reakcje to siły, którymi podpory trzymają belkę. Bez nich nie policzysz ani sił tnących, ani momentów,
+      więc każde zadanie z belką, ramą i kratownicą zaczyna się właśnie tutaj. Błąd w reakcji psuje wszystko, co liczysz potem,
+      dlatego na końcu zawsze robimy kontrolę.</p>
+
+    <h3>Teoria w pigułce</h3>
+    <p>Belka stoi w miejscu, więc wszystkie siły, które na nią działają, muszą się równoważyć. Na płaszczyźnie daje to trzy równania:</p>
+    <div class="eq">ΣX = 0 &nbsp;&nbsp; suma rzutów sił na oś poziomą</div>
+    <div class="eq">ΣY = 0 &nbsp;&nbsp; suma rzutów sił na oś pionową</div>
+    <div class="eq">ΣM<sub>O</sub> = 0 &nbsp;&nbsp; suma momentów względem dowolnego punktu O</div>
+    <p>Trzy równania pozwalają znaleźć trzy niewiadome. Jeśli podpory dają razem dokładnie trzy reakcje (i belka nie może się ruszyć),
+      belka jest <b>statycznie wyznaczalna</b>.</p>
+    <table class="calc ku-table">
+      <tr><th>Podpora</th><th>Co blokuje</th><th>Reakcje</th></tr>
+      <tr><td>przegubowa przesuwna</td><td>ruch w pionie</td><td>V</td></tr>
+      <tr><td>przegubowa nieprzesuwna</td><td>ruch w pionie i w poziomie</td><td>V, H</td></tr>
+      <tr><td>utwierdzenie</td><td>ruch w pionie, w poziomie i obrót</td><td>V, H, M</td></tr>
+    </table>
+    <p><b>Moment siły</b> względem punktu to siła razy ramię, czyli odległość punktu od linii działania siły.
+      Umowa znaków w tej lekcji: moment kręcący przeciwnie do ruchu wskazówek zegara jest dodatni, siły w górę i w prawo są dodatnie.
+      Umowa może być inna, byle ta sama w całym równaniu.</p>
+    <p><b>Obciążenie ciągłe</b> q [kN/m] na odcinku o długości a zastępujesz do liczenia reakcji jedną siłą Q = q · a,
+      przyłożoną w środku tego odcinka.</p>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Belka z przewieszeniem. Podpora nieprzesuwna w A, przesuwna w B, odległość między nimi 7 m.
+      Siła 30 kN działa 4 m od A, siła 10 kN na końcu przewieszenia, 2 m za podporą B.</p>
+
+    <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Belka z przewieszeniem: podpory A i B, siły 30 kN i 10 kN, reakcje V_A, H_A, V_B">
+      <defs>
+        <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+        <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      </defs>
+      <!-- belka: 1 m = 60 px, A w x = 50 -->
+      <line x1="50" y1="90" x2="590" y2="90" class="ku-fig-beam"/>
+      <!-- podpora A (nieprzesuwna) -->
+      <path d="M50 90L36 114H64Z" class="ku-fig-sup"/>
+      <line x1="30" y1="114" x2="70" y2="114" class="ku-fig-sup"/>
+      <!-- podpora B (przesuwna) -->
+      <path d="M470 90L456 110H484Z" class="ku-fig-sup"/>
+      <line x1="450" y1="116" x2="490" y2="116" class="ku-fig-sup"/>
+      <!-- obciążenia -->
+      <line x1="290" y1="30" x2="290" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="298" y="44" class="ku-fig-txt">30 kN</text>
+      <line x1="590" y1="30" x2="590" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="548" y="44" class="ku-fig-txt">10 kN</text>
+      <!-- reakcje -->
+      <line x1="50" y1="170" x2="50" y2="120" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="58" y="166" class="ku-fig-txt-r">V_A</text>
+      <line x1="4" y1="90" x2="44" y2="90" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="6" y="80" class="ku-fig-txt-r">H_A</text>
+      <line x1="470" y1="170" x2="470" y2="122" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="478" y="166" class="ku-fig-txt-r">V_B</text>
+      <!-- litery i wymiary -->
+      <text x="44" y="80" class="ku-fig-txt">A</text>
+      <text x="464" y="80" class="ku-fig-txt">B</text>
+      <line x1="50" y1="200" x2="590" y2="200" class="ku-fig-dim"/>
+      <line x1="50" y1="192" x2="50" y2="208" class="ku-fig-dim"/>
+      <line x1="290" y1="192" x2="290" y2="208" class="ku-fig-dim"/>
+      <line x1="470" y1="192" x2="470" y2="208" class="ku-fig-dim"/>
+      <line x1="590" y1="192" x2="590" y2="208" class="ku-fig-dim"/>
+      <text x="170" y="220" text-anchor="middle" class="ku-fig-txt-d">4 m</text>
+      <text x="380" y="220" text-anchor="middle" class="ku-fig-txt-d">3 m</text>
+      <text x="530" y="220" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Policz niewiadome</div>
+      <p>Po co: sprawdzamy, czy trzy równania wystarczą. Podpora A daje V<sub>A</sub> i H<sub>A</sub>, podpora B daje V<sub>B</sub>.
+        Razem trzy niewiadome i trzy równania, więc belka jest statycznie wyznaczalna.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. ΣX = 0, czyli reakcja pozioma</div>
+      <p>Po co: w poziomie działa tylko H<sub>A</sub>, więc to równanie ma jedną niewiadomą.</p>
+      <div class="eq">ΣX = 0: &nbsp; H<sub>A</sub> = 0 &nbsp; ⇒ &nbsp; <b>H<sub>A</sub> = 0 kN</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. ΣM<sub>A</sub> = 0, czyli reakcja V<sub>B</sub></div>
+      <p>Po co: liczymy momenty względem punktu A, bo przez A przechodzą V<sub>A</sub> i H<sub>A</sub>. Ich ramię jest zerowe,
+        więc wypadają z równania i zostaje sama V<sub>B</sub>.</p>
+      <table class="calc ku-table">
+        <tr><th>Siła</th><th>Wartość [kN]</th><th>Ramię względem A [m]</th><th>Kierunek obrotu</th><th>Moment [kNm]</th></tr>
+        <tr><td>V<sub>B</sub></td><td>V<sub>B</sub></td><td>7</td><td>przeciwnie do zegara (+)</td><td>+7 · V<sub>B</sub></td></tr>
+        <tr><td>30 kN</td><td>30</td><td>4</td><td>zgodnie z zegarem (−)</td><td>−30 · 4 = −120</td></tr>
+        <tr><td>10 kN</td><td>10</td><td>4 + 3 + 2 = 9</td><td>zgodnie z zegarem (−)</td><td>−10 · 9 = −90</td></tr>
+      </table>
+      <div class="eq">ΣM<sub>A</sub> = 0: &nbsp; V<sub>B</sub> · 7 − 30 · 4 − 10 · 9 = 0</div>
+      <div class="eq">V<sub>B</sub> · 7 = 120 + 90 = 210</div>
+      <div class="eq eq-result">V<sub>B</sub> = 210 / 7 &nbsp; ⇒ &nbsp; <b>V<sub>B</sub> = 30 kN</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. ΣY = 0, czyli reakcja V<sub>A</sub></div>
+      <p>Po co: w pionie zostaje już tylko jedna niewiadoma.</p>
+      <div class="eq">ΣY = 0: &nbsp; V<sub>A</sub> + V<sub>B</sub> − 30 − 10 = 0</div>
+      <div class="eq">V<sub>A</sub> = 30 + 10 − V<sub>B</sub> = 40 − 30</div>
+      <div class="eq eq-result"><b>V<sub>A</sub> = 10 kN</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Kontrola: ΣM<sub>B</sub> = 0</div>
+      <p>Po co: bierzemy punkt, którego jeszcze nie użyliśmy. Jeśli suma wyjdzie zero, reakcje są dobre.
+        Ramiona liczymy teraz od B: siła 30 kN jest 3 m w lewo, siła 10 kN jest 2 m w prawo, V<sub>A</sub> jest 7 m w lewo.</p>
+      <div class="eq">ΣM<sub>B</sub> = −V<sub>A</sub> · 7 + 30 · 3 − 10 · 2 = −10 · 7 + 90 − 20 = −70 + 70 = <b>0</b> ✓</div>
+    </div>
+
+    <p class="ku-answer"><b>Wynik:</b> H<sub>A</sub> = 0 kN, V<sub>A</sub> = 10 kN (w górę), V<sub>B</sub> = 30 kN (w górę).</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Ramię liczone od złego punktu.</b> Ramię to odległość od punktu, względem którego piszesz równanie, a nie od początku belki.</li>
+      <li><b>Znak momentu „na oko”.</b> Dla każdej siły zapytaj osobno: w którą stronę obróciłaby belkę wokół tego punktu?</li>
+      <li><b>Wypadkowa obciążenia ciągłego w złym miejscu.</b> Dla prostokąta leży w połowie odcinka, dla trójkąta w 1/3 od większej rzędnej.</li>
+      <li><b>Brak kontroli.</b> Na kolokwium trzecie, niewykorzystane równanie zajmuje minutę i wyłapuje większość pomyłek.</li>
+      <li><b>Ujemny wynik to nie błąd.</b> Minus oznacza tylko, że reakcja działa odwrotnie, niż ją narysowałeś.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Otwórz stronę <a href="statyka-lab.html">Belka</a>. Ustaw długość belki 9 m, podporę nieprzesuwną w x = 0 i przesuwną w x = 7 m,
+      siły 30 kN w x = 4 m i 10 kN w x = 9 m. Reakcje na rysunku i w „Krok po kroku” powinny wyjść takie same jak wyżej.
+      Potem przesuń siłę 10 kN bliżej podpory B i zobacz, jak zmienia się V<sub>A</sub>.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Belka swobodnie podparta o rozpiętości 6 m: podpora nieprzesuwna w A (x = 0), przesuwna w B (x = 6 m).
+      Na całej długości działa obciążenie ciągłe q = 4 kN/m, a 2 m od A dodatkowo siła skupiona P = 12 kN.
+      Policz H<sub>A</sub>, V<sub>A</sub>, V<sub>B</sub> i zrób kontrolę.</p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">Wypadkowa obciążenia ciągłego: Q = q · 6 = 4 · 6 = 24 kN, w środku belki, czyli 3 m od A.</div>
+      <div class="eq">ΣX = 0: &nbsp; <b>H<sub>A</sub> = 0 kN</b></div>
+      <div class="eq">ΣM<sub>A</sub> = 0: &nbsp; V<sub>B</sub> · 6 − 24 · 3 − 12 · 2 = 0 &nbsp; ⇒ &nbsp; V<sub>B</sub> = (72 + 24) / 6 = 96 / 6 &nbsp; ⇒ &nbsp; <b>V<sub>B</sub> = 16 kN</b></div>
+      <div class="eq">ΣY = 0: &nbsp; V<sub>A</sub> = 24 + 12 − 16 &nbsp; ⇒ &nbsp; <b>V<sub>A</sub> = 20 kN</b></div>
+      <div class="eq">Kontrola ΣM<sub>B</sub>: &nbsp; −20 · 6 + 24 · 3 + 12 · 4 = −120 + 72 + 48 = <b>0</b> ✓</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Karta Mechaniki teoretycznej wymienia wprost „wykorzystanie równań równowagi do wyznaczania reakcji podporowych układów
+      statycznie wyznaczalnych” jako treść ćwiczeń. W semestrze 2 reakcje są pierwszym krokiem trzech projektów z wytrzymałości:
+      kratownicy, belki przegubowej i ramy.</p>
+  </section>
+
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — strona kursu nie ma obliczeń, tylko przełącznik motywu (tak samo jak na pozostałych stronach).
+(function () {
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+})();
+
+</script>
+</body>
+</html>
