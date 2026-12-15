@@ -459,6 +459,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-w-ctrl label b { color: var(--ink); }
 .ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
 .ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
 /* sprawdzanie odpowiedzi do zadania */
 .ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
 .ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
@@ -564,6 +567,54 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     <p>Reakcje to siły, którymi podpory trzymają belkę. Bez nich nie policzysz ani sił tnących, ani momentów,
       więc każde zadanie z belką, ramą i kratownicą zaczyna się właśnie tutaj. Błąd w reakcji psuje wszystko, co liczysz potem,
       dlatego na końcu zawsze robimy kontrolę.</p>
+
+    <h3>Animacja: co robi podpora</h3>
+    <p>Zanim zaczniemy liczyć, zobacz, skąd się biorą reakcje. Naciśnij przycisk i obejrzyj cztery kroki.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 270" role="img" aria-label="Animacja: belka oparta tylko w A opada pod siłą 30 kN, podpora B podnosi ją siłą 17,14 kN">
+        <!-- podpisy momentów (nieruchome) -->
+        <text id="ku-a-m1" x="630" y="24" text-anchor="end" class="ku-fig-txt-a" opacity="0">moment siły: 30 · 4 = 120 kNm</text>
+        <text id="ku-a-m2" x="630" y="46" text-anchor="end" class="ku-fig-txt-r" opacity="0">moment reakcji: V_B · 7 = 120 kNm</text>
+        <!-- podpora A i punkt obrotu -->
+        <path d="M50 90L36 114H64Z" class="ku-fig-sup"/>
+        <line x1="30" y1="114" x2="70" y2="114" class="ku-fig-sup"/>
+        <text x="24" y="82" class="ku-fig-txt">A</text>
+        <path id="ku-a-arc" d="M96 62A54 54 0 0 1 104 104" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)" opacity="0"/>
+        <!-- belka z siłą: ta grupa obraca się wokół A -->
+        <g id="ku-a-rot">
+          <line x1="50" y1="90" x2="590" y2="90" class="ku-fig-beam"/>
+          <g id="ku-a-force" opacity="0">
+            <line x1="290" y1="30" x2="290" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+            <text x="280" y="60" text-anchor="end" class="ku-fig-txt">30 kN</text>
+          </g>
+        </g>
+        <!-- podpora B z reakcją: przesuwa się w pionie razem z belką -->
+        <g id="ku-a-supb" opacity="0">
+          <path d="M470 90L456 110H484Z" class="ku-fig-sup"/>
+          <line x1="450" y1="116" x2="490" y2="116" class="ku-fig-sup"/>
+          <text x="478" y="82" class="ku-fig-txt">B</text>
+          <line id="ku-a-vb" x1="470" y1="158" x2="470" y2="124" class="ku-fig-react" marker-end="url(#ku-arr-r)" visibility="hidden"/>
+          <text id="ku-a-vblabel" x="480" y="150" class="ku-fig-txt-r" opacity="0">V_B = 17,14 kN</text>
+        </g>
+        <!-- reakcja w A -->
+        <g id="ku-a-va" opacity="0">
+          <line x1="50" y1="150" x2="50" y2="124" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+          <text x="60" y="146" class="ku-fig-txt-r">V_A = 12,86 kN</text>
+        </g>
+        <!-- wymiary -->
+        <line x1="50" y1="238" x2="470" y2="238" class="ku-fig-dim"/>
+        <line x1="50" y1="230" x2="50" y2="246" class="ku-fig-dim"/>
+        <line x1="290" y1="230" x2="290" y2="246" class="ku-fig-dim"/>
+        <line x1="470" y1="230" x2="470" y2="246" class="ku-fig-dim"/>
+        <text x="170" y="260" text-anchor="middle" class="ku-fig-txt-d">4 m</text>
+        <text x="380" y="260" text-anchor="middle" class="ku-fig-txt-d">3 m</text>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
 
     <h3>Teoria w pigułce</h3>
     <p>Belka stoi w miejscu, więc wszystkie siły, które na nią działają, muszą się równoważyć. Na płaszczyźnie daje to trzy równania:</p>
@@ -854,7 +905,27 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
     return v.toFixed(d).replace('.', ',').replace('-', '−');
   }
-  globalThis.StatykaKurs = { reactions, checkAnswer, fmt };
+  // Animacja „co robi podpora” (lekcja 1.4): stan rysunku w chwili t [s], cała trwa ANIM_END sekund.
+  // 0–2 s pojawia się siła, 2–4,5 s belka opada wokół A, 5–7,5 s podpora B podnosi ją z powrotem, od 8 s wyniki.
+  const ANIM_END = 10, ANIM_MAX_ANGLE = 12;
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));            // obcięcie do 0..1
+    const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };   // łagodny start i koniec ruchu
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const angle = ANIM_MAX_ANGLE * (ease((t - 2) / 2.5) - ease((t - 5.5) / 2));   // stopnie, zgodnie z zegarem
+    return {
+      angle,
+      forceOp: c(t / 1),              // siła P
+      arcOp: c((t - 2) / 0.5) - c((t - 7.2) / 0.5),   // łuk „obrót wokół A”
+      m1Op: c((t - 2.2) / 0.6),       // podpis momentu siły
+      supBOp: c((t - 5) / 0.5),       // podpora B
+      vbGrow: ease((t - 5.5) / 2),    // strzałka V_B rośnie od 0 do 1
+      m2Op: c((t - 5.5) / 0.6),       // podpis momentu reakcji
+      valOp: c((t - 8) / 0.6),        // wartości V_B i V_A
+      stage: t < 2 ? 0 : t < 5 ? 1 : t < 8 ? 2 : 3,
+    };
+  }
+  globalThis.StatykaKurs = { reactions, checkAnswer, fmt, animState, ANIM_END };
   if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
 
   // ---------- motyw (tak samo jak na pozostałych stronach) ----------
@@ -874,6 +945,62 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     applyThemeLabel();
   });
   applyThemeLabel();
+
+  // ---------- lekcja 1.4: animacja „co robi podpora” ----------
+  const aSvg = document.getElementById('ku-a-svg');
+  if (aSvg) {
+    const g = (id) => document.getElementById(id);
+    const CAPTIONS = [
+      'Belka leży tylko na podporze A. Na belkę działa siła 30 kN, 4 m od A.',
+      'Siła ma względem A ramię 4 m, więc obraca belkę wokół A. Jej moment to 30 · 4 = 120 kNm. Bez drugiej podpory belka spada.',
+      'Podpora B, 7 m od A, pcha belkę w górę siłą V_B. Belka wróci do poziomu, gdy moment reakcji zrównoważy moment siły: V_B · 7 = 120.',
+      'V_B = 120 / 7 = 17,14 kN. Resztę siły bierze podpora A: V_A = 30 − 17,14 = 12,86 kN. Momenty i siły się równoważą, belka stoi.',
+    ];
+    const playBtn = g('ku-a-play');
+    function render(t) {
+      const s = animState(t);
+      const dy = 420 * Math.tan(s.angle * Math.PI / 180);     // o ile opadła belka nad podporą B (7 m = 420 px od A)
+      g('ku-a-rot').setAttribute('transform', 'rotate(' + s.angle.toFixed(2) + ' 50 90)');
+      g('ku-a-force').setAttribute('opacity', s.forceOp);
+      g('ku-a-arc').setAttribute('opacity', Math.max(0, s.arcOp));
+      g('ku-a-m1').setAttribute('opacity', s.m1Op);
+      g('ku-a-m2').setAttribute('opacity', s.m2Op);
+      const supB = g('ku-a-supb');
+      supB.setAttribute('opacity', s.supBOp);
+      supB.setAttribute('transform', 'translate(0 ' + dy.toFixed(1) + ')');   // podpora „jedzie” z belką i ją podnosi
+      const len = 34 * s.vbGrow, vb = g('ku-a-vb');
+      vb.setAttribute('visibility', len < 3 ? 'hidden' : 'visible');
+      vb.setAttribute('y1', 124 + len);
+      g('ku-a-vblabel').setAttribute('opacity', s.valOp);
+      g('ku-a-va').setAttribute('opacity', s.valOp);
+      g('ku-a-cap').textContent = CAPTIONS[s.stage];
+      g('ku-a-step').textContent = 'Krok ' + (s.stage + 1) + ' z ' + CAPTIONS.length;
+    }
+    let raf = 0, timer = 0;
+    function stop() { cancelAnimationFrame(raf); clearTimeout(timer); }
+    function done() { playBtn.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      stop();
+      playBtn.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // ktoś wyłączył animacje w systemie: pokazujemy cztery nieruchome obrazy po kolei
+        const times = [0, 4.5, 7.6, ANIM_END];
+        let i = 0;
+        (function next() { render(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        render(t);
+        if (t < ANIM_END) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    playBtn.addEventListener('click', play);
+    // adres z ?animt=6.5 pokazuje nieruchomy stan w tej sekundzie (do sprawdzania wyglądu na zrzucie)
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    render(m ? parseFloat(m[1]) : 1.2);   // przed odtworzeniem: belka z siłą, jeszcze pozioma
+  }
 
   // ---------- lekcja 1.4: belka, po której przesuwasz siłę ----------
   const svg = document.getElementById('ku-w-svg');
