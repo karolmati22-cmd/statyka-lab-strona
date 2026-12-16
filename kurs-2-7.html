@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 2.7: zginanie czyste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+</style>
+<style>
+/* style tylko tej lekcji: belka i przekrój, włókna ściskane (kolor M) i rozciągane (kolor T), oś obojętna, wykres σ */
+.ku-z-beam { fill: var(--accent-bg); stroke: var(--beam); stroke-width: 2; }
+.ku-z-grid { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.ku-z-comp { stroke: var(--M); stroke-width: 4; fill: none; stroke-linecap: round; }
+.ku-z-ten { stroke: var(--T); stroke-width: 4; fill: none; stroke-linecap: round; }
+.ku-z-na { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 8 5; fill: none; }
+.ku-z-sec { fill: var(--accent-bg); stroke: var(--beam); stroke-width: 2; }
+.ku-z-ax { stroke: var(--beam); stroke-width: 2; }
+.ku-z-fc { fill: var(--M); fill-opacity: .25; stroke: var(--M); stroke-width: 2; }
+.ku-z-ft { fill: var(--T); fill-opacity: .25; stroke: var(--T); stroke-width: 2; }
+.ku-z-tc { fill: var(--M); font-size: 16px; font-weight: 600; }
+.ku-z-tt { fill: var(--T); font-size: 16px; font-weight: 600; }
+.ku-z-fd { stroke: var(--ink); stroke-width: 2.5; }
+.ku-z-link { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.ku-z-dot { fill: var(--ink); }
+.ku-z-dia { fill: var(--accent-bg); stroke: var(--beam); stroke-width: 1.5; }
+.ku-z-barno { fill: var(--M); fill-opacity: .3; stroke: var(--M); stroke-width: 1.5; }
+.ku-z-barok { fill: var(--T); fill-opacity: .55; stroke: var(--T); stroke-width: 2; }
+.ku-z-barbig { fill: var(--T); fill-opacity: .15; stroke: var(--T); stroke-width: 1.5; }
+.ku-z-svg { cursor: ns-resize; }
+.ku-w-ctrl select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-2-6.html">← 2.6 Rozciąganie i ściskanie osiowe</a><a href="kurs.html">Plan kursu</a><a href="kurs-2-8.html">2.8 Stan naprężenia i odkształcenia →</a></nav>
+  <!-- ====================== lekcja 2.7 ====================== -->
+  <section class="card ku-card" id="lekcja-2-7">
+    <div class="ku-kicker">Semestr 2 · lekcja 2.7</div>
+    <h2>Zginanie czyste (proste)</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Belki w budynkach pracują głównie na zginanie, więc wzór σ = M / W to najczęściej używany wzór wytrzymałości materiałów.
+      Z niego sprawdzasz, czy belka wytrzyma, i dobierasz jej przekrój, np. dwuteownik z tablic. Wykres M umiesz już narysować
+      (lekcje 1.4–1.5 i 2.2), a charakterystyki przekroju policzyć (lekcja 1.8). Tutaj łączymy jedno z drugim.</p>
+
+    <h3>Animacja: co dzieje się w zginanej belce</h3>
+    <p>Naciśnij przycisk i obejrzyj cztery kroki: od momentów na końcach belki do wykresu naprężeń w przekroju.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 260" role="img" aria-label="Animacja: belka zginana dwoma momentami wygina się w łuk, włókna górne się skracają, dolne wydłużają, oś obojętna nie zmienia długości, wykres naprężeń od −25 do +25 MPa"></svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Zginanie czyste</b> to stan, w którym w przekroju działa tylko moment zginający M, a siła tnąca T = 0 i siła osiowa N = 0.
+      Tak jest np. w środkowej części belki obciążonej dwiema jednakowymi siłami ustawionymi symetrycznie. Gdy obok momentu działa
+      też siła tnąca, mówimy o zginaniu poprzecznym; naprężenia normalne liczy się wtedy tym samym wzorem.</p>
+    <svg class="ku-fig" viewBox="0 0 640 250" role="img" aria-label="Belka z dwiema siłami P: w środkowej części T = 0 i M = P·a jest stałe, czyli zginanie czyste">
+      <line x1="60" y1="60" x2="580" y2="60" class="ku-fig-beam"/>
+      <path d="M60 60L46 84H74Z" class="ku-fig-sup"/>
+      <line x1="40" y1="84" x2="80" y2="84" class="ku-fig-sup"/>
+      <path d="M580 60L566 80H594Z" class="ku-fig-sup"/>
+      <line x1="560" y1="86" x2="600" y2="86" class="ku-fig-sup"/>
+      <line x1="200" y1="8" x2="200" y2="56" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="208" y="24" class="ku-fig-txt">P</text>
+      <line x1="440" y1="8" x2="440" y2="56" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="448" y="24" class="ku-fig-txt">P</text>
+      <text x="320" y="34" text-anchor="middle" class="ku-fig-txt-a">zginanie czyste</text>
+      <line x1="60" y1="100" x2="200" y2="100" class="ku-fig-dim"/>
+      <line x1="60" y1="94" x2="60" y2="106" class="ku-fig-dim"/>
+      <line x1="200" y1="94" x2="200" y2="106" class="ku-fig-dim"/>
+      <text x="130" y="118" text-anchor="middle" class="ku-fig-txt-d">a</text>
+      <line x1="440" y1="100" x2="580" y2="100" class="ku-fig-dim"/>
+      <line x1="440" y1="94" x2="440" y2="106" class="ku-fig-dim"/>
+      <line x1="580" y1="94" x2="580" y2="106" class="ku-fig-dim"/>
+      <text x="510" y="118" text-anchor="middle" class="ku-fig-txt-d">a</text>
+      <!-- wykres T: dodatnie nad osią -->
+      <rect x="60" y="130" width="140" height="20" class="ku-z-dia"/>
+      <rect x="440" y="150" width="140" height="20" class="ku-z-dia"/>
+      <line x1="60" y1="150" x2="580" y2="150" class="ku-fig-dim"/>
+      <text x="24" y="156" class="ku-fig-txt">T</text>
+      <text x="320" y="144" text-anchor="middle" class="ku-fig-txt-a">T = 0</text>
+      <!-- wykres M: dodatni pod osią (po stronie włókien rozciąganych) -->
+      <path d="M60 196L200 234H440L580 196Z" class="ku-z-dia"/>
+      <line x1="60" y1="196" x2="580" y2="196" class="ku-fig-dim"/>
+      <text x="24" y="202" class="ku-fig-txt">M</text>
+      <text x="320" y="224" text-anchor="middle" class="ku-fig-txt-a">M = P · a = const</text>
+    </svg>
+
+    <p><b>Płaskie przekroje i oś obojętna.</b> Przekrój, który przed zgięciem był płaski, po zgięciu też jest płaski, tylko się obraca
+      (to hipoteza Bernoulliego). Belka wygina się w łuk o promieniu ρ. Włókna od strony środka łuku się skracają, a od drugiej strony
+      wydłużają. Jedno włókno nie zmienia długości: to <b>oś obojętna</b>. Odkształcenie włókna odległego o z od osi obojętnej:</p>
+    <div class="eq">ε = z / ρ &nbsp;&nbsp; (rośnie liniowo z odległością od osi obojętnej)</div>
+    <svg class="ku-fig" viewBox="0 0 640 205" role="img" aria-label="Wycinek belki przed i po zgięciu: włókna górne krótsze, dolne dłuższe, oś obojętna bez zmiany długości">
+      <rect x="60" y="90" width="140" height="70" class="ku-z-sec"/>
+      <line x1="60" y1="125" x2="200" y2="125" class="ku-z-na"/>
+      <text x="130" y="190" text-anchor="middle" class="ku-fig-txt">przed</text>
+      <line x1="225" y1="125" x2="320" y2="125" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <path d="M396.7 75A70 70 0 0 0 483.3 75L526.6 130A140 140 0 0 1 353.4 130Z" class="ku-z-sec"/>
+      <path d="M396.7 75A70 70 0 0 0 483.3 75" class="ku-z-comp"/>
+      <path d="M526.6 130A140 140 0 0 1 353.4 130" class="ku-z-ten"/>
+      <path d="M375.1 102.5A105 105 0 0 0 504.9 102.5" class="ku-z-na"/>
+      <line x1="440" y1="20" x2="396.7" y2="75" class="ku-fig-dim"/>
+      <line x1="440" y1="20" x2="483.3" y2="75" class="ku-fig-dim"/>
+      <circle cx="440" cy="20" r="4" class="ku-fig-dot"/>
+      <text x="400" y="46" class="ku-fig-txt-d">ρ</text>
+      <text x="492" y="68" class="ku-z-tc">góra: krótsza</text>
+      <text x="514" y="106" class="ku-fig-txt-a">oś obojętna</text>
+      <text x="536" y="148" class="ku-z-tt">dół: dłuższa</text>
+      <text x="440" y="190" text-anchor="middle" class="ku-fig-txt">po zgięciu</text>
+    </svg>
+
+    <p><b>Naprężenie w punkcie przekroju.</b> Z prawa Hooke'a σ = E · ε, więc naprężenie też rośnie liniowo z odległością z od osi obojętnej.
+      Po zsumowaniu sił we wszystkich włóknach wychodzi wzór Naviera:</p>
+    <div class="eq">σ(z) = M · z / I<sub>y</sub></div>
+    <p>Umowa znaków w tej lekcji: oś y to oś obojętna (pozioma), oś z jest skierowana <b>w dół</b>, moment dodatni rozciąga włókna dolne
+      (jak w całym kursie). Wtedy σ &gt; 0 oznacza rozciąganie, σ &lt; 0 ściskanie. Siły we włóknach ściskanych i rozciąganych muszą się
+      równoważyć (N = 0), dlatego oś obojętna przechodzi przez <b>środek ciężkości</b> przekroju, a I<sub>y</sub> to moment bezwładności
+      względem osi środkowej z lekcji 1.8.</p>
+    <svg class="ku-fig" viewBox="0 0 640 240" role="img" aria-label="Przekrój prostokątny i liniowy wykres naprężeń: ściskanie u góry, rozciąganie u dołu, zero na osi obojętnej">
+      <rect x="110" y="40" width="60" height="160" class="ku-z-sec"/>
+      <line x1="96" y1="120" x2="560" y2="120" class="ku-z-na"/>
+      <line x1="140" y1="30" x2="140" y2="222" class="ku-fig-dim" marker-end="url(#ku-arr-a)"/>
+      <text x="150" y="232" class="ku-fig-txt-a">z</text>
+      <line x1="190" y1="120" x2="190" y2="170" class="ku-fig-dim"/>
+      <line x1="184" y1="170" x2="196" y2="170" class="ku-fig-dim"/>
+      <text x="198" y="152" class="ku-fig-txt-d">z</text>
+      <polygon points="420,40 330,40 420,120" class="ku-z-fc"/>
+      <polygon points="420,120 510,200 420,200" class="ku-z-ft"/>
+      <line x1="420" y1="40" x2="420" y2="200" class="ku-z-ax"/>
+      <line x1="140" y1="170" x2="476" y2="170" class="ku-z-link"/>
+      <circle cx="140" cy="170" r="5" class="ku-z-dot"/>
+      <circle cx="476" cy="170" r="5" class="ku-z-dot"/>
+      <text x="486" y="166" class="ku-fig-txt">σ(z)</text>
+      <text x="408" y="140" text-anchor="end" class="ku-fig-txt-a">oś obojętna (y)</text>
+      <text x="350" y="30" text-anchor="middle" class="ku-z-tc">σ_max: ściskanie</text>
+      <text x="500" y="224" text-anchor="middle" class="ku-z-tt">σ_max: rozciąganie</text>
+    </svg>
+
+    <p><b>Wskaźnik wytrzymałości.</b> Największe naprężenie jest w skrajnym włóknie, czyli dla z<sub>max</sub>. Iloraz I / z<sub>max</sub>
+      nazywamy wskaźnikiem wytrzymałości W:</p>
+    <div class="eq">σ<sub>max</sub> = M · z<sub>max</sub> / I<sub>y</sub> = M / W<sub>y</sub>, &nbsp;&nbsp; W<sub>y</sub> = I<sub>y</sub> / z<sub>max</sub></div>
+    <div class="eq">prostokąt b × h: &nbsp; I<sub>y</sub> = b · h³ / 12, &nbsp; z<sub>max</sub> = h / 2, &nbsp; W<sub>y</sub> = b · h² / 6</div>
+    <p>Dla kształtowników stalowych W bierzesz z tablic. Ten sam materiał ułożony daleko od osi obojętnej daje dużo większe W:
+      dwuteownik IPE 200 i kwadrat o tym samym polu 28,5 cm² różnią się ponad 7 razy.</p>
+    <svg class="ku-fig" viewBox="0 0 640 260" role="img" aria-label="IPE 200 i kwadrat o tym samym polu 28,5 cm²: W_y = 194 cm³ i 25,36 cm³, rysunek w skali">
+      <!-- skala 0,9 px na 1 mm -->
+      <line x1="80" y1="120" x2="580" y2="120" class="ku-z-na"/>
+      <polygon points="125,30 215,30 215,37.65 172.52,37.65 172.52,202.35 215,202.35 215,210 125,210 125,202.35 167.48,202.35 167.48,37.65 125,37.65" class="ku-z-sec"/>
+      <rect x="426" y="96" width="48" height="48" class="ku-z-sec"/>
+      <text x="170" y="234" text-anchor="middle" class="ku-fig-txt">IPE 200</text>
+      <text x="170" y="254" text-anchor="middle" class="ku-fig-txt-d">A = 28,5 cm², W_y = 194 cm³</text>
+      <text x="450" y="176" text-anchor="middle" class="ku-fig-txt">kwadrat 5,34 × 5,34 cm</text>
+      <text x="450" y="198" text-anchor="middle" class="ku-fig-txt-d">A = 28,5 cm², W_y = 25,36 cm³</text>
+    </svg>
+    <p class="ku-small">Kwadrat: a = √28,5 = 5,34 cm, W = a³ / 6 = 152,15 / 6 = 25,36 cm³. Rysunek w tej samej skali; przerywana linia to oś obojętna.</p>
+
+    <p><b>Warunek wytrzymałości i dobór przekroju.</b> Belka jest bezpieczna, gdy największe naprężenie nie przekracza wytrzymałości
+      obliczeniowej materiału f<sub>d</sub> (podaje ją treść zadania). Stąd od razu wymagany wskaźnik:</p>
+    <div class="eq">σ<sub>max</sub> = M<sub>max</sub> / W ≤ f<sub>d</sub> &nbsp; ⇒ &nbsp; W<sub>potrz</sub> = M<sub>max</sub> / f<sub>d</sub></div>
+    <p>Z tablicy wybierasz <b>najmniejszy</b> profil, którego W jest nie mniejsze niż W<sub>potrz</sub>. Przeliczenie jednostek rób zawsze jawnie:</p>
+    <div class="eq">1 kNm = 100 kNcm, &nbsp; 1 kN/cm² = 1000 N / 100 mm² = 10 N/mm² = 10 MPa &nbsp; ⇒ &nbsp; σ [MPa] = M [kNm] · 1000 / W [cm³]</div>
+    <svg class="ku-fig" viewBox="0 0 640 225" role="img" aria-label="Wskaźniki W kolejnych profili IPE na tle wymaganego 191,5 cm³: IPE 160 i 180 za małe, IPE 200 pierwszy wystarczający">
+      <!-- 0,5 px na 1 cm³, podstawa słupków y = 190 -->
+      <rect x="90" y="135.5" width="60" height="54.5" class="ku-z-barno"/>
+      <rect x="190" y="117" width="60" height="73" class="ku-z-barno"/>
+      <rect x="290" y="93" width="60" height="97" class="ku-z-barok"/>
+      <rect x="390" y="64" width="60" height="126" class="ku-z-barbig"/>
+      <rect x="490" y="28" width="60" height="162" class="ku-z-barbig"/>
+      <line x1="70" y1="190" x2="580" y2="190" class="ku-fig-dim"/>
+      <line x1="70" y1="94.3" x2="580" y2="94.3" class="ku-z-na"/>
+      <text x="76" y="84" class="ku-fig-txt-a">W_potrz = 191,5 cm³</text>
+      <text x="120" y="128" text-anchor="middle" class="ku-fig-txt-d">109</text>
+      <text x="220" y="110" text-anchor="middle" class="ku-fig-txt-d">146</text>
+      <text x="320" y="86" text-anchor="middle" class="ku-fig-txt">194</text>
+      <text x="420" y="57" text-anchor="middle" class="ku-fig-txt-d">252</text>
+      <text x="520" y="21" text-anchor="middle" class="ku-fig-txt-d">324</text>
+      <text x="120" y="210" text-anchor="middle" class="ku-fig-txt-d">IPE 160</text>
+      <text x="220" y="210" text-anchor="middle" class="ku-fig-txt-d">IPE 180</text>
+      <text x="320" y="210" text-anchor="middle" class="ku-fig-txt">IPE 200</text>
+      <text x="420" y="210" text-anchor="middle" class="ku-fig-txt-d">IPE 220</text>
+      <text x="520" y="210" text-anchor="middle" class="ku-fig-txt-d">IPE 240</text>
+    </svg>
+    <p class="ku-small">W<sub>y</sub> w cm³ z tablicy profili strony Belka. Pomarańczowe: za małe. Zielony pełny: pierwszy wystarczający (to wybierasz).
+      Jasnozielone: też wytrzymają, ale są cięższe, niż trzeba.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Wybierz przekrój, ustaw moment i przesuń punkt po wysokości przekroju (suwakiem albo przeciągając w pionie po rysunku).
+      Wykres σ i równania przeliczają się od razu. Kreski przy skrajnych włóknach to f<sub>d</sub> = 235 MPa (stal S235, jak w przykładzie).</p>
+    <div class="ku-widget">
+      <svg id="ku-w-svg" class="ku-fig ku-w-svg ku-z-svg" viewBox="0 0 640 310" role="img" aria-label="Interaktywny przekrój z wykresem naprężeń normalnych przy zginaniu"></svg>
+      <div class="ku-w-ctrl">
+        <label>Przekrój<select id="ku-w-kind"><option value="ipe" selected>dwuteownik IPE</option><option value="rect">prostokąt b × h</option></select></label>
+        <label id="ku-w-sizewrap">Profil<select id="ku-w-size"></select></label>
+        <label id="ku-w-rectwrap">Szerokość b <b id="ku-w-bout">12 cm</b><input id="ku-w-b" type="range" min="6" max="40" step="1" value="12"></label>
+        <label id="ku-w-hwrap">Wysokość h <b id="ku-w-hout">30 cm</b><input id="ku-w-h" type="range" min="10" max="60" step="1" value="30"></label>
+      </div>
+      <div class="ku-w-ctrl">
+        <label>Moment M <b id="ku-w-mout">45 kNm</b><input id="ku-w-m" type="range" min="-150" max="150" step="5" value="45"></label>
+        <label>Położenie punktu z <b id="ku-w-zout">5,00 cm</b><input id="ku-w-z" type="range" min="-10" max="10" step="0.5" value="5"></label>
+      </div>
+      <div class="eq" id="ku-w-eq1"></div>
+      <div class="eq" id="ku-w-eq2"></div>
+      <div class="eq" id="ku-w-eq3"></div>
+      <p class="ku-w-hint" id="ku-w-hint"></p>
+    </div>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Stalowa belka swobodnie podparta o rozpiętości L = 6 m jest obciążona na całej długości q = 10 kN/m. Dobierz dwuteownik IPE
+      ze stali o wytrzymałości obliczeniowej f<sub>d</sub> = 235 MPa, sprawdź warunek wytrzymałości i policz naprężenia w przekroju
+      z największym momentem. Ciężar własny belki pomijamy.</p>
+    <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Belka swobodnie podparta 6 m z obciążeniem 10 kN/m i parabolicznym wykresem M z maksimum 45 kNm w środku">
+      <line x1="60" y1="70" x2="580" y2="70" class="ku-fig-beam"/>
+      <line x1="60" y1="32" x2="580" y2="32" class="ku-fig-load"/>
+      <line x1="60" y1="32" x2="60" y2="66" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="164" y1="32" x2="164" y2="66" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="268" y1="32" x2="268" y2="66" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="372" y1="32" x2="372" y2="66" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="476" y1="32" x2="476" y2="66" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="580" y1="32" x2="580" y2="66" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="320" y="22" text-anchor="middle" class="ku-fig-txt">q = 10 kN/m</text>
+      <path d="M60 70L46 94H74Z" class="ku-fig-sup"/>
+      <line x1="40" y1="94" x2="80" y2="94" class="ku-fig-sup"/>
+      <path d="M580 70L566 90H594Z" class="ku-fig-sup"/>
+      <line x1="560" y1="96" x2="600" y2="96" class="ku-fig-sup"/>
+      <text x="36" y="62" class="ku-fig-txt">A</text>
+      <text x="592" y="62" class="ku-fig-txt">B</text>
+      <line x1="60" y1="112" x2="580" y2="112" class="ku-fig-dim"/>
+      <line x1="60" y1="106" x2="60" y2="118" class="ku-fig-dim"/>
+      <line x1="580" y1="106" x2="580" y2="118" class="ku-fig-dim"/>
+      <text x="320" y="130" text-anchor="middle" class="ku-fig-txt-d">L = 6 m</text>
+      <path d="M60 150Q320 270 580 150Z" class="ku-z-dia"/>
+      <line x1="60" y1="150" x2="580" y2="150" class="ku-fig-dim"/>
+      <text x="30" y="156" class="ku-fig-txt">M</text>
+      <text x="320" y="196" text-anchor="middle" class="ku-fig-txt-a">M_max = 45 kNm</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Największy moment zginający</div>
+      <p>Po co: warunek wytrzymałości sprawdzamy w przekroju, w którym |M| jest największy. Przy obciążeniu równomiernym belki
+        swobodnie podpartej to środek rozpiętości.</p>
+      <div class="eq">V<sub>A</sub> = V<sub>B</sub> = q · L / 2 = 10 · 6 / 2 = 30 kN</div>
+      <div class="eq">M<sub>max</sub> = V<sub>A</sub> · 3 − q · 3 · 1,5 = 30 · 3 − 10 · 3 · 1,5 = 90 − 45 = 45 kNm</div>
+      <div class="eq eq-result">to samo ze wzoru q · L² / 8 = 10 · 6² / 8 = 360 / 8 &nbsp; ⇒ &nbsp; <b>M<sub>max</sub> = 45 kNm</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Wymagany wskaźnik wytrzymałości</div>
+      <p>Po co: z warunku σ<sub>max</sub> = M / W ≤ f<sub>d</sub> wiemy, jakie W musi mieć przekrój. Jednostki sprowadzamy do kN i cm.</p>
+      <div class="eq">M<sub>max</sub> = 45 kNm = 45 · 100 = 4500 kNcm, &nbsp; f<sub>d</sub> = 235 MPa = 235 / 10 = 23,5 kN/cm²</div>
+      <div class="eq eq-result">W<sub>potrz</sub> = M<sub>max</sub> / f<sub>d</sub> = 4500 / 23,5 &nbsp; ⇒ &nbsp; <b>W<sub>potrz</sub> = 191,49 cm³</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Dobór profilu z tablic</div>
+      <p>Po co: szukamy najmniejszego (najlżejszego) dwuteownika, który ma W<sub>y</sub> ≥ 191,49 cm³.</p>
+      <table class="calc ku-table">
+        <tr><th>Profil</th><th>h [mm]</th><th>I<sub>y</sub> [cm⁴]</th><th>W<sub>y</sub> [cm³]</th><th>W<sub>y</sub> ≥ 191,49?</th></tr>
+        <tr><td>IPE 160</td><td>160</td><td>869</td><td>109</td><td>nie</td></tr>
+        <tr><td>IPE 180</td><td>180</td><td>1317</td><td>146</td><td>nie</td></tr>
+        <tr><td><b>IPE 200</b></td><td>200</td><td>1943</td><td>194</td><td><b>tak</b></td></tr>
+        <tr><td>IPE 220</td><td>220</td><td>2772</td><td>252</td><td>tak, ale cięższy</td></tr>
+      </table>
+      <div class="eq eq-result">Przyjmujemy <b>IPE 200</b>: W<sub>y</sub> = 194 cm³, I<sub>y</sub> = 1943 cm⁴, h = 200 mm, t<sub>f</sub> = 8,5 mm</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Sprawdzenie warunku wytrzymałości</div>
+      <p>Po co: liczymy rzeczywiste naprężenie w dobranym profilu i porównujemy z f<sub>d</sub>.</p>
+      <div class="eq">σ<sub>max</sub> = M<sub>max</sub> / W<sub>y</sub> = 4500 / 194 = 23,196 kN/cm² = 23,196 · 10 &nbsp; ⇒ &nbsp; <b>σ<sub>max</sub> = 231,96 MPa</b></div>
+      <div class="eq eq-result">231,96 MPa ≤ 235 MPa ✓ &nbsp; wykorzystanie nośności: 231,96 / 235 = <b>98,7 %</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Rozkład naprężeń w przekroju i kontrola</div>
+      <p>Po co: wzór σ = M · z / I pokazuje, jak naprężenie zmienia się po wysokości. Policzymy je w czterech punktach. Moment jest dodatni,
+        więc dół przekroju (z &gt; 0) jest rozciągany, a góra (z &lt; 0) ściskana.</p>
+      <table class="calc ku-table">
+        <tr><th>Punkt</th><th>z [cm]</th><th>σ = M · z / I<sub>y</sub> [kN/cm²]</th><th>σ [MPa]</th></tr>
+        <tr><td>oś obojętna</td><td>0</td><td>4500 · 0 / 1943 = 0</td><td>0</td></tr>
+        <tr><td>dół, styk półki ze środnikiem</td><td>10 − 0,85 = 9,15</td><td>4500 · 9,15 / 1943 = 21,191</td><td>211,91</td></tr>
+        <tr><td>dół, skrajne włókno</td><td>200 mm / 2 = 10</td><td>4500 · 10 / 1943 = 23,160</td><td>231,60</td></tr>
+        <tr><td>góra, skrajne włókno</td><td>−10</td><td>4500 · (−10) / 1943 = −23,160</td><td>−231,60</td></tr>
+      </table>
+      <p>Kontrola: z wzoru z momentem bezwładności wyszło σ<sub>max</sub> = 231,60 MPa, a z wskaźnika 231,96 MPa. Różnica 0,2 % bierze się
+        z zaokrąglenia W w tablicach: I<sub>y</sub> / z<sub>max</sub> = 1943 / 10 = 194,3 cm³, a w tablicy stoi 194 cm³. Wyniki są zgodne.</p>
+    </div>
+
+    <p class="ku-answer"><b>Wynik:</b> M<sub>max</sub> = 45 kNm, W<sub>potrz</sub> = 191,49 cm³, dobrano IPE 200; σ<sub>max</sub> = 231,96 MPa ≤ 235 MPa
+      (wykorzystanie 98,7 %). Włókna dolne rozciągane, górne ściskane.</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Jednostki.</b> kNm podzielone przez cm³ to jeszcze nie MPa. Zamień M na kNcm (·100), wynik w kN/cm² pomnóż przez 10. Razem: σ [MPa] = M [kNm] · 1000 / W [cm³].</li>
+      <li><b>Pomylone b i h.</b> W prostokąta b · h² / 6 zależy od kwadratu wymiaru w kierunku zginania. Belka 12 × 30 cm ustawiona na płasko ma W 2,5 raza mniejsze.</li>
+      <li><b>z mierzone od krawędzi.</b> W σ = M · z / I odległość z liczysz od osi obojętnej, czyli od środka ciężkości przekroju, a nie od dołu.</li>
+      <li><b>Dodawanie W jak I.</b> Dla przekroju złożonego najpierw sumujesz momenty bezwładności (ze Steinerem), dopiero potem dzielisz przez z<sub>max</sub>. Wskaźników W części nie wolno dodawać.</li>
+      <li><b>Znak przy momencie ujemnym.</b> Nad podporą belki ciągłej i we wsporniku M &lt; 0, więc rozciągane są włókna górne. To ważne np. dla belek żelbetowych.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Otwórz stronę <a href="statyka-lab.html">Belka</a> i kliknij schemat „Swobodnie podparta + q” (belka 6 m). W panelu „Obciążenia” wpisz
+      w obu polach „q od” i „q do” wartość 10. W sekcji „Przekrój” ma być wybrany „Znany przekrój”; kliknij „zmień przekrój”
+      i w oknie „Przekrój i materiał” ustaw: Materiał „Stal S235”, Przekrój „Dwuteownik IPE”, Profil „IPE 200”, potem „Zastosuj”.
+      W oknie zobaczysz W<sub>y</sub> = 194 cm³ i I<sub>y</sub> = 1943 cm⁴. W wynikach powinno być max |M| = 45 kNm
+      i σ<sub>max</sub> = M<sub>max</sub> / W<sub>y</sub> = 232 MPa (strona zaokrągla do 0,1 MPa i obcina zera). Zmień profil na IPE 180
+      i zobacz, że σ<sub>max</sub> przekroczy 235 MPa.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Drewniany wspornik o długości 3 m, utwierdzony z lewej strony, ma na wolnym końcu siłę P = 12 kN. Przekrój prostokątny:
+      b = 12 cm, h = 24 cm (h pionowo). Wytrzymałość obliczeniowa drewna f<sub>d</sub> = 24 MPa. Policz W<sub>y</sub> i σ<sub>max</sub>,
+      napisz, które włókna są rozciągane, a potem policz, jaka najmniejsza wysokość h<sub>min</sub> (przy tym samym b = 12 cm) spełni warunek wytrzymałości.</p>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Wspornik 3 m utwierdzony z lewej, siła 12 kN na końcu, przekrój 12 × 24 cm">
+      <line x1="80" y1="40" x2="80" y2="120" class="ku-fig-sup"/>
+      <path d="M80 48l-10 10M80 64l-10 10M80 80l-10 10M80 96l-10 10M80 112l-10 10" class="ku-fig-sup"/>
+      <line x1="80" y1="80" x2="460" y2="80" class="ku-fig-beam"/>
+      <line x1="460" y1="20" x2="460" y2="76" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="452" y="34" text-anchor="end" class="ku-fig-txt">P = 12 kN</text>
+      <line x1="80" y1="140" x2="460" y2="140" class="ku-fig-dim"/>
+      <line x1="80" y1="132" x2="80" y2="148" class="ku-fig-dim"/>
+      <line x1="460" y1="132" x2="460" y2="148" class="ku-fig-dim"/>
+      <text x="270" y="160" text-anchor="middle" class="ku-fig-txt-d">3 m</text>
+      <rect x="542" y="44" width="36" height="72" class="ku-z-sec"/>
+      <line x1="534" y1="80" x2="590" y2="80" class="ku-z-na"/>
+      <text x="560" y="36" text-anchor="middle" class="ku-fig-txt-d">12 cm</text>
+      <text x="596" y="128" class="ku-fig-txt-d">24 cm</text>
+    </svg>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="M_max jest przy utwierdzeniu: 12 · 3 = 36 kNm = 3600 kNcm. W = b·h²/6, σ w kN/cm² razy 10 daje MPa. h_min z warunku b·h²/6 ≥ M/f_d.">
+      <label>W<sub>y</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="1152" data-tol="1" data-name="W_y" aria-label="Twoja wartość W_y w cm3"> cm³</label>
+      <label>σ<sub>max</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="31.25" data-tol="0.1" data-name="σ_max" aria-label="Twoja wartość sigma max w MPa"> MPa</label>
+      <label>h<sub>min</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="27.39" data-tol="0.05" data-name="h_min" aria-label="Twoja wartość h_min w cm"> cm</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">Moment przy utwierdzeniu: M = −P · 3 = −12 · 3 = −36 kNm (ujemny: rozciągane są <b>włókna górne</b>), |M| = 3600 kNcm.</div>
+      <div class="eq">W<sub>y</sub> = b · h² / 6 = 12 · 24² / 6 = 12 · 576 / 6 = 6912 / 6 &nbsp; ⇒ &nbsp; <b>W<sub>y</sub> = 1152 cm³</b></div>
+      <div class="eq">σ<sub>max</sub> = |M| / W<sub>y</sub> = 3600 / 1152 = 3,125 kN/cm² = 3,125 · 10 &nbsp; ⇒ &nbsp; <b>σ<sub>max</sub> = 31,25 MPa</b> &gt; 24 MPa ✗ (przekrój za mały)</div>
+      <div class="eq">W<sub>potrz</sub> = |M| / f<sub>d</sub> = 3600 / 2,4 = 1500 cm³; &nbsp; 12 · h² / 6 ≥ 1500 &nbsp; ⇒ &nbsp; h² ≥ 6 · 1500 / 12 = 750</div>
+      <div class="eq">h<sub>min</sub> = √750 &nbsp; ⇒ &nbsp; <b>h<sub>min</sub> = 27,39 cm</b> &nbsp; (w praktyce przyjmiesz 28 cm)</div>
+      <div class="eq">Kontrola: W = 12 · 27,39² / 6 = 1500 cm³, σ = 3600 / 1500 = 2,4 kN/cm² = 24 MPa = f<sub>d</sub> ✓</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Karta Wytrzymałości materiałów I wymienia zginanie czyste wśród treści wykładu (proste przypadki wytrzymałościowe, egzamin pisemny)
+      i ćwiczeń audytoryjnych (zaliczenie pisemne). W semestrze 3 rozwija to projekt „Analiza naprężeń normalnych i stycznych w belce
+      zginanej poprzecznie”.</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-2-6.html">← 2.6 Rozciąganie i ściskanie osiowe</a><a href="kurs.html">Plan kursu</a><a href="kurs-2-8.html">2.8 Stan naprężenia i odkształcenia →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-2-7.js — lekcja 2.7 „Zginanie czyste”: wzory σ = M·z/I i σ = M/W, animacja wyginania belki,
+// model przekroju (prostokąt albo IPE z tablic) z wykresem naprężeń i podpowiedzi do zadania.
+// Wczytywany po kurs.js (korzysta ze StatykaKurs). Czyste funkcje na górze są testowane w tests/kurs-2-7.test.js.
+//
+// Jednostki: M w kNm, wymiary przekroju w cm, I w cm⁴, W w cm³, naprężenia w MPa.
+// Przeliczenie: 1 kNm = 100 kNcm, a 1 kN/cm² = 10 MPa, więc σ [MPa] = M [kNm] · 1000 · z [cm] / I [cm⁴].
+// Oś z jest skierowana w dół, więc dodatni moment (rozciąga włókna dolne) daje σ > 0 pod osią obojętną.
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+
+  // ---------- czyste funkcje ----------
+  // Dwuteowniki IPE: [h mm, A cm², I_y cm⁴, W_y cm³, b mm, t_w mm, t_f mm].
+  // To ta sama tablica co w oknie „Przekrój i materiał” na stronie Belka (app.js); test pilnuje, że się zgadza.
+  const IPE = {
+    80: [80, 7.64, 80.1, 20.0, 46, 3.8, 5.2], 100: [100, 10.3, 171, 34.2, 55, 4.1, 5.7], 120: [120, 13.2, 318, 53.0, 64, 4.4, 6.3],
+    140: [140, 16.4, 541, 77.3, 73, 4.7, 6.9], 160: [160, 20.1, 869, 109, 82, 5.0, 7.4], 180: [180, 23.9, 1317, 146, 91, 5.3, 8.0],
+    200: [200, 28.5, 1943, 194, 100, 5.6, 8.5], 220: [220, 33.4, 2772, 252, 110, 5.9, 9.2], 240: [240, 39.1, 3892, 324, 120, 6.2, 9.8],
+    270: [270, 45.9, 5790, 429, 135, 6.6, 10.2], 300: [300, 53.8, 8356, 557, 150, 7.1, 10.7], 330: [330, 62.6, 11770, 713, 160, 7.5, 11.5],
+    360: [360, 72.7, 16270, 904, 170, 8.0, 12.7], 400: [400, 84.5, 23130, 1156, 180, 8.6, 13.5], 450: [450, 98.8, 33740, 1500, 190, 9.4, 14.6],
+    500: [500, 116, 48200, 1928, 200, 10.2, 16.0], 550: [550, 134, 67120, 2441, 210, 11.1, 17.2], 600: [600, 156, 92080, 3069, 220, 12.0, 19.0],
+  };
+  // Prostokąt b × h [cm]: pole, moment bezwładności względem osi poziomej przez środek, wskaźnik wytrzymałości.
+  function rectProps(b, h) {
+    return { A: b * h, I: b * h * h * h / 12, W: b * h * h / 6, h };
+  }
+  // Charakterystyki przekroju z opisu: { kind: 'rect', b, h } albo { kind: 'ipe', size }. Wymiary w cm.
+  function section(o) {
+    if (o.kind === 'ipe') {
+      const r = IPE[o.size];
+      return { A: r[1], I: r[2], W: r[3], h: r[0] / 10, b: r[4] / 10, tw: r[5] / 10, tf: r[6] / 10, name: 'IPE ' + o.size };
+    }
+    return Object.assign(rectProps(o.b, o.h), { b: o.b, name: 'prostokąt ' + fmt(o.b, 0) + ' × ' + fmt(o.h, 0) + ' cm' });
+  }
+  // σ w punkcie odległym o z [cm] od osi obojętnej (z w dół): σ = M · z / I, wynik w MPa.
+  function sigma(M, z, I) { return M * 1000 * z / I; }
+  // σ w skrajnych włóknach: σ_max = M / W, wynik w MPa (znak pomijamy).
+  function sigmaMax(M, W) { return Math.abs(M) * 1000 / W; }
+  // Wymagany wskaźnik wytrzymałości z warunku σ_max ≤ f_d: W ≥ M / f_d, wynik w cm³.
+  function wNeeded(M, fd) { return Math.abs(M) * 1000 / fd; }
+  // Najmniejszy IPE z tablicy, który ma W ≥ W_potrz (null, gdy żaden nie wystarcza).
+  function pickIPE(Wreq) {
+    const sizes = Object.keys(IPE).map(Number).sort((a, b) => a - b);
+    for (const s of sizes) if (IPE[s][3] >= Wreq) return s;
+    return null;
+  }
+
+  // ---------- animacja: belka zginana dwoma momentami na końcach ----------
+  // Punkt belki (x od środka belki w px, z od osi w px, w dół) po wygięciu w łuk o krzywiźnie k [1/px].
+  // Środek krzywizny leży nad belką (dodatni moment, belka „uśmiecha się”). Przekroje zostają płaskie
+  // i przechodzą przez środek krzywizny, a włókno w odległości z ma promień R + z.
+  const BCX = 230, BY = 150;
+  function bendPoint(x, z, k) {
+    if (Math.abs(k) < 1e-9) return [BCX + x, BY + z];
+    const R = 1 / k, phi = x / R;
+    return [BCX + (R + z) * Math.sin(phi), BY - R + (R + z) * Math.cos(phi)];
+  }
+  const ANIM_END = 12, KMAX = 0.002, BL = 340, BH = 35;   // długość belki i połowa wysokości w px
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));
+    const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };
+    t = Math.max(0, Math.min(ANIM_END, t));
+    return {
+      mOp: c(t / 1.2),                       // momenty na końcach
+      k: KMAX * ease((t - 2.5) / 3.5),       // krzywizna belki
+      fibOp: c((t - 3) / 1),                 // kolor włókien górnych i dolnych
+      naOp: c((t - 6) / 0.8),                // oś obojętna
+      dia: ease((t - 8.5) / 2),              // wykres naprężeń rośnie od 0 do 1
+      valOp: c((t - 10) / 0.6),              // wartości na wykresie
+      stage: t < 2.5 ? 0 : t < 6 ? 1 : t < 8.5 ? 2 : 3,
+    };
+  }
+  const f1 = (v) => v.toFixed(1);
+  const pts = (arr) => arr.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+  // Rysunek animacji w chwili t (zawartość <svg viewBox="0 0 640 290">).
+  function animSvg(t) {
+    const s = animState(t), N = 24, half = BL / 2;
+    const fiber = (z) => { const a = []; for (let i = 0; i <= N; i++) a.push(bendPoint(-half + BL * i / N, z, s.k)); return a; };
+    const top = fiber(-BH), bot = fiber(BH), mid = fiber(0);
+    let g = '<polygon points="' + pts(top.concat(bot.slice().reverse())) + '" class="ku-z-beam"/>';
+    for (let i = 1; i < 6; i++) {        // przekroje poprzeczne: odcinki prostopadłe do osi
+      const x = -half + BL * i / 6;
+      g += '<polyline points="' + pts([bendPoint(x, -BH, s.k), bendPoint(x, BH, s.k)]) + '" class="ku-z-grid"/>';
+    }
+    g += '<polyline points="' + pts(top) + '" class="ku-z-comp" opacity="' + s.fibOp + '"/>';
+    g += '<polyline points="' + pts(bot) + '" class="ku-z-ten" opacity="' + s.fibOp + '"/>';
+    g += '<polyline points="' + pts(mid) + '" class="ku-z-na" opacity="' + s.naOp + '"/>';
+    // momenty na końcach: łuki obracają się razem z przekrojem końcowym
+    const phi = half * s.k * 180 / Math.PI;      // kąt obrotu przekroju końcowego w stopniach
+    const L0 = bendPoint(-half, 0, s.k), R0 = bendPoint(half, 0, s.k);
+    g += '<g opacity="' + s.mOp + '">'
+      + '<g transform="translate(' + f1(L0[0]) + ' ' + f1(L0[1]) + ') rotate(' + f1(phi) + ')"><path d="M-16 23A28 28 0 0 1 -16 -23" class="ku-fig-load ku-fig-nofill" marker-end="url(#ku-arr)"/></g>'
+      + '<g transform="translate(' + f1(R0[0]) + ' ' + f1(R0[1]) + ') rotate(' + f1(-phi) + ')"><path d="M16 23A28 28 0 0 0 16 -23" class="ku-fig-load ku-fig-nofill" marker-end="url(#ku-arr)"/></g>'
+      + '<text x="' + f1(L0[0] - 30) + '" y="' + f1(L0[1] - 34) + '" text-anchor="middle" class="ku-fig-txt">M</text>'
+      + '<text x="' + f1(R0[0] + 30) + '" y="' + f1(R0[1] - 34) + '" text-anchor="middle" class="ku-fig-txt">M</text></g>';
+    g += '<text x="230" y="64" text-anchor="middle" class="ku-z-tc" opacity="' + s.fibOp + '">górne włókna skracają się (ściskanie)</text>';
+    g += '<text x="230" y="218" text-anchor="middle" class="ku-z-tt" opacity="' + s.fibOp + '">dolne włókna wydłużają się (rozciąganie)</text>';
+    g += '<text x="230" y="246" text-anchor="middle" class="ku-fig-txt-a" opacity="' + s.naOp + '">oś obojętna: długość bez zmian</text>';
+    // przekrój 12 × 30 cm i wykres σ obok (oś wykresu w x = 560)
+    const X0 = 560, w = 55 * s.dia;
+    g += '<g opacity="' + Math.max(s.naOp, s.dia) + '">'
+      + '<rect x="456" y="115" width="28" height="70" class="ku-z-sec"/>'
+      + '<line x1="448" y1="150" x2="620" y2="150" class="ku-z-na"/>'
+      + '<line x1="' + X0 + '" y1="115" x2="' + X0 + '" y2="185" class="ku-z-ax"/>'
+      + '<text x="470" y="206" text-anchor="middle" class="ku-fig-txt-d">12 × 30 cm</text>'
+      + '<text x="560" y="64" text-anchor="middle" class="ku-fig-txt">σ w przekroju</text></g>';
+    if (w > 0.5) {
+      g += '<polygon points="' + pts([[X0, 115], [X0 - w, 115], [X0, 150]]) + '" class="ku-z-fc"/>';
+      g += '<polygon points="' + pts([[X0, 150], [X0 + w, 185], [X0, 185]]) + '" class="ku-z-ft"/>';
+    }
+    g += '<text x="532" y="106" text-anchor="middle" class="ku-z-tc" opacity="' + s.valOp + '">−25 MPa</text>';
+    g += '<text x="590" y="206" text-anchor="middle" class="ku-z-tt" opacity="' + s.valOp + '">+25 MPa</text>';
+    return g;
+  }
+
+  // ---------- model: przekrój i wykres naprężeń ----------
+  // o = { kind, b, h, size, M [kNm], z [cm], fd [MPa] }. Zwraca liczby i zawartość <svg viewBox="0 0 640 310">.
+  const SX = 150, AXY = 150, X0 = 440;   // środek przekroju (x), oś obojętna (y), oś wykresu σ (x)
+  function model(o) {
+    const sec = section(o);
+    const sc = Math.min(200 / sec.h, 150 / sec.b);          // piksele na 1 cm
+    const hz = sec.h / 2;
+    const z = Math.max(-hz, Math.min(hz, o.z));
+    const sTop = sigma(o.M, -hz, sec.I), sBot = sigma(o.M, hz, sec.I), sZ = sigma(o.M, z, sec.I);
+    const sMaxI = Math.abs(sBot);                             // σ_max liczone przez I i z_max
+    const sMaxW = sigmaMax(o.M, sec.W);                       // σ_max liczone przez W (z tablic albo wzoru)
+    const ratio = sMaxW / o.fd;
+    const top = AXY - hz * sc, bot = AXY + hz * sc;
+    const ss = 130 / Math.max(sMaxI, o.fd);                   // piksele na 1 MPa na wykresie
+    let g = '';
+    // przekrój
+    if (o.kind === 'ipe') {
+      const b = sec.b * sc / 2, tw = sec.tw * sc / 2, tf = sec.tf * sc;
+      g += '<polygon points="' + pts([[SX - b, top], [SX + b, top], [SX + b, top + tf], [SX + tw, top + tf], [SX + tw, bot - tf], [SX + b, bot - tf],
+        [SX + b, bot], [SX - b, bot], [SX - b, bot - tf], [SX - tw, bot - tf], [SX - tw, top + tf], [SX - b, top + tf]]) + '" class="ku-z-sec"/>';
+    } else {
+      g += '<rect x="' + f1(SX - sec.b * sc / 2) + '" y="' + f1(top) + '" width="' + f1(sec.b * sc) + '" height="' + f1(bot - top) + '" class="ku-z-sec"/>';
+    }
+    const left = SX - sec.b * sc / 2;
+    // wymiary: b nad przekrojem, h z lewej
+    g += '<line x1="' + f1(left) + '" y1="' + f1(top - 14) + '" x2="' + f1(SX + sec.b * sc / 2) + '" y2="' + f1(top - 14) + '" class="ku-fig-dim"/>';
+    g += '<text x="' + SX + '" y="' + f1(top - 20) + '" text-anchor="middle" class="ku-fig-txt-d">b = ' + fmt(sec.b, o.kind === 'ipe' ? 1 : 0) + ' cm</text>';
+    const dx = left - 16;
+    g += '<line x1="' + f1(dx) + '" y1="' + f1(top) + '" x2="' + f1(dx) + '" y2="' + f1(bot) + '" class="ku-fig-dim"/>';
+    g += '<text x="' + f1(dx - 8) + '" y="' + AXY + '" text-anchor="middle" transform="rotate(-90 ' + f1(dx - 8) + ' ' + AXY + ')" class="ku-fig-txt-d">h = '
+      + fmt(sec.h, o.kind === 'ipe' ? 1 : 0) + ' cm</text>';
+    // oś obojętna i oś z (w dół)
+    g += '<line x1="' + f1(left - 8) + '" y1="' + AXY + '" x2="630" y2="' + AXY + '" class="ku-z-na"/>';
+    g += '<line x1="' + SX + '" y1="' + f1(top - 6) + '" x2="' + SX + '" y2="' + f1(bot + 26) + '" class="ku-fig-dim" marker-end="url(#ku-arr-a)"/>';
+    g += '<text x="' + (SX + 10) + '" y="' + f1(bot + 30) + '" class="ku-fig-txt-a">z</text>';
+    // wykres σ: dwa trójkąty (ściskanie i rozciąganie) i oś
+    const xs = (v) => X0 + v * ss;
+    if (Math.abs(o.M) > 1e-9) {
+      g += '<polygon points="' + pts([[X0, top], [xs(sTop), top], [X0, AXY]]) + '" class="' + (sTop < 0 ? 'ku-z-fc' : 'ku-z-ft') + '"/>';
+      g += '<polygon points="' + pts([[X0, AXY], [xs(sBot), bot], [X0, bot]]) + '" class="' + (sBot < 0 ? 'ku-z-fc' : 'ku-z-ft') + '"/>';
+    }
+    g += '<line x1="' + X0 + '" y1="' + f1(top) + '" x2="' + X0 + '" y2="' + f1(bot) + '" class="ku-z-ax"/>';
+    // kreski f_d przy skrajnych włóknach
+    for (const sgn of [-1, 1]) {
+      const x = X0 + sgn * o.fd * ss;
+      g += '<line x1="' + f1(x) + '" y1="' + f1(top - 7) + '" x2="' + f1(x) + '" y2="' + f1(top + 7) + '" class="ku-z-fd"/>';
+      g += '<line x1="' + f1(x) + '" y1="' + f1(bot - 7) + '" x2="' + f1(x) + '" y2="' + f1(bot + 7) + '" class="ku-z-fd"/>';
+    }
+    const cls = (v) => (v < 0 ? 'ku-z-tc' : v > 0 ? 'ku-z-tt' : 'ku-fig-txt');
+    g += '<text x="' + X0 + '" y="' + f1(top - 12) + '" text-anchor="middle" class="' + cls(sTop) + '">σ = ' + fmt(sTop, 1) + ' MPa</text>';
+    g += '<text x="' + X0 + '" y="' + f1(bot + 24) + '" text-anchor="middle" class="' + cls(sBot) + '">σ = ' + fmt(sBot, 1) + ' MPa</text>';
+    g += '<text x="' + X0 + '" y="' + f1(bot + 46) + '" text-anchor="middle" class="ku-fig-txt-d">kreski: f_d = ±' + fmt(o.fd, 0) + ' MPa</text>';
+    // napis „oś obojętna” po tej stronie, gdzie wykres jest pusty
+    g += '<text x="' + (X0 - 12) + '" y="' + (o.M >= 0 ? AXY + 20 : AXY - 9) + '" text-anchor="end" class="ku-fig-txt-a">oś obojętna</text>';
+    // wybrany punkt: kropka na przekroju, linia do wykresu, kropka na wykresie
+    const yz = AXY + z * sc;
+    g += '<line x1="' + SX + '" y1="' + f1(yz) + '" x2="' + f1(xs(sZ)) + '" y2="' + f1(yz) + '" class="ku-z-link"/>';
+    g += '<circle cx="' + SX + '" cy="' + f1(yz) + '" r="6" class="ku-w-handle"/>';
+    g += '<circle cx="' + f1(xs(sZ)) + '" cy="' + f1(yz) + '" r="5" class="ku-z-dot"/>';
+    return { sec, z, sTop, sBot, sZ, sMaxI, sMaxW, ratio, sc, top, bot, svg: g };
+  }
+
+  globalThis.StatykaKurs27 = { IPE, rectProps, section, sigma, sigmaMax, wNeeded, pickIPE, bendPoint, animState, animSvg, model, ANIM_END, KMAX };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+
+  // ---------- animacja ----------
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 1.5, stills: [1.5, 6, 8.5, ANIM_END],
+    captions: [
+      'Belka o przekroju prostokątnym 12 × 30 cm. Na jej końcach działają dwa równe momenty M = 45 kNm w przeciwne strony. W całej belce M jest stałe, a siła tnąca T = 0: to zginanie czyste.',
+      'Belka wygina się w łuk. Przekroje (pionowe kreski) zostają płaskie i tylko się obracają. Włókna górne się skracają, dolne wydłużają.',
+      'Pomiędzy nimi jest włókno, które nie zmienia długości: oś obojętna. Gdy nie ma siły osiowej, przechodzi ona przez środek ciężkości przekroju.',
+      'Wydłużenie włókna rośnie liniowo z odległością od osi obojętnej, więc naprężenie też: σ = M · z / I. Największe jest w skrajnych włóknach: σ_max = M / W = 45 · 1000 / 1800 = 25 MPa.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) { el('ku-a-svg').innerHTML = animSvg(t); },
+  });
+
+  // ---------- model przekroju ----------
+  const kindSel = el('ku-w-kind'), sizeSel = el('ku-w-size');
+  const sb = el('ku-w-b'), sh = el('ku-w-h'), sm = el('ku-w-m'), sz = el('ku-w-z');
+  const FD = 235;
+  sizeSel.innerHTML = Object.keys(IPE).map((k) => '<option value="' + k + '"' + (k === '200' ? ' selected' : '') + '>IPE ' + k + '</option>').join('');
+  function current() {
+    const kind = kindSel.value;
+    return { kind, b: parseFloat(sb.value), h: parseFloat(sh.value), size: sizeSel.value, M: parseFloat(sm.value), fd: FD };
+  }
+  // suwak z ma zakres od −h/2 do h/2 aktualnego przekroju
+  function updateZRange() {
+    const hz = section(current()).h / 2;
+    sz.min = (-hz).toFixed(2); sz.max = hz.toFixed(2);
+    if (parseFloat(sz.value) > hz) sz.value = hz; if (parseFloat(sz.value) < -hz) sz.value = -hz;
+  }
+  function draw() {
+    const o = current();
+    o.z = parseFloat(sz.value);
+    const r = model(o), s = r.sec, isI = o.kind === 'ipe';
+    el('ku-w-svg').innerHTML = r.svg;
+    el('ku-w-rectwrap').hidden = isI; el('ku-w-hwrap').hidden = isI; el('ku-w-sizewrap').hidden = !isI;
+    el('ku-w-bout').textContent = fmt(o.b, 0) + ' cm';
+    el('ku-w-hout').textContent = fmt(o.h, 0) + ' cm';
+    el('ku-w-mout').textContent = fmt(o.M, 0) + ' kNm';
+    el('ku-w-zout').textContent = fmt(r.z, 2) + ' cm';
+    el('ku-w-eq1').innerHTML = isI
+      ? s.name + ' z tablic: &nbsp; I<sub>y</sub> = ' + fmt(s.I, s.I >= 100 ? 0 : 1) + ' cm⁴, &nbsp; W<sub>y</sub> = ' + fmt(s.W, s.W >= 100 ? 0 : 1) + ' cm³, &nbsp; h = ' + fmt(s.h * 10, 0) + ' mm'
+      : 'I<sub>y</sub> = b · h³ / 12 = ' + fmt(o.b, 0) + ' · ' + fmt(o.h, 0) + '³ / 12 = <b>' + fmt(s.I, 0) + ' cm⁴</b>, &nbsp; W<sub>y</sub> = b · h² / 6 = '
+        + fmt(o.b, 0) + ' · ' + fmt(o.h, 0) + '² / 6 = <b>' + fmt(s.W, 0) + ' cm³</b>';
+    el('ku-w-eq2').innerHTML = 'σ(z) = M · z / I<sub>y</sub> = ' + fmt(o.M * 100, 0) + ' kNcm · ' + fmt(r.z, 2) + ' cm / ' + fmt(s.I, s.I >= 100 ? 0 : 1)
+      + ' cm⁴ = ' + fmt(r.sZ / 10, 3) + ' kN/cm² = <b>' + fmt(r.sZ, 2) + ' MPa</b>';
+    el('ku-w-eq3').innerHTML = 'σ<sub>max</sub> = M / W<sub>y</sub> = ' + fmt(Math.abs(o.M) * 100, 0) + ' / ' + fmt(s.W, s.W >= 100 ? 0 : 1) + ' = '
+      + fmt(r.sMaxW / 10, 3) + ' kN/cm² = <b>' + fmt(r.sMaxW, 2) + ' MPa</b> ' + (r.ratio <= 1 ? '≤' : '>') + ' f<sub>d</sub> = ' + FD + ' MPa &nbsp; '
+      + (r.ratio <= 1 ? '✓' : '✗') + ' (wykorzystanie ' + fmt(r.ratio * 100, 0) + ' %)';
+    let hint;
+    if (Math.abs(o.M) < 1e-9) hint = 'Bez momentu nie ma zginania: σ = 0 w całym przekroju.';
+    else if (r.ratio > 1) hint = 'Naprężenie w skrajnych włóknach przekracza f_d (wykres wychodzi za kreski). Taki przekrój trzeba zwiększyć: najbardziej pomaga większa wysokość h, bo W rośnie z h².';
+    else if (Math.abs(r.z) < 0.01) hint = 'Punkt leży na osi obojętnej: tutaj σ = 0, niezależnie od wartości momentu.';
+    else if (Math.abs(Math.abs(r.z) - s.h / 2) < 0.01) hint = 'Punkt leży w skrajnym włóknie: tu naprężenie jest największe i równe M / W.';
+    else if (!isI && o.b > o.h) hint = 'Prostokąt jest szerszy niż wysoki, czyli belka leży „na płasko”. Obróć go (zamień b i h) i porównaj W: przy tym samym polu wyjdzie kilka razy większe.';
+    else if (o.M < 0) hint = 'Moment jest ujemny, więc rozciągane są włókna górne (z < 0), a ściskane dolne. Tak jest np. nad podporą belki ciągłej albo we wsporniku.';
+    else if (isI) hint = 'W dwuteowniku większość materiału siedzi w półkach, daleko od osi obojętnej, tam gdzie naprężenia są duże. Dlatego przy tym samym polu ma on dużo większe W niż prostokąt.';
+    else hint = 'Naprężenie zmienia się liniowo: dwa razy dalej od osi obojętnej to dwa razy większe σ.';
+    el('ku-w-hint').textContent = hint;
+  }
+  // przeciąganie w pionie po rysunku: y w jednostkach rysunku → z w cm (co 0,5 cm)
+  K.drag(el('ku-w-svg'), (x, y) => {
+    const o = current(); const sec = section(o); const sc = Math.min(200 / sec.h, 150 / sec.b);
+    const z = Math.round((y - AXY) / sc * 2) / 2;
+    sz.value = Math.max(-sec.h / 2, Math.min(sec.h / 2, z)); draw();
+  });
+  [kindSel, sizeSel, sb, sh].forEach((n) => n.addEventListener('input', () => { updateZRange(); draw(); }));
+  kindSel.addEventListener('change', () => { updateZRange(); draw(); });
+  sizeSel.addEventListener('change', () => { updateZRange(); draw(); });
+  [sm, sz].forEach((n) => n.addEventListener('input', draw));
+  updateZRange();
+  draw();
+})();
+
+</script>
+</body>
+</html>

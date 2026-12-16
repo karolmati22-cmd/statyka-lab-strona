@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 2.6: rozciąganie i ściskanie osiowe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+</style>
+<style>
+/* style tylko tej lekcji: pręt, utwierdzenie, wykresy N, σ, u */
+.ku-s-bar { fill: var(--accent-bg); stroke: var(--beam); stroke-width: 2; }
+.ku-s-wall { stroke: var(--beam); stroke-width: 2; }
+.ku-s-ax { stroke: var(--beam); stroke-width: 1.5; }
+.ku-s-cut { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ku-s-diag { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; }
+.ku-s-line { stroke: var(--accent); stroke-width: 2.5; }
+.ku-s-fd { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 8 5; }
+.ku-s-dot { fill: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-2-5.html">← 2.5 Projekt: charakterystyka złożonej figury</a><a href="kurs.html">Plan kursu</a><a href="kurs-2-7.html">2.7 Zginanie czyste →</a></nav>
+  <!-- ====================== lekcja 2.6 ====================== -->
+  <section class="card ku-card" id="lekcja-2-6">
+    <div class="ku-kicker">Semestr 2 · lekcja 2.6</div>
+    <h2>Rozciąganie i ściskanie osiowe</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Rozciąganie i ściskanie to najprostszy przypadek wytrzymałościowy: pręty kratownic, cięgna, słupy obciążone osiowo. Z siły podłużnej N
+      liczysz naprężenie, sprawdzasz, czy pręt wytrzyma, i ile się wydłuży. Na ćwiczeniach i egzaminie typowe zadanie to pręt schodkowy z kilkoma siłami:
+      wykres N, wykres naprężeń, wydłużenie i przemieszczenia. Tu przechodzisz je od początku do końca, z jawnym przeliczaniem jednostek.</p>
+
+    <h3>Animacja: pręt pod rosnącą siłą</h3>
+    <p>Naciśnij przycisk i zobacz, co dzieje się ze stalowym prętem, gdy siła rośnie, i skąd się bierze prawo Hooke’a.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 330" role="img" aria-label="Animacja: stalowy pręt 2 m o polu 10 cm2 rozciągany siłą rosnącą do 100 kN; naprężenie 100 MPa, odkształcenie 0,476 promila, wydłużenie 0,952 mm">
+        <!-- utwierdzenie -->
+        <line x1="60" y1="20" x2="60" y2="80" class="ku-s-wall"/>
+        <path d="M60 26l-10 10M60 40l-10 10M60 54l-10 10M60 68l-10 10" class="ku-s-wall"/>
+        <!-- pręt: długość rośnie z wydłużeniem (powiększonym na rysunku) -->
+        <rect id="ku-a-bar" x="60" y="38" width="300" height="24" class="ku-s-bar"/>
+        <line id="ku-a-force" x1="364" y1="50" x2="384" y2="50" class="ku-fig-load" marker-end="url(#ku-arr)" opacity="0"/>
+        <text id="ku-a-flabel" x="370" y="30" class="ku-fig-txt" opacity="0">N = 0 kN</text>
+        <!-- wymiary: l i Δl -->
+        <line x1="60" y1="84" x2="360" y2="84" class="ku-fig-dim"/>
+        <line x1="60" y1="76" x2="60" y2="92" class="ku-fig-dim"/>
+        <line x1="360" y1="76" x2="360" y2="92" class="ku-fig-dim"/>
+        <text x="210" y="104" text-anchor="middle" class="ku-fig-txt-d">l = 2 m, A = 10 cm², stal E = 210 GPa</text>
+        <g id="ku-a-dl" opacity="0">
+          <line id="ku-a-dlline" x1="360" y1="84" x2="398" y2="84" class="ku-fig-acc"/>
+          <line id="ku-a-dltick" x1="398" y1="76" x2="398" y2="92" class="ku-fig-acc"/>
+          <text x="372" y="124" class="ku-fig-txt-a">Δl = 0,952 mm (powiększone)</text>
+        </g>
+        <!-- odczyty -->
+        <text id="ku-a-sig" x="40" y="200" class="ku-fig-txt-a" opacity="0">σ = 100 MPa</text>
+        <text id="ku-a-eps" x="40" y="232" class="ku-fig-txt-a" opacity="0">ε = 0,476 ‰</text>
+        <text x="40" y="290" class="ku-fig-txt-d">σ = N / A, &nbsp;ε = σ / E</text>
+        <!-- wykres σ–ε: ε = 0…0,6 ‰ na x = 380…610, σ = 0…150 MPa na y = 310…160 -->
+        <line x1="380" y1="310" x2="626" y2="310" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+        <line x1="380" y1="310" x2="380" y2="146" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+        <text x="388" y="158" class="ku-fig-txt">σ [MPa]</text>
+        <text x="630" y="298" text-anchor="end" class="ku-fig-txt">ε [‰]</text>
+        <line x1="380" y1="310" x2="610" y2="184" class="ku-s-cut"/>
+        <line id="ku-a-trace" x1="380" y1="310" x2="380" y2="310" class="ku-s-line"/>
+        <circle id="ku-a-dot" cx="380" cy="310" r="7" class="ku-s-dot"/>
+        <text x="372" y="215" text-anchor="end" class="ku-fig-txt-d">100</text>
+        <line x1="376" y1="210" x2="384" y2="210" class="ku-s-ax"/>
+        <text x="540" y="280" class="ku-fig-txt-a">σ = E · ε</text>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Siła podłużna N.</b> Przecinasz pręt w miejscu, które Cię interesuje, i z równowagi jednej części (ΣX = 0) liczysz siłę N w przekroju.
+      Umowa znaków: N &gt; 0 to rozciąganie (strzałka N odchodzi od przekroju), N &lt; 0 to ściskanie (strzałka wchodzi w przekrój).</p>
+    <svg class="ku-fig" viewBox="0 0 640 175" role="img" aria-label="Pręt rozciągany siłami P przecięty w połowie; lewa część: siła P w lewo i siła N w prawo, N równa P">
+      <rect x="90" y="38" width="320" height="22" class="ku-s-bar"/>
+      <line x1="86" y1="49" x2="36" y2="49" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="414" y1="49" x2="464" y2="49" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="40" y="36" class="ku-fig-txt">P</text>
+      <text x="452" y="36" class="ku-fig-txt">P</text>
+      <line x1="250" y1="22" x2="250" y2="76" class="ku-s-cut"/>
+      <text x="258" y="24" class="ku-fig-txt-d">przecięcie</text>
+      <rect x="90" y="118" width="150" height="22" class="ku-s-bar"/>
+      <line x1="86" y1="129" x2="36" y2="129" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="40" y="116" class="ku-fig-txt">P</text>
+      <line x1="244" y1="129" x2="294" y2="129" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="270" y="116" class="ku-fig-txt-a">N</text>
+      <text x="330" y="122" class="ku-fig-txt">ΣX = 0: N − P = 0 ⇒ N = P</text>
+      <text x="330" y="150" class="ku-fig-txt-d">N &gt; 0: rozciąganie</text>
+      <text x="330" y="172" class="ku-fig-txt-d">N &lt; 0: ściskanie</text>
+    </svg>
+
+    <p><b>Naprężenie normalne.</b> Siła N rozkłada się równomiernie na cały przekrój o polu A. Naprężenie to siła na jednostkę pola:</p>
+    <div class="eq">σ = N / A</div>
+    <div class="eq">Jednostki: 1 kN/cm² = 1000 N / 100 mm² = 10 N/mm² = <b>10 MPa</b> &nbsp;&nbsp; (1 MPa = 1 N/mm²)</div>
+    <svg class="ku-fig" viewBox="0 0 640 160" role="img" aria-label="W przekroju pręta naprężenie sigma jest takie samo w każdym punkcie; pole przekroju A">
+      <rect x="90" y="40" width="150" height="80" class="ku-s-bar"/>
+      <line x1="86" y1="80" x2="36" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="40" y="68" class="ku-fig-txt">N</text>
+      <line x1="244" y1="46" x2="274" y2="46" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <line x1="244" y1="58" x2="274" y2="58" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <line x1="244" y1="70" x2="274" y2="70" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <line x1="244" y1="82" x2="274" y2="82" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <line x1="244" y1="94" x2="274" y2="94" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <line x1="244" y1="106" x2="274" y2="106" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <line x1="244" y1="118" x2="274" y2="118" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="284" y="86" class="ku-fig-txt-a">σ</text>
+      <text x="165" y="146" text-anchor="middle" class="ku-fig-txt-d">σ takie samo w całym przekroju</text>
+      <rect x="440" y="40" width="80" height="80" class="ku-s-bar"/>
+      <text x="480" y="86" text-anchor="middle" class="ku-fig-txt">A</text>
+      <text x="480" y="146" text-anchor="middle" class="ku-fig-txt-d">przekrój, pole A [cm²]</text>
+    </svg>
+
+    <p><b>Prawo Hooke’a.</b> Dopóki naprężenia są niewielkie, odkształcenie jest proporcjonalne do naprężenia. Współczynnik to moduł Younga E (sprężystości podłużnej).
+      Odkształcenie ε to wydłużenie podzielone przez długość, więc nie ma jednostki (często podaje się je w promilach, ‰).</p>
+    <div class="eq">σ = E · ε &nbsp;&nbsp;&nbsp; ε = Δl / l &nbsp;&nbsp;&nbsp; stal: E = 210 GPa = 210 000 MPa = 21 000 kN/cm²</div>
+    <svg class="ku-fig" viewBox="0 0 640 200" role="img" aria-label="Wykres naprężenie-odkształcenie: prosta przez początek układu o nachyleniu E">
+      <line x1="80" y1="180" x2="340" y2="180" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="80" y1="180" x2="80" y2="14" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="90" y="24" class="ku-fig-txt">σ</text>
+      <text x="336" y="170" class="ku-fig-txt">ε</text>
+      <line x1="80" y1="180" x2="300" y2="40" class="ku-s-line"/>
+      <path d="M190 110H250V71.8" class="ku-fig-acc ku-fig-nofill"/>
+      <text x="220" y="128" text-anchor="middle" class="ku-fig-txt-a">1</text>
+      <text x="258" y="96" class="ku-fig-txt-a">E</text>
+      <text x="380" y="60" class="ku-fig-txt">σ = E · ε</text>
+      <text x="380" y="92" class="ku-fig-txt">ε = Δl / l</text>
+      <text x="380" y="124" class="ku-fig-txt-d">nachylenie prostej to E</text>
+      <text x="380" y="150" class="ku-fig-txt-d">(zakres sprężysty)</text>
+    </svg>
+
+    <p><b>Wydłużenie pręta.</b> Wstawiasz σ = N / A do prawa Hooke’a i mnożysz ε przez długość. Wszystko w jednym układzie jednostek, najwygodniej kN i cm albo N i mm.</p>
+    <div class="eq">Δl = ε · l = N · l / (E · A) &nbsp;&nbsp;&nbsp; E · A to sztywność pręta na rozciąganie</div>
+    <svg class="ku-fig" viewBox="0 0 640 155" role="img" aria-label="Pręt o długości l przed obciążeniem i ten sam pręt wydłużony o delta l pod siłą N">
+      <line x1="80" y1="20" x2="80" y2="120" class="ku-s-wall"/>
+      <path d="M80 26l-10 10M80 46l-10 10M80 66l-10 10M80 86l-10 10M80 106l-10 10" class="ku-s-wall"/>
+      <rect x="80" y="30" width="300" height="20" class="ku-s-bar"/>
+      <rect x="80" y="88" width="340" height="20" class="ku-s-bar"/>
+      <line x1="424" y1="98" x2="474" y2="98" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="480" y="104" class="ku-fig-txt">N</text>
+      <line x1="80" y1="66" x2="380" y2="66" class="ku-fig-dim"/>
+      <line x1="380" y1="58" x2="380" y2="74" class="ku-fig-dim"/>
+      <text x="230" y="80" text-anchor="middle" class="ku-fig-txt-d">l</text>
+      <line x1="380" y1="128" x2="420" y2="128" class="ku-fig-acc"/>
+      <line x1="380" y1="120" x2="380" y2="136" class="ku-fig-acc"/>
+      <line x1="420" y1="120" x2="420" y2="136" class="ku-fig-acc"/>
+      <text x="400" y="152" text-anchor="middle" class="ku-fig-txt-a">Δl</text>
+      <text x="430" y="44" class="ku-fig-txt-a">Δl = N · l / (E · A)</text>
+    </svg>
+
+    <p><b>Pręt schodkowy i kilka sił.</b> Dzielisz pręt na przedziały: nowy przedział zaczyna się tam, gdzie działa siła albo zmienia się przekrój.
+      W każdym przedziale N i A są stałe, więc σ też. Wydłużenie całego pręta to suma wydłużeń przedziałów <b>ze znakami</b>, a przemieszczenie u(x)
+      punktu pręta to suma wydłużeń od utwierdzenia do tego punktu.</p>
+    <div class="eq">Δl = Σ N<sub>i</sub> · l<sub>i</sub> / (E · A<sub>i</sub>) &nbsp;&nbsp;&nbsp; u(x) = Δl<sub>1</sub> + … (od utwierdzenia do x)</div>
+    <svg class="ku-fig" viewBox="0 0 640 200" role="img" aria-label="Pręt schodkowy z dwoma przedziałami, przecięcia 1-1 i 2-2, siły P1 i P2">
+      <line x1="60" y1="24" x2="60" y2="96" class="ku-s-wall"/>
+      <path d="M60 30l-10 10M60 48l-10 10M60 66l-10 10M60 84l-10 10" class="ku-s-wall"/>
+      <rect x="60" y="40" width="240" height="40" class="ku-s-bar"/>
+      <rect x="300" y="50" width="220" height="20" class="ku-s-bar"/>
+      <line x1="180" y1="24" x2="180" y2="96" class="ku-s-cut"/>
+      <line x1="410" y1="24" x2="410" y2="96" class="ku-s-cut"/>
+      <text x="186" y="20" class="ku-fig-txt-d">1–1</text>
+      <text x="416" y="20" class="ku-fig-txt-d">2–2</text>
+      <line x1="304" y1="60" x2="354" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="330" y="44" class="ku-fig-txt">P₁</text>
+      <line x1="524" y1="60" x2="574" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="548" y="48" class="ku-fig-txt">P₂</text>
+      <text x="120" y="112" text-anchor="middle" class="ku-fig-txt-d">A₁</text>
+      <text x="460" y="96" text-anchor="middle" class="ku-fig-txt-d">A₂</text>
+      <text x="60" y="140" class="ku-fig-txt">przecięcie 1–1: N₁ = P₁ + P₂ (siły na prawo od przecięcia)</text>
+      <text x="60" y="166" class="ku-fig-txt">przecięcie 2–2: N₂ = P₂</text>
+      <text x="60" y="192" class="ku-fig-txt-d">Patrz na część z wolnym końcem: nie trzeba wtedy znać reakcji.</text>
+    </svg>
+
+    <p><b>Warunek wytrzymałości.</b> Największe co do wartości naprężenie w pręcie nie może przekroczyć wytrzymałości obliczeniowej materiału f<sub>d</sub>
+      (jej wartość podaje zadanie albo norma). Z tego samego warunku dobierasz najmniejsze potrzebne pole: A ≥ |N| / f<sub>d</sub>.</p>
+    <div class="eq">|σ|<sub>max</sub> = max |N<sub>i</sub> / A<sub>i</sub>| ≤ f<sub>d</sub></div>
+    <svg class="ku-fig" viewBox="0 0 640 150" role="img" aria-label="Wykres słupkowy: naprężenie w odcinku 1 to 50 MPa, w odcinku 2 to 150 MPa, oba poniżej linii f_d równej 215 MPa">
+      <line x1="80" y1="120" x2="460" y2="120" class="ku-s-ax"/>
+      <line x1="80" y1="23.3" x2="460" y2="23.3" class="ku-s-fd"/>
+      <text x="470" y="28" class="ku-fig-txt">f_d = 215 MPa</text>
+      <rect x="130" y="97.5" width="80" height="22.5" class="ku-s-diag"/>
+      <rect x="290" y="52.5" width="80" height="67.5" class="ku-s-diag"/>
+      <text x="170" y="90" text-anchor="middle" class="ku-fig-txt-a">50 MPa</text>
+      <text x="330" y="45" text-anchor="middle" class="ku-fig-txt-a">150 MPa</text>
+      <text x="170" y="142" text-anchor="middle" class="ku-fig-txt-d">|σ₁|, odcinek 1</text>
+      <text x="330" y="142" text-anchor="middle" class="ku-fig-txt-d">|σ₂|, odcinek 2</text>
+    </svg>
+    <p class="ku-small">Liczby z przykładu niżej: rozstrzyga odcinek 2, choć siła w nim jest mniejsza niż reakcja w utwierdzeniu. Decyduje N / A, a nie samo N.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Pręt schodkowy z przykładu: odcinek 1 ma 2 m i A<sub>1</sub> = 12 cm², odcinek 2 ma 1,5 m i pole A<sub>2</sub>, które zmieniasz suwakiem. Zmieniaj siły
+      i patrz na wykresy siły N, naprężenia σ i przemieszczenia u. Sprawdź, kiedy pręt przestaje spełniać warunek wytrzymałości (f<sub>d</sub> = 215 MPa).</p>
+    <div class="ku-widget">
+      <svg id="ku-m-svg" class="ku-fig" viewBox="0 0 640 425" role="img" aria-label="Pręt schodkowy z suwakami: wykresy siły podłużnej, naprężenia i przemieszczenia liczone na żywo">
+        <!-- 1 m = 120 px, utwierdzenie na x = 80; grubość pręta 4 px na 1 cm²; wymiary ustawia kurs-2-6.js -->
+        <line x1="80" y1="30" x2="80" y2="130" class="ku-s-wall"/>
+        <path d="M80 36l-10 10M80 54l-10 10M80 72l-10 10M80 90l-10 10M80 108l-10 10" class="ku-s-wall"/>
+        <rect id="ku-m-seg1" x="80" y="56" width="240" height="48" class="ku-s-bar"/>
+        <rect id="ku-m-seg2" x="320" y="68" width="180" height="24" class="ku-s-bar"/>
+        <line id="ku-m-f1" x1="314" y1="80" x2="269" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <text id="ku-m-f1t" x="312" y="44" text-anchor="end" class="ku-fig-txt">150 kN</text>
+        <line id="ku-m-f2" x1="506" y1="80" x2="551" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <text id="ku-m-f2t" x="508" y="44" class="ku-fig-txt">90 kN</text>
+        <line x1="80" y1="116" x2="500" y2="116" class="ku-fig-dim"/>
+        <line x1="320" y1="110" x2="320" y2="122" class="ku-fig-dim"/>
+        <line x1="500" y1="110" x2="500" y2="122" class="ku-fig-dim"/>
+        <text x="200" y="132" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+        <text x="410" y="132" text-anchor="middle" class="ku-fig-txt-d">1,5 m</text>
+        <line x1="320" y1="150" x2="320" y2="400" class="ku-s-cut"/>
+        <!-- wykresy -->
+        <text x="10" y="195" class="ku-fig-txt">N</text>
+        <text x="10" y="285" class="ku-fig-txt">σ</text>
+        <text x="10" y="375" class="ku-fig-txt">u</text>
+        <rect id="ku-m-n1" x="80" y="190" width="240" height="18.7" class="ku-s-diag"/>
+        <rect id="ku-m-n2" x="320" y="162" width="180" height="28" class="ku-s-diag"/>
+        <rect id="ku-m-s1" x="80" y="280" width="240" height="9.3" class="ku-s-diag"/>
+        <rect id="ku-m-s2" x="320" y="252" width="180" height="28" class="ku-s-diag"/>
+        <path id="ku-m-u" d="M80 370L320 392.4L500 342L500 370Z" class="ku-s-diag"/>
+        <line x1="80" y1="190" x2="500" y2="190" class="ku-s-ax"/>
+        <line x1="80" y1="280" x2="500" y2="280" class="ku-s-ax"/>
+        <line x1="80" y1="370" x2="500" y2="370" class="ku-s-ax"/>
+        <text id="ku-m-n1t" x="200" y="225" text-anchor="middle" class="ku-fig-txt">−60 kN</text>
+        <text id="ku-m-n2t" x="410" y="156" text-anchor="middle" class="ku-fig-txt">+90 kN</text>
+        <text id="ku-m-s1t" x="200" y="306" text-anchor="middle" class="ku-fig-txt">−50,0 MPa</text>
+        <text id="ku-m-s2t" x="410" y="246" text-anchor="middle" class="ku-fig-txt">+150,0 MPa</text>
+        <text id="ku-m-u1t" x="326" y="410" class="ku-fig-txt-a">−0,476 mm</text>
+        <text id="ku-m-u2t" x="506" y="334" class="ku-fig-txt-a">0,595 mm</text>
+        <text x="520" y="290" class="ku-fig-txt-d">f_d = 215 MPa</text>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Siła P₁ w x = 2 m <b id="ku-m-p1out">150 kN w lewo</b><input id="ku-m-p1" type="range" min="-150" max="150" step="10" value="-150"></label>
+        <label>Siła P₂ na końcu <b id="ku-m-p2out">90 kN w prawo</b><input id="ku-m-p2" type="range" min="-150" max="150" step="10" value="90"></label>
+        <label>Pole odcinka 2, A₂ <b id="ku-m-a2out">6 cm²</b><input id="ku-m-a2" type="range" min="2" max="12" step="1" value="6"></label>
+      </div>
+      <div class="eq" id="ku-m-eq1"></div>
+      <div class="eq" id="ku-m-eq2"></div>
+      <div class="eq" id="ku-m-eq3"></div>
+      <p class="ku-w-hint" id="ku-m-hint"></p>
+    </div>
+    <p class="ku-small">Wykresy nie są w jednej skali: każdy jest dopasowany tak, żeby największa wartość była dobrze widoczna. Stal, E = 210 GPa.</p>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Stalowy pręt schodkowy (E = 210 GPa) utwierdzony w lewym końcu. Odcinek 1: l<sub>1</sub> = 2 m, A<sub>1</sub> = 12 cm². Odcinek 2: l<sub>2</sub> = 1,5 m,
+      A<sub>2</sub> = 6 cm². W miejscu zmiany przekroju działa siła P<sub>1</sub> = 150 kN w lewo, na wolnym końcu siła P<sub>2</sub> = 90 kN w prawo.
+      Wyznacz wykres N, naprężenia, sprawdź warunek wytrzymałości dla f<sub>d</sub> = 215 MPa, policz wydłużenie pręta i przemieszczenia.</p>
+
+    <svg class="ku-fig" viewBox="0 0 640 200" role="img" aria-label="Przykład: pręt schodkowy utwierdzony z lewej, odcinek 1 o długości 2 m i polu 12 cm2, odcinek 2 o długości 1,5 m i polu 6 cm2, siła 150 kN w lewo w miejscu zmiany przekroju i 90 kN w prawo na końcu">
+      <!-- 1 m = 120 px, utwierdzenie na x = 80 -->
+      <line x1="80" y1="24" x2="80" y2="96" class="ku-s-wall"/>
+      <path d="M80 30l-10 10M80 48l-10 10M80 66l-10 10M80 84l-10 10" class="ku-s-wall"/>
+      <rect x="80" y="42" width="240" height="36" class="ku-s-bar"/>
+      <rect x="320" y="51" width="180" height="18" class="ku-s-bar"/>
+      <line x1="390" y1="60" x2="326" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="360" y="42" text-anchor="middle" class="ku-fig-txt">150 kN</text>
+      <line x1="504" y1="60" x2="564" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="534" y="46" text-anchor="middle" class="ku-fig-txt">90 kN</text>
+      <line x1="84" y1="96" x2="134" y2="96" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="142" y="101" class="ku-fig-txt-r">R</text>
+      <line x1="80" y1="122" x2="500" y2="122" class="ku-fig-dim"/>
+      <line x1="80" y1="114" x2="80" y2="130" class="ku-fig-dim"/>
+      <line x1="320" y1="114" x2="320" y2="130" class="ku-fig-dim"/>
+      <line x1="500" y1="114" x2="500" y2="130" class="ku-fig-dim"/>
+      <text x="200" y="142" text-anchor="middle" class="ku-fig-txt-d">l₁ = 2 m</text>
+      <text x="410" y="142" text-anchor="middle" class="ku-fig-txt-d">l₂ = 1,5 m</text>
+      <text x="200" y="166" text-anchor="middle" class="ku-fig-txt-d">A₁ = 12 cm²</text>
+      <text x="410" y="166" text-anchor="middle" class="ku-fig-txt-d">A₂ = 6 cm²</text>
+      <text x="80" y="194" class="ku-fig-txt-d">x w prawo od utwierdzenia; siły i przemieszczenia w prawo dodatnie</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Reakcja w utwierdzeniu</div>
+      <p>Po co: reakcja nie jest potrzebna, jeśli przecinasz pręt i patrzysz na część z wolnym końcem, ale przyda się do kontroli wykresu N.
+        Zakładamy R w prawo.</p>
+      <div class="eq">ΣX = 0: &nbsp; R − 150 + 90 = 0 &nbsp; ⇒ &nbsp; R = 150 − 90 &nbsp; ⇒ &nbsp; <b>R = 60 kN</b> (w prawo, zgodnie z założeniem)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Siła podłużna w przedziałach</div>
+      <p>Po co: N jest stałe w przedziale i zmienia się skokiem tylko tam, gdzie działa siła. Przecinamy pręt w każdym przedziale i liczymy N z części prawej
+        (z wolnym końcem). Siła w prawo na części prawej odciąga ją od przekroju, więc rozciąga i wchodzi z plusem.</p>
+      <table class="calc ku-table">
+        <tr><th>Przedział</th><th>Siły na prawo od przecięcia</th><th>N [kN]</th><th>Rodzaj</th></tr>
+        <tr><td>2: 2 m &lt; x &lt; 3,5 m</td><td>90 kN w prawo</td><td>N<sub>2</sub> = +90</td><td>rozciąganie</td></tr>
+        <tr><td>1: 0 &lt; x &lt; 2 m</td><td>150 kN w lewo, 90 kN w prawo</td><td>N<sub>1</sub> = −150 + 90 = −60</td><td>ściskanie</td></tr>
+      </table>
+      <div class="eq eq-result"><b>N<sub>1</sub> = −60 kN</b>, &nbsp; <b>N<sub>2</sub> = 90 kN</b></div>
+      <div class="eq">Kontrola z lewej części (z reakcją): N<sub>1</sub> + R = 0 &nbsp; ⇒ &nbsp; N<sub>1</sub> = −60 kN ✓ &nbsp;&nbsp; skok N w x = 2 m: 90 − (−60) = 150 kN = P<sub>1</sub> ✓</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Naprężenia</div>
+      <p>Po co: każdy przedział ma swoją siłę i swoje pole, więc naprężenie liczymy osobno. Dzielimy kN przez cm² i zamieniamy na MPa (1 kN/cm² = 10 MPa).</p>
+      <div class="eq">σ<sub>1</sub> = N<sub>1</sub> / A<sub>1</sub> = −60 kN / 12 cm² = −5 kN/cm² = −5 · 10 MPa &nbsp; ⇒ &nbsp; <b>σ<sub>1</sub> = −50 MPa</b> (ściskanie)</div>
+      <div class="eq">σ<sub>2</sub> = N<sub>2</sub> / A<sub>2</sub> = 90 kN / 6 cm² = 15 kN/cm² = 15 · 10 MPa &nbsp; ⇒ &nbsp; <b>σ<sub>2</sub> = 150 MPa</b> (rozciąganie)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Warunek wytrzymałości</div>
+      <p>Po co: sprawdzamy, czy pręt przeniesie obciążenie. Bierzemy największe co do wartości naprężenie, czyli w odcinku 2.</p>
+      <div class="eq">|σ|<sub>max</sub> = max(|−50|; |150|) = 150 MPa ≤ f<sub>d</sub> = 215 MPa ✓ &nbsp;&nbsp; wykorzystanie: 150 / 215 = <b>69,8%</b></div>
+      <div class="eq">Najmniejsze pole odcinka 2: f<sub>d</sub> = 215 MPa = 21,5 kN/cm², &nbsp; A<sub>2,min</sub> = N<sub>2</sub> / f<sub>d</sub> = 90 / 21,5 = <b>4,19 cm²</b> &lt; 6 cm² ✓</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Wydłużenia przedziałów</div>
+      <p>Po co: każdy przedział wydłuża się (albo skraca) o N<sub>i</sub> · l<sub>i</sub> / (E · A<sub>i</sub>). Najpierw wszystko w kN i cm:
+        E = 210 GPa = 210 000 MPa = 210 000 / 10 kN/cm² = 21 000 kN/cm², l<sub>1</sub> = 2 m = 200 cm, l<sub>2</sub> = 1,5 m = 150 cm.</p>
+      <div class="eq">Δl<sub>1</sub> = N<sub>1</sub> · l<sub>1</sub> / (E · A<sub>1</sub>) = −60 · 200 / (21 000 · 12) = −12 000 / 252 000 = −0,04762 cm &nbsp; ⇒ &nbsp; <b>Δl<sub>1</sub> = −0,476 mm</b></div>
+      <div class="eq">Δl<sub>2</sub> = N<sub>2</sub> · l<sub>2</sub> / (E · A<sub>2</sub>) = 90 · 150 / (21 000 · 6) = 13 500 / 126 000 = 0,10714 cm &nbsp; ⇒ &nbsp; <b>Δl<sub>2</sub> = 1,071 mm</b></div>
+      <p>Odcinek 1 jest ściskany, więc się skraca (minus). Wynik w cm mnożymy przez 10, żeby dostać mm.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 6. Przemieszczenia i wydłużenie całego pręta</div>
+      <p>Po co: przemieszczenie punktu to suma wydłużeń wszystkich przedziałów między utwierdzeniem a tym punktem. W utwierdzeniu u = 0.</p>
+      <div class="eq">u(0) = 0 &nbsp;&nbsp; u(2 m) = Δl<sub>1</sub> = <b>−0,476 mm</b> (w lewo) &nbsp;&nbsp; u(3,5 m) = Δl<sub>1</sub> + Δl<sub>2</sub> = −0,476 + 1,071 = <b>0,595 mm</b> (w prawo)</div>
+      <div class="eq eq-result">Δl = u(3,5 m) &nbsp; ⇒ &nbsp; <b>Δl = 0,595 mm</b> (pręt jako całość się wydłuża)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 7. Kontrola innymi jednostkami</div>
+      <p>Po co: błędy w jednostkach są tu najczęstsze, więc liczymy wydłużenia drugą drogą: Δl = σ · l / E, w MPa i mm (E = 210 000 MPa, l<sub>1</sub> = 2000 mm, l<sub>2</sub> = 1500 mm).</p>
+      <div class="eq">Δl<sub>1</sub> = −50 · 2000 / 210 000 = −0,476 mm ✓ &nbsp;&nbsp; Δl<sub>2</sub> = 150 · 1500 / 210 000 = 1,071 mm ✓</div>
+      <div class="eq">ε<sub>2</sub> = σ<sub>2</sub> / E = 150 / 210 000 = 0,000714 = 0,714 ‰ &nbsp; (pręt stalowy odkształca się bardzo mało)</div>
+    </div>
+
+    <svg class="ku-fig" viewBox="0 0 640 320" role="img" aria-label="Wykresy dla przykładu: N równe minus 60 kN w odcinku 1 i plus 90 kN w odcinku 2; sigma minus 50 MPa i plus 150 MPa; przemieszczenie minus 0,476 mm w x = 2 m i plus 0,595 mm na końcu">
+      <line x1="320" y1="10" x2="320" y2="300" class="ku-s-cut"/>
+      <text x="10" y="65" class="ku-fig-txt">N [kN]</text>
+      <rect x="80" y="60" width="240" height="24" class="ku-s-diag"/>
+      <rect x="320" y="24" width="180" height="36" class="ku-s-diag"/>
+      <line x1="80" y1="60" x2="500" y2="60" class="ku-s-ax"/>
+      <text x="200" y="102" text-anchor="middle" class="ku-fig-txt">−60</text>
+      <text x="410" y="18" text-anchor="middle" class="ku-fig-txt">+90</text>
+      <text x="10" y="165" class="ku-fig-txt">σ [MPa]</text>
+      <rect x="80" y="160" width="240" height="12" class="ku-s-diag"/>
+      <rect x="320" y="124" width="180" height="36" class="ku-s-diag"/>
+      <line x1="80" y1="160" x2="500" y2="160" class="ku-s-ax"/>
+      <text x="200" y="190" text-anchor="middle" class="ku-fig-txt">−50</text>
+      <text x="410" y="118" text-anchor="middle" class="ku-fig-txt">+150</text>
+      <text x="10" y="265" class="ku-fig-txt">u [mm]</text>
+      <path d="M80 260L320 274.3L500 242.1L500 260Z" class="ku-s-diag"/>
+      <line x1="80" y1="260" x2="500" y2="260" class="ku-s-ax"/>
+      <text x="326" y="294" class="ku-fig-txt-a">−0,476</text>
+      <text x="508" y="244" class="ku-fig-txt-a">+0,595</text>
+      <text x="200" y="316" text-anchor="middle" class="ku-fig-txt-d">odcinek 1</text>
+      <text x="410" y="316" text-anchor="middle" class="ku-fig-txt-d">odcinek 2</text>
+    </svg>
+
+    <p class="ku-answer"><b>Wynik:</b> R = 60 kN, N<sub>1</sub> = −60 kN, N<sub>2</sub> = 90 kN, σ<sub>1</sub> = −50 MPa, σ<sub>2</sub> = 150 MPa ≤ 215 MPa,
+      Δl<sub>1</sub> = −0,476 mm, Δl<sub>2</sub> = 1,071 mm, wydłużenie pręta Δl = 0,595 mm.</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>kN/cm² zamiast MPa.</b> 15 kN/cm² to 150 MPa, a nie 15 MPa. Zawsze dopisz jednostkę przy każdym wyniku pośrednim.</li>
+      <li><b>Pomieszane jednostki we wzorze na Δl.</b> N w kN, l w m, A w cm², E w GPa w jednym ułamku dają liczbę bez sensu. Przelicz wszystko na kN i cm albo na N i mm.</li>
+      <li><b>Zgubiony znak.</b> Ściskanie to N &lt; 0, σ &lt; 0 i Δl &lt; 0. Wydłużenie całego pręta to suma ze znakami, a nie suma wartości.</li>
+      <li><b>Naprężenie tylko tam, gdzie największe N.</b> W pręcie schodkowym największe σ może być tam, gdzie N jest mniejsze, ale przekrój mniejszy.</li>
+      <li><b>Przemieszczenie końca = wydłużenie ostatniego odcinka.</b> Koniec przesuwa się o sumę wydłużeń wszystkich odcinków od utwierdzenia.</li>
+    </ul>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Stalowy pręt (E = 210 GPa) utwierdzony w lewym końcu. Odcinek 1: l<sub>1</sub> = 1 m, A<sub>1</sub> = 8 cm². Odcinek 2: l<sub>2</sub> = 2 m, A<sub>2</sub> = 4 cm².
+      W miejscu zmiany przekroju działa siła P<sub>1</sub> = 100 kN w prawo, na wolnym końcu P<sub>2</sub> = 30 kN w lewo. Policz N<sub>1</sub>, N<sub>2</sub>,
+      σ<sub>1</sub>, σ<sub>2</sub> i wydłużenie całego pręta Δl (ze znakiem, w mm). Sprawdź warunek wytrzymałości dla f<sub>d</sub> = 215 MPa.</p>
+    <svg class="ku-fig" viewBox="0 0 640 160" role="img" aria-label="Zadanie: pręt schodkowy, odcinek 1 o długości 1 m i polu 8 cm2, odcinek 2 o długości 2 m i polu 4 cm2, siła 100 kN w prawo w miejscu zmiany przekroju, 30 kN w lewo na końcu">
+      <!-- 1 m = 130 px, utwierdzenie na x = 80 -->
+      <line x1="80" y1="24" x2="80" y2="96" class="ku-s-wall"/>
+      <path d="M80 30l-10 10M80 48l-10 10M80 66l-10 10M80 84l-10 10" class="ku-s-wall"/>
+      <rect x="80" y="44" width="130" height="32" class="ku-s-bar"/>
+      <rect x="210" y="52" width="260" height="16" class="ku-s-bar"/>
+      <line x1="214" y1="60" x2="274" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="244" y="44" text-anchor="middle" class="ku-fig-txt">100 kN</text>
+      <line x1="530" y1="60" x2="474" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="530" y="44" text-anchor="middle" class="ku-fig-txt">30 kN</text>
+      <line x1="80" y1="108" x2="470" y2="108" class="ku-fig-dim"/>
+      <line x1="80" y1="100" x2="80" y2="116" class="ku-fig-dim"/>
+      <line x1="210" y1="100" x2="210" y2="116" class="ku-fig-dim"/>
+      <line x1="470" y1="100" x2="470" y2="116" class="ku-fig-dim"/>
+      <text x="145" y="128" text-anchor="middle" class="ku-fig-txt-d">1 m, 8 cm²</text>
+      <text x="340" y="128" text-anchor="middle" class="ku-fig-txt-d">2 m, 4 cm²</text>
+    </svg>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Sprawdź znaki (ściskanie to minus), zamianę kN/cm² na MPa (razy 10) i jednostki we wzorze na Δl (kN i cm). Potem zajrzyj do rozwiązania.">
+      <label>N<sub>1</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="70" data-name="N_1" aria-label="Twoja wartość N_1 w kN"> kN</label>
+      <label>N<sub>2</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="-30" data-name="N_2" aria-label="Twoja wartość N_2 w kN"> kN</label>
+      <label>σ<sub>1</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="87.5" data-tol="0.1" data-name="σ_1" aria-label="Twoja wartość sigma_1 w MPa"> MPa</label>
+      <label>σ<sub>2</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="-75" data-tol="0.1" data-name="σ_2" aria-label="Twoja wartość sigma_2 w MPa"> MPa</label>
+      <label>Δl = <input type="text" inputmode="decimal" autocomplete="off" data-expected="-0.298" data-tol="0.002" data-name="Δl" aria-label="Twoje wydłużenie pręta w mm"> mm</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">Przedział 2 (na prawo tylko 30 kN w lewo, siła ściska): &nbsp; <b>N<sub>2</sub> = −30 kN</b></div>
+      <div class="eq">Przedział 1 (na prawo 100 kN w prawo i 30 kN w lewo): &nbsp; N<sub>1</sub> = 100 − 30 &nbsp; ⇒ &nbsp; <b>N<sub>1</sub> = 70 kN</b></div>
+      <div class="eq">Reakcja do kontroli: ΣX = 0: R + 100 − 30 = 0 ⇒ R = −70 kN (70 kN w lewo), N<sub>1</sub> = −R = 70 kN ✓</div>
+      <div class="eq">σ<sub>1</sub> = 70 / 8 = 8,75 kN/cm² = 8,75 · 10 &nbsp; ⇒ &nbsp; <b>σ<sub>1</sub> = 87,5 MPa</b></div>
+      <div class="eq">σ<sub>2</sub> = −30 / 4 = −7,5 kN/cm² = −7,5 · 10 &nbsp; ⇒ &nbsp; <b>σ<sub>2</sub> = −75 MPa</b></div>
+      <div class="eq">Warunek: |σ|<sub>max</sub> = 87,5 MPa ≤ 215 MPa ✓</div>
+      <div class="eq">Δl<sub>1</sub> = 70 · 100 / (21 000 · 8) = 7000 / 168 000 = 0,04167 cm = 0,417 mm</div>
+      <div class="eq">Δl<sub>2</sub> = −30 · 200 / (21 000 · 4) = −6000 / 84 000 = −0,07143 cm = −0,714 mm</div>
+      <div class="eq">Δl = 0,04167 + (−0,07143) = −0,02976 cm &nbsp; ⇒ &nbsp; <b>Δl = −0,298 mm</b> (pręt jako całość się skraca)</div>
+      <div class="eq">Kontrola w MPa i mm: 87,5 · 1000 / 210 000 = 0,417 mm, &nbsp; −75 · 2000 / 210 000 = −0,714 mm ✓</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Karta Wytrzymałości materiałów I wymienia „Rozciąganie i ściskanie osiowe prętów prostych” w treściach ćwiczeń audytoryjnych (zaliczenie pisemne),
+      a „Proste przypadki wytrzymałościowe: rozciąganie, ściskanie, zginanie czyste” w treściach wykładu, z egzaminem pisemnym.
+      Wśród efektów uczenia się jest umiejętność wyznaczania naprężeń w konstrukcjach prętowych.</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-2-5.html">← 2.5 Projekt: charakterystyka złożonej figury</a><a href="kurs.html">Plan kursu</a><a href="kurs-2-7.html">2.7 Zginanie czyste →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-2-6.js — lekcja 2.6 „Rozciąganie i ściskanie osiowe”: wzory na pręt schodkowy (N, σ, Δl, przemieszczenia),
+// animacja „pręt pod rosnącą siłą” i model pręta schodkowego z suwakami.
+// Wczytywany po kurs.js (korzysta ze StatykaKurs). Czyste funkcje na górze są testowane w tests/kurs-2-6.test.js
+// (porównanie z solverem engine.js).
+// Jednostki wejścia: długości w m, pola w cm², siły w kN, E w GPa. Wyniki: N w kN, σ w MPa, Δl i u w mm.
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+
+  // ---------- czyste funkcje ----------
+  // Przeliczenia jednostek (rozpisane w lekcji):
+  //   1 kN/cm² = 1000 N / 100 mm² = 10 N/mm² = 10 MPa
+  //   E = 210 GPa = 210 000 MPa = 21 000 kN/cm²
+  const kNcm2toMPa = (v) => v * 10;
+  const GPaToKNcm2 = (E) => E * 100;
+
+  // Pręt utwierdzony w lewym końcu (x = 0), dwa odcinki: [0, l1] o polu A1 i [l1, l1 + l2] o polu A2.
+  // Siła P1 w punkcie x = l1, siła P2 na wolnym końcu. Siły dodatnie w prawo (wzdłuż osi x).
+  function stepBar(o) {
+    const E = GPaToKNcm2(o.E);
+    const N2 = o.P2;                    // przecięcie w odcinku 2, patrzymy na część z wolnym końcem
+    const N1 = o.P1 + o.P2;             // przecięcie w odcinku 1, po prawej obie siły
+    const R = -(o.P1 + o.P2);           // reakcja utwierdzenia, dodatnia w prawo (ΣX = 0)
+    const s1 = kNcm2toMPa(N1 / o.A1), s2 = kNcm2toMPa(N2 / o.A2);
+    const dl1 = 10 * N1 * (o.l1 * 100) / (E * o.A1);    // [cm] · 10 = [mm]
+    const dl2 = 10 * N2 * (o.l2 * 100) / (E * o.A2);
+    return { R, N1, N2, s1, s2, dl1, dl2, u1: dl1, u2: dl1 + dl2, smax: Math.max(Math.abs(s1), Math.abs(s2)) };
+  }
+
+  // Animacja: pręt l = 2 m, A = 10 cm², stal E = 210 GPa, siła rośnie od 0 do 100 kN.
+  // 0–2 s pręt bez siły, 2–6 s siła rośnie, 6–9 s naprężenie i odkształcenie, od 9 s wydłużenie.
+  const ANIM_END = 12, ANIM_L = 2, ANIM_A = 10, ANIM_F = 100, E_STAL = 210;
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));                      // obcięcie do 0..1
+    const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };     // łagodny start i koniec ruchu
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const F = ANIM_F * ease((t - 2) / 4);
+    const sigma = kNcm2toMPa(F / ANIM_A);                    // MPa
+    const eps = sigma / (E_STAL * 1000);                     // bez jednostki
+    return {
+      F, sigma, eps, dl: eps * ANIM_L * 1000,                // Δl w mm
+      forceOp: c((t - 1.8) / 0.3),
+      valOp: c((t - 6) / 0.6),                               // σ i ε
+      dlOp: c((t - 9) / 0.6),                                // wymiar Δl
+      stage: t < 2 ? 0 : t < 6 ? 1 : t < 9 ? 2 : 3,
+    };
+  }
+  globalThis.StatykaKurs26 = { kNcm2toMPa, GPaToKNcm2, stepBar, animState, ANIM_END, ANIM_L, ANIM_A, ANIM_F, E_STAL };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+
+  // ---------- animacja „pręt pod rosnącą siłą” ----------
+  // Pręt: od x = 60 do x = 360 (2 m = 300 px, czyli 1 mm = 0,15 px). Wydłużenie rysujemy przesadzone: 1 mm = 40 px.
+  // Wykres σ–ε: ε = 0…0,6 ‰ na x = 380…610, σ = 0…150 MPa na y = 310…160.
+  const EXAG = 40;                                    // px na 1 mm wydłużenia
+  const GX = (eps) => 380 + eps * 1000 / 0.6 * 230, GY = (s) => 310 - s;
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 4.5, stills: [0, 4.5, 7.5, ANIM_END],
+    captions: [
+      'Stalowy pręt o długości 2 m i polu przekroju 10 cm², utwierdzony z lewej strony. Na razie nic go nie ciągnie.',
+      'Siła N rośnie od 0 do 100 kN. Pręt się wydłuża (na rysunku wydłużenie jest mocno powiększone), a punkt na wykresie σ–ε idzie po prostej: to prawo Hooke’a.',
+      'Naprężenie σ = N / A = 100 kN / 10 cm² = 10 kN/cm² = 100 MPa. Odkształcenie ε = σ / E = 100 / 210 000 = 0,000476, czyli 0,476 ‰.',
+      'Wydłużenie Δl = ε · l = 0,000476 · 2000 mm = 0,952 mm. To samo daje wzór Δl = N · l / (E · A). Pręt stalowy wydłuża się bardzo mało, dlatego rysunek przesadza.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const s = animState(t);
+      const end = 360 + EXAG * s.dl;
+      set(el('ku-a-bar'), { width: (end - 60).toFixed(1) });
+      const len = 20 + s.F * 0.4;                       // długość strzałki siły rośnie z siłą
+      set(el('ku-a-force'), { x1: end + 4, x2: (end + 4 + len).toFixed(1), opacity: s.forceOp });
+      set(el('ku-a-flabel'), { x: (end + 10).toFixed(1), opacity: s.forceOp });
+      el('ku-a-flabel').textContent = 'N = ' + fmt(s.F, 0) + ' kN';
+      set(el('ku-a-dot'), { cx: GX(s.eps).toFixed(1), cy: GY(s.sigma).toFixed(1) });
+      set(el('ku-a-trace'), { x2: GX(s.eps).toFixed(1), y2: GY(s.sigma).toFixed(1) });
+      el('ku-a-sig').textContent = 'σ = ' + fmt(s.sigma, 0) + ' MPa';
+      el('ku-a-eps').textContent = 'ε = ' + fmt(s.eps * 1000, 3) + ' ‰';
+      el('ku-a-sig').setAttribute('opacity', s.valOp);
+      el('ku-a-eps').setAttribute('opacity', s.valOp);
+      set(el('ku-a-dl'), { opacity: s.dlOp });
+      set(el('ku-a-dlline'), { x2: end.toFixed(1) });
+      set(el('ku-a-dltick'), { x1: end.toFixed(1), x2: end.toFixed(1) });
+    },
+  });
+
+  // ---------- model: pręt schodkowy z suwakami ----------
+  // Pręt od x = 80 (utwierdzenie) do x = 500: odcinek 1 ma 2 m, odcinek 2 ma 1,5 m (1 m = 120 px).
+  // Wysokość pręta na rysunku: 4 px na 1 cm² pola. Wykresy: N (oś y = 190), σ (y = 280), u (y = 370), każdy do ±28 px.
+  const L1 = 2, L2 = 1.5, A1 = 12, FD = 215, BY = 80;
+  const XM = (m) => 80 + 120 * m;
+  const sP1 = el('ku-m-p1'), sP2 = el('ku-m-p2'), sA2 = el('ku-m-a2');
+  const sgn = (v) => (v > 1e-9 ? '+' : '');
+  // prostokąt wykresu dla odcinka [x0, x1] o wartości v (dodatnie w górę), podpis nad albo pod
+  function block(rect, label, x0, x1, base, v, scale, text) {
+    const h = v * scale;
+    set(rect, { x: XM(x0), width: XM(x1) - XM(x0), y: Math.min(base, base - h), height: Math.max(Math.abs(h), 0.5) });
+    set(label, { x: (XM(x0) + XM(x1)) / 2, y: v >= 0 ? base - Math.abs(h) - 6 : base + Math.abs(h) + 17 });
+    label.textContent = text;
+  }
+  function arrow(line, label, xm, P) {
+    const x = XM(xm);
+    if (Math.abs(P) < 1e-9) { line.setAttribute('visibility', 'hidden'); label.setAttribute('visibility', 'hidden'); return; }
+    line.setAttribute('visibility', 'visible'); label.setAttribute('visibility', 'visible');
+    const len = 18 + Math.abs(P) * 0.3;
+    set(line, P > 0 ? { x1: x + 6, x2: x + 6 + len } : { x1: x - 6, x2: x - 6 - len });
+    set(label, { x: P > 0 ? x + 8 : x - 8, 'text-anchor': P > 0 ? 'start' : 'end' });
+    label.textContent = fmt(Math.abs(P), 0) + ' kN';
+  }
+  function draw() {
+    const P1 = parseFloat(sP1.value), P2 = parseFloat(sP2.value), A2 = parseFloat(sA2.value);
+    const r = stepBar({ l1: L1, l2: L2, A1, A2, P1, P2, E: E_STAL });
+    // pręt: wysokość zależy od pola
+    set(el('ku-m-seg1'), { y: BY - 2 * A1, height: 4 * A1 });
+    set(el('ku-m-seg2'), { y: BY - 2 * A2, height: 4 * A2 });
+    arrow(el('ku-m-f1'), el('ku-m-f1t'), L1, P1);
+    arrow(el('ku-m-f2'), el('ku-m-f2t'), L1 + L2, P2);
+    // wykresy: skala tak, żeby największa wartość miała 28 px
+    const kN = 28 / Math.max(Math.abs(r.N1), Math.abs(r.N2), 1);
+    const kS = 28 / Math.max(r.smax, 1);
+    block(el('ku-m-n1'), el('ku-m-n1t'), 0, L1, 190, r.N1, kN, sgn(r.N1) + fmt(r.N1, 0) + ' kN');
+    block(el('ku-m-n2'), el('ku-m-n2t'), L1, L1 + L2, 190, r.N2, kN, sgn(r.N2) + fmt(r.N2, 0) + ' kN');
+    block(el('ku-m-s1'), el('ku-m-s1t'), 0, L1, 280, r.s1, kS, sgn(r.s1) + fmt(r.s1, 1) + ' MPa');
+    block(el('ku-m-s2'), el('ku-m-s2t'), L1, L1 + L2, 280, r.s2, kS, sgn(r.s2) + fmt(r.s2, 1) + ' MPa');
+    const kU = 28 / Math.max(Math.abs(r.u1), Math.abs(r.u2), 0.001);
+    const uy = (u) => (370 - u * kU).toFixed(1);
+    el('ku-m-u').setAttribute('d', 'M' + XM(0) + ' 370L' + XM(L1) + ' ' + uy(r.u1) + 'L' + XM(L1 + L2) + ' ' + uy(r.u2) + 'L' + XM(L1 + L2) + ' 370Z');
+    set(el('ku-m-u1t'), { x: XM(L1) + 6, y: r.u1 >= 0 ? +uy(r.u1) - 8 : +uy(r.u1) + 18 });
+    set(el('ku-m-u2t'), { y: r.u2 >= 0 ? +uy(r.u2) - 8 : +uy(r.u2) + 18 });
+    el('ku-m-u1t').textContent = fmt(r.u1, 3) + ' mm';
+    el('ku-m-u2t').textContent = fmt(r.u2, 3) + ' mm';
+
+    el('ku-m-p1out').textContent = (P1 > 0 ? fmt(P1, 0) + ' kN w prawo' : P1 < 0 ? fmt(-P1, 0) + ' kN w lewo' : '0 kN');
+    el('ku-m-p2out').textContent = (P2 > 0 ? fmt(P2, 0) + ' kN w prawo' : P2 < 0 ? fmt(-P2, 0) + ' kN w lewo' : '0 kN');
+    el('ku-m-a2out').textContent = fmt(A2, 0) + ' cm²';
+    el('ku-m-eq1').innerHTML = 'N<sub>2</sub> = P<sub>2</sub> = <b>' + fmt(r.N2, 0) + ' kN</b>, &nbsp; N<sub>1</sub> = P<sub>1</sub> + P<sub>2</sub> = '
+      + fmt(P1, 0) + ' + ' + fmt(P2, 0) + ' = <b>' + fmt(r.N1, 0) + ' kN</b> &nbsp; (plus w prawo)';
+    el('ku-m-eq2').innerHTML = 'σ<sub>1</sub> = ' + fmt(r.N1, 0) + ' / 12 = ' + fmt(r.N1 / A1, 3) + ' kN/cm² = <b>' + fmt(r.s1, 1) + ' MPa</b>, &nbsp; σ<sub>2</sub> = '
+      + fmt(r.N2, 0) + ' / ' + fmt(A2, 0) + ' = ' + fmt(r.N2 / A2, 3) + ' kN/cm² = <b>' + fmt(r.s2, 1) + ' MPa</b>';
+    el('ku-m-eq3').innerHTML = 'Δl = Δl<sub>1</sub> + Δl<sub>2</sub> = ' + fmt(r.dl1, 3) + ' + ' + fmt(r.dl2, 3) + ' = <b>' + fmt(r.u2, 3) + ' mm</b>, &nbsp; |σ|<sub>max</sub> = '
+      + fmt(r.smax, 1) + ' MPa ' + (r.smax <= FD ? '≤' : '&gt;') + ' f<sub>d</sub> = 215 MPa ' + (r.smax <= FD ? '✓' : '✗');
+    let hint;
+    if (r.smax > FD) hint = 'Warunek wytrzymałości nie jest spełniony: w odcinku ' + (Math.abs(r.s1) > Math.abs(r.s2) ? '1' : '2')
+      + ' |σ| przekracza 215 MPa. Zwiększ pole tego odcinka albo zmniejsz siły.';
+    else if (r.smax < 1e-9) hint = 'Siły się znoszą albo ich nie ma: N = 0 w całym pręcie, więc nie ma naprężeń ani przemieszczeń.';
+    else if (Math.abs(r.N2) > 1e-9 && Math.abs(r.s2) > Math.abs(r.s1) && Math.abs(r.N2) < Math.abs(r.N1))
+      hint = 'Ciekawe: siła w odcinku 2 jest mniejsza, a naprężenie większe. Decyduje N / A, a odcinek 2 ma mniejsze pole. Dlatego σ licz w każdym odcinku osobno.';
+    else if (r.N1 * r.N2 < 0) hint = 'Jeden odcinek jest rozciągany, drugi ściskany. Ich wydłużenia mają przeciwne znaki i częściowo się znoszą: wydłużenie całego pręta to suma ze znakami.';
+    else hint = 'Wykres N zmienia się skokiem tylko tam, gdzie przyłożona jest siła. Wykres σ skacze też tam, gdzie zmienia się pole. Przemieszczenie u rośnie liniowo w każdym odcinku i nie ma skoków.';
+    el('ku-m-hint').textContent = hint;
+  }
+  [sP1, sP2, sA2].forEach((inp) => inp.addEventListener('input', draw));
+  draw();
+})();
+
+</script>
+</body>
+</html>
