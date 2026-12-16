@@ -459,6 +459,10 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-w-ctrl label b { color: var(--ink); }
 .ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
 .ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
 /* animacja w lekcji: przycisk i licznik kroków */
 .ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }

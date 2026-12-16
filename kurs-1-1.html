@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 1.1: siła i moment siły</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+</style>
+<style>
+/* style tylko tej lekcji: linia przerywana i jasna obwódka podpisów, przez które może przejść linia */
+.ku-dash { stroke-dasharray: 6 5; }
+.ku-halo { paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><span></span><a href="kurs.html">Plan kursu</a><a href="kurs-1-2.html">1.2 Redukcja i równowaga →</a></nav>
+  <!-- ====================== lekcja 1.1 ====================== -->
+  <section class="card ku-card" id="lekcja-1-1">
+    <div class="ku-kicker">Semestr 1 · lekcja 1.1</div>
+    <h2>Siła i moment siły</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Wszystko, co liczysz w mechanice budowli, zaczyna się od dwóch pytań: jak mocno i w którą stronę coś pcha (siła)
+      oraz jak mocno próbuje obrócić (moment). Rozkładanie siły na składowe i liczenie momentu względem punktu
+      to czynności, które powtórzysz w każdym równaniu równowagi: przy redukcji układu sił (lekcja 1.2), przy reakcjach podpór (1.4)
+      i przy siłach w prętach. Jeśli tu pomylisz ramię albo znak, błąd przejdzie przez całe zadanie.</p>
+
+    <h3>Animacja: klucz i nakrętka</h3>
+    <p>Klucz jest dobrym modelem momentu: nakrętka to punkt O, wokół którego próbujesz coś obrócić. Naciśnij przycisk i obejrzyj cztery kroki.
+      W animacji siła jest w niutonach, bo tyle ma siła ręki. W zadaniach z budownictwa będą to kN i kNm.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 335" role="img" aria-label="Animacja: siła 200 N na kluczu daje moment 20, 60, 30 i 0 Nm zależnie od ramienia i kąta">
+        <text id="ku-a-m" x="630" y="28" text-anchor="end" class="ku-fig-txt-a">M = F · r = 200 · 0,10 = 20 Nm</text>
+        <!-- klucz i nakrętka -->
+        <line x1="90" y1="210" x2="400" y2="210" class="ku-fig-beam"/>
+        <circle cx="90" cy="210" r="13" class="ku-fig-sup"/>
+        <circle cx="90" cy="210" r="4" class="ku-fig-dot"/>
+        <text x="60" y="244" class="ku-fig-txt">O</text>
+        <!-- linia działania, ramię, znak kąta prostego: ustawia kurs-1-1.js -->
+        <line id="ku-a-loa" x1="190" y1="170" x2="190" y2="340" class="ku-fig-dim ku-dash" opacity="0"/>
+        <line id="ku-a-arm" x1="90" y1="210" x2="190" y2="210" class="ku-fig-acc"/>
+        <path id="ku-a-sq" d="M0 0" class="ku-fig-acc ku-fig-nofill" opacity="0"/>
+        <text id="ku-a-armlabel" x="140" y="190" text-anchor="middle" class="ku-fig-txt-a ku-halo">r = 0,10 m</text>
+        <!-- siła -->
+        <line id="ku-a-force" x1="190" y1="210" x2="190" y2="290" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <circle id="ku-a-pt" cx="190" cy="210" r="5" class="ku-fig-dot"/>
+        <text id="ku-a-flabel" x="200" y="285" class="ku-fig-txt ku-halo">F = 200 N</text>
+        <!-- pasek wielkości momentu -->
+        <text x="16" y="322" class="ku-fig-txt-a">moment</text>
+        <rect x="90" y="310" width="300" height="12" class="ku-fig-dim ku-fig-nofill"/>
+        <rect id="ku-a-mbar" x="90" y="310" width="100" height="12" class="ku-fig-head-a"/>
+        <text x="398" y="322" class="ku-fig-txt-d">60 Nm</text>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Siła jest wektorem.</b> Żeby ją opisać, nie wystarczy sama liczba. Potrzebujesz czterech rzeczy:
+      <b>wartości</b> (ile kN), <b>kierunku</b> (prosta, wzdłuż której siła działa, nazywana linią działania),
+      <b>zwrotu</b> (w którą stronę tej prostej, pokazuje go grot) i <b>punktu przyłożenia</b>.</p>
+    <svg class="ku-fig" viewBox="0 0 640 175" role="img" aria-label="Siła jako wektor: wartość, kierunek, zwrot i punkt przyłożenia">
+      <line x1="60" y1="155" x2="450" y2="25" class="ku-fig-dim ku-dash"/>
+      <line x1="150" y1="125" x2="330" y2="65" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <circle cx="150" cy="125" r="5" class="ku-fig-dot"/>
+      <text x="168" y="150" class="ku-fig-txt">punkt przyłożenia A</text>
+      <text x="222" y="76" text-anchor="end" class="ku-fig-txt">wartość: F = 20 kN</text>
+      <text x="348" y="88" class="ku-fig-txt">zwrot (grot)</text>
+      <text x="462" y="30" class="ku-fig-txt-d">kierunek</text>
+      <text x="462" y="50" class="ku-fig-txt-d">(linia działania)</text>
+    </svg>
+
+    <p><b>Rzuty siły na osie.</b> Skośną siłę wygodnie zastąpić dwiema: poziomą F<sub>x</sub> i pionową F<sub>y</sub>.
+      Jeśli α jest kątem między siłą a osią x, to:</p>
+    <div class="eq">F<sub>x</sub> = F · cos α &nbsp;&nbsp;&nbsp; F<sub>y</sub> = F · sin α</div>
+    <svg class="ku-fig" viewBox="0 0 640 195" role="img" aria-label="Siła 20 kN pod kątem 30 stopni: rzut poziomy 17,32 kN i pionowy 10,00 kN">
+      <line x1="423" y1="50" x2="423" y2="150" class="ku-fig-dim ku-dash"/>
+      <line x1="250" y1="50" x2="423" y2="50" class="ku-fig-dim ku-dash"/>
+      <line x1="250" y1="150" x2="423" y2="150" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+      <line x1="250" y1="150" x2="250" y2="50" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+      <line x1="250" y1="150" x2="423" y2="50" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <circle cx="250" cy="150" r="5" class="ku-fig-dot"/>
+      <path d="M310 150A60 60 0 0 0 302 120" class="ku-fig-acc ku-fig-nofill"/>
+      <text x="318" y="142" class="ku-fig-txt-a">α = 30°</text>
+      <text x="433" y="46" class="ku-fig-txt">F = 20 kN</text>
+      <text x="336" y="176" text-anchor="middle" class="ku-fig-txt">Fx = 20 · cos 30° = 17,32 kN</text>
+      <text x="240" y="92" text-anchor="end" class="ku-fig-txt">Fy = 20 · sin 30°</text>
+      <text x="240" y="114" text-anchor="end" class="ku-fig-txt">= 10,00 kN</text>
+    </svg>
+    <p>Składowe razem znaczą dokładnie to samo co siła F, więc można wrócić w drugą stronę (twierdzenie Pitagorasa i tangens):</p>
+    <div class="eq">F = √(F<sub>x</sub>² + F<sub>y</sub>²) = √(17,32² + 10,00²) = √(299,98 + 100,00) = √399,98 = 20,00 kN</div>
+    <div class="eq">tg α = F<sub>y</sub> / F<sub>x</sub> = 10,00 / 17,32 = 0,5774 &nbsp; ⇒ &nbsp; α = 30°</div>
+    <p class="ku-small">Umowa znaków w tej lekcji: składowa w prawo i w górę jest dodatnia, w lewo i w dół ujemna.</p>
+
+    <p><b>Moment siły względem punktu</b> mówi, jak mocno siła próbuje obrócić ciało wokół tego punktu.
+      Jego wartość to siła razy <b>ramię</b>, a ramię r to odległość punktu od linii działania siły, mierzona prostopadle do tej linii:</p>
+    <div class="eq">M<sub>O</sub> = F · r</div>
+    <svg class="ku-fig" viewBox="0 0 640 265" role="img" aria-label="Siła 10 kN przyłożona 4 m od punktu O pod kątem 30 stopni ma ramię 2 m i moment 20 kNm">
+      <line x1="520" y1="180" x2="200" y2="180" class="ku-fig-dim"/>
+      <line x1="79" y1="250" x2="475" y2="21" class="ku-fig-dim ku-dash"/>
+      <line x1="520" y1="180" x2="440" y2="41.4" class="ku-fig-acc"/>
+      <path d="M445 50.1L436.3 55.1L431.3 46.4" class="ku-fig-acc ku-fig-nofill"/>
+      <line x1="200" y1="180" x2="122" y2="225" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <circle cx="200" cy="180" r="5" class="ku-fig-dot"/>
+      <circle cx="520" cy="180" r="6" class="ku-fig-dot"/>
+      <path d="M260 180A60 60 0 0 0 252 150" class="ku-fig-dim ku-fig-nofill"/>
+      <text x="268" y="170" class="ku-fig-txt-d">30°</text>
+      <path d="M534 204.2A28 28 0 0 0 534 155.8" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="514" y="208" text-anchor="middle" class="ku-fig-txt">O</text>
+      <text x="196" y="170" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="118" y="205" text-anchor="end" class="ku-fig-txt">F = 10 kN</text>
+      <text x="370" y="200" text-anchor="middle" class="ku-fig-txt-d">4 m</text>
+      <text x="494" y="104" class="ku-fig-txt-a">r = 2 m</text>
+      <text x="630" y="250" text-anchor="end" class="ku-fig-txt-a">M = F · r = 10 · 2 = 20 kNm</text>
+    </svg>
+    <p class="ku-small">Ramię (niebieski odcinek) nie jest odległością O od punktu przyłożenia A, czyli 4 m. Jest prostopadłe do przerywanej linii działania i ma tylko r = 4 · sin 30° = 2 m.
+      Niebieski łuk pokazuje kierunek obrotu wokół O.</p>
+    <p>Znak momentu: w całym kursie obrót <b>przeciwnie do ruchu wskazówek zegara jest dodatni</b>, zgodnie z zegarem ujemny.
+      Siła, której linia działania przechodzi przez punkt O, ma ramię zerowe i nie daje względem niego momentu.</p>
+
+    <p><b>Moment ze składowych (twierdzenie Varignona).</b> Szukanie ramienia skośnej siły bywa kłopotliwe. Zamiast tego rozłóż siłę na F<sub>x</sub> i F<sub>y</sub>:
+      moment siły jest równy sumie momentów jej składowych. Ramiona składowych to po prostu współrzędne punktu przyłożenia.</p>
+    <svg class="ku-fig" viewBox="0 0 640 250" role="img" aria-label="Moment siły względem O jako suma momentów składowych: F_y na ramieniu x i F_x na ramieniu y">
+      <line x1="120" y1="210" x2="400" y2="210" class="ku-fig-dim ku-dash"/>
+      <line x1="400" y1="210" x2="400" y2="90" class="ku-fig-dim ku-dash"/>
+      <line x1="400" y1="90" x2="504" y2="90" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+      <line x1="400" y1="90" x2="400" y2="30" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+      <line x1="400" y1="90" x2="504" y2="30" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <circle cx="400" cy="90" r="5" class="ku-fig-dot"/>
+      <circle cx="120" cy="210" r="6" class="ku-fig-dot"/>
+      <text x="104" y="230" text-anchor="end" class="ku-fig-txt">O</text>
+      <text x="386" y="112" text-anchor="end" class="ku-fig-txt">A (x; y)</text>
+      <text x="512" y="30" class="ku-fig-txt">F</text>
+      <text x="452" y="112" text-anchor="middle" class="ku-fig-txt">Fx</text>
+      <text x="390" y="54" text-anchor="end" class="ku-fig-txt">Fy</text>
+      <text x="260" y="232" text-anchor="middle" class="ku-fig-txt-a">ramię x</text>
+      <text x="412" y="160" class="ku-fig-txt-a">ramię y</text>
+      <text x="16" y="40" class="ku-fig-txt-a">M_O = Fy · x − Fx · y</text>
+    </svg>
+    <p class="ku-small">Skąd znaki: dodatnia F<sub>y</sub> (w górę), przyłożona na prawo od O, obraca przeciwnie do zegara, stąd plus.
+      Dodatnia F<sub>x</sub> (w prawo), przyłożona powyżej O, obraca zgodnie z zegarem, stąd minus.
+      Wzór działa dla każdego położenia A i każdego zwrotu siły, jeśli x, y, F<sub>x</sub>, F<sub>y</sub> wstawisz ze znakami.</p>
+
+    <p><b>Para sił</b> to dwie siły równe co do wartości, równoległe i przeciwnie zwrócone. Ich suma jest zerowa, więc para niczego nie przesuwa, tylko obraca.
+      Moment pary to siła razy odległość d między liniami działania i, co ważne, <b>nie zależy od punktu</b>, względem którego liczysz:</p>
+    <div class="eq">M = F · d</div>
+    <svg class="ku-fig" viewBox="0 0 640 215" role="img" aria-label="Para sił 10 kN w odległości 3 m daje moment 30 kNm względem każdego punktu">
+      <line x1="70" y1="110" x2="530" y2="110" class="ku-fig-beam"/>
+      <line x1="250" y1="46" x2="250" y2="106" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="490" y1="174" x2="490" y2="114" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="240" y="62" text-anchor="end" class="ku-fig-txt">10 kN</text>
+      <text x="500" y="168" class="ku-fig-txt">10 kN</text>
+      <circle cx="250" cy="110" r="6" class="ku-fig-dot"/>
+      <circle cx="90" cy="110" r="6" class="ku-fig-dot"/>
+      <text x="262" y="136" class="ku-fig-txt">O1</text>
+      <text x="90" y="96" text-anchor="middle" class="ku-fig-txt">O2</text>
+      <path d="M392 84A26 26 0 1 0 348 84" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="370" y="30" text-anchor="middle" class="ku-fig-txt-a">M = 10 · 3 = 30 kNm</text>
+      <line x1="90" y1="185" x2="490" y2="185" class="ku-fig-dim"/>
+      <line x1="90" y1="177" x2="90" y2="193" class="ku-fig-dim"/>
+      <line x1="250" y1="177" x2="250" y2="193" class="ku-fig-dim"/>
+      <line x1="490" y1="177" x2="490" y2="193" class="ku-fig-dim"/>
+      <text x="170" y="207" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="370" y="207" text-anchor="middle" class="ku-fig-txt-d">d = 3 m</text>
+    </svg>
+    <div class="eq">Względem O1 (leży na linii lewej siły): &nbsp; M = 10 · 3 = 30 kNm</div>
+    <div class="eq">Względem O2 (2 m w lewo): &nbsp; M = −10 · 2 + 10 · 5 = −20 + 50 = 30 kNm</div>
+    <p class="ku-small">Wynik jest ten sam. Dlatego moment skupiony (parę sił) w równaniu momentów wpisujesz zawsze tak samo, bez ramienia, niezależnie od wybranego punktu.</p>
+
+    <p><b>Moment względem osi</b> mówi, jak mocno siła próbuje obrócić ciało wokół prostej, na przykład drzwi wokół zawiasów.
+      Liczy się tylko ta część siły, która jest prostopadła do osi, razy jej odległość od osi. W zadaniach płaskich moment względem punktu O
+      to nic innego jak moment względem osi prostopadłej do kartki, która przebija ją w punkcie O.</p>
+    <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Drzwi na zawiasach: siła F prostopadła do drzwi w odległości r od osi zawiasów daje moment F razy r">
+      <path d="M200 50L400 80L400 200L200 170Z" class="ku-fig-sup"/>
+      <line x1="200" y1="14" x2="200" y2="216" class="ku-fig-dim ku-dash"/>
+      <circle cx="200" cy="80" r="5" class="ku-fig-dot"/>
+      <circle cx="200" cy="145" r="5" class="ku-fig-dot"/>
+      <path d="M176 36A24 8 0 1 0 224 36" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <line x1="200" y1="114.5" x2="370" y2="140" class="ku-fig-acc"/>
+      <circle cx="370" cy="140" r="5" class="ku-fig-dot"/>
+      <line x1="450" y1="196" x2="376" y2="144" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="458" y="206" class="ku-fig-txt">F</text>
+      <text x="285" y="116" text-anchor="middle" class="ku-fig-txt-a">r</text>
+      <text x="166" y="24" text-anchor="end" class="ku-fig-txt-d">oś z (zawiasy)</text>
+      <text x="630" y="60" text-anchor="end" class="ku-fig-txt-a">M_z = F · r</text>
+    </svg>
+    <p class="ku-small">Na rysunku siła F pcha drzwi prostopadle do ich płaszczyzny, w odległości r od osi zawiasów. Siła równoległa do osi albo taka, której linia działania przecina oś (pchasz drzwi w zawiasy), nie daje momentu względem tej osi.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Siła F jest przyłożona w punkcie A o współrzędnych x = 4 m, y = 3 m. Zmień jej wartość i kąt suwakami albo przeciągnij grot po rysunku.
+      Moment względem O liczy się na dwa sposoby. Poszukaj kąta, przy którym moment znika, i kąta, przy którym jest największy.</p>
+    <div class="ku-widget">
+      <svg id="ku-w-svg" class="ku-fig ku-w-svg" viewBox="0 0 640 365" role="img" aria-label="Model: siła w punkcie A, jej składowe, linia działania, ramię względem O i moment liczony na żywo">
+        <!-- osie i wymiary -->
+        <line x1="230" y1="270" x2="612" y2="270" class="ku-fig-dim"/>
+        <line x1="230" y1="270" x2="230" y2="40" class="ku-fig-dim"/>
+        <text x="620" y="275" class="ku-fig-txt-d">x</text>
+        <text x="238" y="46" class="ku-fig-txt-d">y</text>
+        <line x1="230" y1="335" x2="390" y2="335" class="ku-fig-dim"/>
+        <line x1="230" y1="327" x2="230" y2="343" class="ku-fig-dim"/>
+        <line x1="390" y1="327" x2="390" y2="343" class="ku-fig-dim"/>
+        <text x="310" y="356" text-anchor="middle" class="ku-fig-txt-d ku-halo">x = 4 m</text>
+        <line x1="150" y1="150" x2="150" y2="270" class="ku-fig-dim"/>
+        <line x1="142" y1="150" x2="158" y2="150" class="ku-fig-dim"/>
+        <line x1="142" y1="270" x2="158" y2="270" class="ku-fig-dim"/>
+        <text x="138" y="215" text-anchor="end" class="ku-fig-txt-d ku-halo">y = 3 m</text>
+        <!-- linia działania, ramię, kąt prosty -->
+        <line id="ku-w-loa" x1="0" y1="0" x2="0" y2="0" class="ku-fig-dim ku-dash"/>
+        <line id="ku-w-arm" x1="230" y1="270" x2="230" y2="270" class="ku-fig-acc"/>
+        <path id="ku-w-sq" d="M0 0" class="ku-fig-acc ku-fig-nofill"/>
+        <!-- punkt O i kierunek obrotu -->
+        <path id="ku-w-ccw" d="M213 253A24 24 0 0 0 225.8 293.6" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+        <path id="ku-w-cw" d="M225.8 293.6A24 24 0 0 1 213 253" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)" visibility="hidden"/>
+        <circle cx="230" cy="270" r="6" class="ku-fig-dot"/>
+        <text x="194" y="280" text-anchor="end" class="ku-fig-txt ku-halo">O</text>
+        <!-- składowe i linie rzutowania -->
+        <line id="ku-w-px" x1="390" y1="150" x2="390" y2="150" class="ku-fig-dim ku-dash"/>
+        <line id="ku-w-py" x1="390" y1="150" x2="390" y2="150" class="ku-fig-dim ku-dash"/>
+        <line id="ku-w-fx" x1="390" y1="150" x2="420" y2="150" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+        <line id="ku-w-fy" x1="390" y1="150" x2="390" y2="98" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+        <text id="ku-w-fxlabel" x="405" y="170" text-anchor="middle" class="ku-fig-txt ku-halo">Fx</text>
+        <text id="ku-w-fylabel" x="382" y="129" text-anchor="end" class="ku-fig-txt ku-halo">Fy</text>
+        <!-- siła F -->
+        <line id="ku-w-force" x1="390" y1="150" x2="420" y2="98" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <circle cx="390" cy="150" r="5" class="ku-fig-dot"/>
+        <text id="ku-w-alabel" x="372" y="172" text-anchor="middle" class="ku-fig-txt ku-halo">A</text>
+        <circle id="ku-w-handle" cx="420" cy="98" r="9" class="ku-w-handle" opacity="0.55"/>
+        <text id="ku-w-flabel" x="430" y="90" class="ku-fig-txt ku-halo">F = 30 kN</text>
+        <!-- wyniki -->
+        <text id="ku-w-r" x="16" y="28" class="ku-fig-txt-a ku-halo">ramię r</text>
+        <text id="ku-w-m" x="16" y="52" class="ku-fig-txt-a ku-halo">M</text>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Wartość siły F <b id="ku-w-fout">30 kN</b><input id="ku-w-f" type="range" min="10" max="50" step="5" value="30"></label>
+        <label>Kąt α od osi x <b id="ku-w-aout">60°</b><input id="ku-w-a" type="range" min="0" max="359" step="1" value="60"></label>
+      </div>
+      <div class="eq" id="ku-w-eq0"></div>
+      <div class="eq" id="ku-w-eq1"></div>
+      <div class="eq" id="ku-w-eq2"></div>
+      <p class="ku-w-hint" id="ku-w-hint"></p>
+    </div>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Wspornik w kształcie odwróconej litery L: słup o wysokości 2 m utwierdzony w punkcie O i poziomy rygiel o długości 4 m.
+      Na końcu rygla, w punkcie A, działa siła F = 20 kN skierowana w prawo i w dół, pod kątem 30° do poziomu.
+      Policz moment tej siły względem punktu O.</p>
+    <svg class="ku-fig" viewBox="0 0 640 320" role="img" aria-label="Wspornik: słup 2 m, rygiel 4 m, w punkcie A siła 20 kN pod kątem 30 stopni w dół, ramię względem O równe 3,732 m">
+      <!-- utwierdzenie -->
+      <line x1="110" y1="250" x2="170" y2="250" class="ku-fig-sup"/>
+      <path d="M118 250l-10 10M134 250l-10 10M150 250l-10 10M166 250l-10 10" class="ku-fig-sup"/>
+      <!-- linia działania i ramię -->
+      <line x1="217" y1="36" x2="380" y2="130" class="ku-fig-dim ku-dash"/>
+      <line x1="140" y1="250" x2="252" y2="56" class="ku-fig-acc"/>
+      <path d="M247 64.7L255.7 69.7L260.7 61" class="ku-fig-acc ku-fig-nofill"/>
+      <!-- słup i rygiel -->
+      <line x1="140" y1="250" x2="140" y2="130" class="ku-fig-beam"/>
+      <line x1="140" y1="130" x2="380" y2="130" class="ku-fig-beam"/>
+      <!-- siła i składowe -->
+      <line x1="380" y1="130" x2="467" y2="130" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+      <line x1="380" y1="130" x2="380" y2="180" class="ku-fig-load ku-dash" marker-end="url(#ku-arr)"/>
+      <line x1="380" y1="130" x2="467" y2="180" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <path d="M424 130A44 44 0 0 1 418.1 152" class="ku-fig-dim ku-fig-nofill"/>
+      <text x="430" y="149" class="ku-fig-txt-d">30°</text>
+      <text x="475" y="192" class="ku-fig-txt">F = 20 kN</text>
+      <text x="430" y="120" text-anchor="middle" class="ku-fig-txt">Fx</text>
+      <text x="364" y="174" text-anchor="end" class="ku-fig-txt">Fy</text>
+      <text x="366" y="154" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="122" y="240" text-anchor="end" class="ku-fig-txt">O</text>
+      <text x="212" y="176" class="ku-fig-txt-a">r = 3,732 m</text>
+      <!-- wymiary -->
+      <line x1="140" y1="290" x2="380" y2="290" class="ku-fig-dim"/>
+      <line x1="140" y1="282" x2="140" y2="298" class="ku-fig-dim"/>
+      <line x1="380" y1="282" x2="380" y2="298" class="ku-fig-dim"/>
+      <text x="260" y="312" text-anchor="middle" class="ku-fig-txt-d">4 m</text>
+      <line x1="70" y1="130" x2="70" y2="250" class="ku-fig-dim"/>
+      <line x1="62" y1="130" x2="78" y2="130" class="ku-fig-dim"/>
+      <line x1="62" y1="250" x2="78" y2="250" class="ku-fig-dim"/>
+      <text x="58" y="195" text-anchor="end" class="ku-fig-txt-d">2 m</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Układ osi i współrzędne punktu A</div>
+      <p>Po co: ramiona składowych odczytamy wprost ze współrzędnych. Początek układu stawiamy w punkcie O, oś x w prawo, oś y w górę.
+        Punkt A leży 4 m w prawo i 2 m w górę od O, więc x = 4 m, y = 2 m.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Rzuty siły na osie</div>
+      <p>Po co: skośna siła ma niewygodne ramię, a jej składowe mają ramiona równe współrzędnym punktu A.
+        Kąt 30° jest mierzony od poziomu, więc cosinus idzie do składowej poziomej. Siła jest skierowana w dół, dlatego F<sub>y</sub> ma minus.</p>
+      <div class="eq">F<sub>x</sub> = F · cos 30° = 20 · 0,8660 &nbsp; ⇒ &nbsp; <b>F<sub>x</sub> = 17,32 kN</b> (w prawo)</div>
+      <div class="eq">F<sub>y</sub> = −F · sin 30° = −20 · 0,5 &nbsp; ⇒ &nbsp; <b>F<sub>y</sub> = −10 kN</b> (w dół)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Moment każdej składowej względem O</div>
+      <p>Po co: korzystamy z twierdzenia Varignona. Dla każdej składowej pytamy osobno, w którą stronę obróciłaby wspornik wokół O.</p>
+      <table class="calc ku-table">
+        <tr><th>Składowa</th><th>Wartość [kN]</th><th>Ramię względem O [m]</th><th>Kierunek obrotu</th><th>Moment [kNm]</th></tr>
+        <tr><td>F<sub>x</sub> (w prawo)</td><td>17,32</td><td>y = 2</td><td>zgodnie z zegarem (−)</td><td>−17,32 · 2 = −34,64</td></tr>
+        <tr><td>F<sub>y</sub> (w dół)</td><td>10</td><td>x = 4</td><td>zgodnie z zegarem (−)</td><td>−10 · 4 = −40</td></tr>
+      </table>
+      <div class="eq">M<sub>O</sub> = −F<sub>x</sub> · 2 − |F<sub>y</sub>| · 4 = −17,32 · 2 − 10 · 4 = −34,64 − 40</div>
+      <div class="eq eq-result"><b>M<sub>O</sub> = −74,64 kNm</b></div>
+      <p>To samo daje wzór ze znakami: M<sub>O</sub> = F<sub>y</sub> · x − F<sub>x</sub> · y = (−10) · 4 − 17,32 · 2 = −40 − 34,64 = −74,64 kNm.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Kontrola: siła razy ramię</div>
+      <p>Po co: liczymy ten sam moment drugim sposobem. Ramię r to odległość O od linii działania siły (niebieski odcinek na rysunku).
+        Dostaniemy je, rzutując drogę z O do A na kierunek prostopadły do siły: z odcinka poziomego 4 m zostaje 4 · sin 30°, z pionowego 2 m zostaje 2 · cos 30°.</p>
+      <div class="eq">r = 4 · sin 30° + 2 · cos 30° = 4 · 0,5 + 2 · 0,8660 = 2 + 1,732 = 3,732 m</div>
+      <div class="eq">F · r = 20 · 3,732 = <b>74,64 kNm</b> ✓ &nbsp; obrót zgodnie z zegarem, więc znak minus</div>
+    </div>
+
+    <p class="ku-answer"><b>Wynik:</b> F<sub>x</sub> = 17,32 kN, F<sub>y</sub> = −10 kN, M<sub>O</sub> = −74,64 kNm (siła obraca wspornik wokół O zgodnie z ruchem wskazówek zegara).</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Ramię mierzone do punktu przyłożenia.</b> Ramię to odległość punktu od linii działania siły, prostopadle do niej. Odległość do punktu przyłożenia jest ramieniem tylko wtedy, gdy siła jest do niej prostopadła.</li>
+      <li><b>Zamienione sinus i cosinus.</b> Cosinus idzie do tej składowej, która leży przy kącie. Jeśli kąt jest podany od pionu, a nie od poziomu, wzory zamieniają się miejscami.</li>
+      <li><b>Zgubiony znak.</b> Składowa w lewo albo w dół jest ujemna, a moment zgodny z zegarem też. Znak ustal dla każdej składowej osobno, pytając o kierunek obrotu.</li>
+      <li><b>Moment siły, która przechodzi przez punkt.</b> Jeśli linia działania trafia w punkt O, ramię jest zerowe i tej siły w równaniu momentów nie ma.</li>
+      <li><b>Kalkulator w radianach i złe jednostki.</b> Kąty w zadaniach są w stopniach. Moment ma jednostkę kNm (siła razy długość), nie kN/m.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Na stronie <a href="statyka-lab.html">Belka</a> ustaw belkę o długości 4 m z jedną podporą: utwierdzeniem w x = 0 (jest gotowy schemat „Wspornik”, usuń z niego obciążenie ciągłe).
+      Postaw siłę 10 kN w x = 4 m. Moment w utwierdzeniu wyjdzie 40 kNm, bo podpora musi zrównoważyć moment siły: 10 · 4 = 40 kNm.
+      Przesuń siłę do x = 2 m: ramię jest dwa razy krótsze i moment spada do 20 kNm.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Siła F = 50 kN jest przyłożona w punkcie A o współrzędnych x = 2 m, y = 3 m (początek układu w punkcie O). Jest skierowana w prawo i w górę
+      pod kątem α do poziomu, przy czym sin α = 0,6 i cos α = 0,8. Policz składowe siły, jej moment względem O (przeciwnie do zegara dodatnio)
+      oraz ramię r.</p>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Wzór ze znakami: M_O = F_y · x − F_x · y. Ramię to |M_O| podzielone przez F.">
+      <label>F<sub>x</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="40" data-name="F_x" aria-label="Twoja wartość F_x w kN"> kN</label>
+      <label>F<sub>y</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="30" data-name="F_y" aria-label="Twoja wartość F_y w kN"> kN</label>
+      <label>M<sub>O</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="-60" data-name="M_O" aria-label="Twoja wartość M_O w kNm"> kNm</label>
+      <label>r = <input type="text" inputmode="decimal" autocomplete="off" data-expected="1.2" data-name="r" aria-label="Twoja wartość ramienia w m"> m</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">F<sub>x</sub> = F · cos α = 50 · 0,8 &nbsp; ⇒ &nbsp; <b>F<sub>x</sub> = 40 kN</b></div>
+      <div class="eq">F<sub>y</sub> = F · sin α = 50 · 0,6 &nbsp; ⇒ &nbsp; <b>F<sub>y</sub> = 30 kN</b></div>
+      <div class="eq">M<sub>O</sub> = F<sub>y</sub> · x − F<sub>x</sub> · y = 30 · 2 − 40 · 3 = 60 − 120 &nbsp; ⇒ &nbsp; <b>M<sub>O</sub> = −60 kNm</b> (zgodnie z zegarem)</div>
+      <div class="eq">r = |M<sub>O</sub>| / F = 60 / 50 &nbsp; ⇒ &nbsp; <b>r = 1,2 m</b></div>
+      <div class="eq">Kontrola ramienia z geometrii: r = |x · sin α − y · cos α| = |2 · 0,6 − 3 · 0,8| = |1,2 − 2,4| = <b>1,2 m</b> ✓</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Karta Mechaniki teoretycznej wymienia w treściach wykładu „Siła i jej odwzorowanie. Moment siły względem punktu i osi”,
+      a w ćwiczeniach „Redukcja układów sił” i wyznaczanie reakcji z równań równowagi. Obie te rzeczy składają się z rzutów sił i momentów z tej lekcji.</p>
+  </section>
+
+  <nav class="ku-lnav"><span></span><a href="kurs.html">Plan kursu</a><a href="kurs-1-2.html">1.2 Redukcja i równowaga →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-1-1.js — lekcja 1.1 „Siła i moment siły”: rzuty siły, moment względem punktu dwoma sposobami,
+// animacja klucza i nakrętki oraz model z siłą o regulowanej wartości i kącie.
+// Wczytywany po kurs.js (korzysta ze StatykaKurs). Czyste funkcje na górze są testowane w tests/kurs-1-1.test.js.
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+  const RAD = Math.PI / 180;   // stopnie -> radiany
+
+  // ---------- czyste funkcje ----------
+  // Umowa w całej lekcji: oś x w prawo, oś y w górę, kąt α od osi x przeciwnie do zegara,
+  // moment przeciwny do ruchu wskazówek zegara jest dodatni.
+
+  // Rzuty siły F na osie: Fx = F · cos α, Fy = F · sin α.
+  function components(F, alphaDeg) {
+    return { Fx: F * Math.cos(alphaDeg * RAD), Fy: F * Math.sin(alphaDeg * RAD) };
+  }
+  // Składanie z powrotem: F = √(Fx² + Fy²), tg α = Fy / Fx.
+  function compose(Fx, Fy) {
+    return { F: Math.hypot(Fx, Fy), alpha: Math.atan2(Fy, Fx) / RAD };
+  }
+  // Moment względem początku układu O ze składowych (twierdzenie Varignona).
+  // Siła przyłożona w punkcie (x, y): składowa Fy ma ramię x, składowa Fx ma ramię y.
+  function momentXY(x, y, Fx, Fy) {
+    return x * Fy - y * Fx;
+  }
+  // Ramię r: odległość punktu O od linii działania siły, która przechodzi przez (x, y) pod kątem α.
+  function arm(x, y, alphaDeg) {
+    return Math.abs(x * Math.sin(alphaDeg * RAD) - y * Math.cos(alphaDeg * RAD));
+  }
+  // Punkt na linii działania najbliższy O (tam kończy się ramię).
+  function foot(x, y, alphaDeg) {
+    const c = Math.cos(alphaDeg * RAD), s = Math.sin(alphaDeg * RAD);
+    const k = x * c + y * s;                 // jak daleko wzdłuż linii jest ten punkt od (x, y)
+    return { x: x - k * c, y: y - k * s };
+  }
+  // Moment pary sił: dwie równe, przeciwne siły F w odległości d.
+  function coupleMoment(F, d) {
+    return F * d;
+  }
+
+  // Animacja „klucz i nakrętka”: stan w chwili t [s], cała trwa ANIM_END sekund. Siła ma zawsze 200 N.
+  // 0–3 s siła prostopadła 0,1 m od nakrętki, 3–6 s przesuwa się na 0,3 m,
+  // 6–9 s obraca się do 30° względem klucza, 9–12 s układa się wzdłuż klucza.
+  const ANIM_END = 12, ANIM_F = 200;
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));            // obcięcie do 0..1
+    const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };   // łagodny start i koniec ruchu
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const d = 0.1 + 0.2 * ease((t - 3.3) / 2);               // odległość punktu przyłożenia od nakrętki [m]
+    const alpha = 90 - 60 * ease((t - 6.3) / 2) - 30 * ease((t - 9.3) / 2);   // kąt między siłą a kluczem [stopnie]
+    const r = d * Math.sin(alpha * RAD);                     // ramię [m]
+    return {
+      d, alpha, r, M: ANIM_F * r,
+      forceOp: c(t / 1),              // siła
+      lineOp: c((t - 6) / 0.5),       // linia działania i znak kąta prostego
+      stage: t < 3 ? 0 : t < 6 ? 1 : t < 9 ? 2 : 3,
+    };
+  }
+
+  // Punkt przyłożenia siły w modelu „na żywo” [m].
+  const MODEL_A = { x: 4, y: 3 };
+
+  globalThis.StatykaKurs11 = { components, compose, momentXY, arm, foot, coupleMoment, animState, ANIM_END, ANIM_F, MODEL_A };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+  const show = (node, on) => node.setAttribute('visibility', on ? 'visible' : 'hidden');
+
+  // ---------- animacja „klucz i nakrętka” ----------
+  const AO = { x: 90, y: 210 }, AS = 1000;   // nakrętka na rysunku i skala: 1 m = 1000 px
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 1.5, stills: [1.5, 5.6, 8.6, ANIM_END],
+    captions: [
+      'Klucz trzyma nakrętkę w punkcie O. Ciągniesz siłą 200 N prostopadle do klucza, 0,1 m od nakrętki. Moment: 200 · 0,1 = 20 Nm. Nakrętka ani drgnie.',
+      'Ta sama siła, ale przyłożona na końcu klucza, 0,3 m od O. Ramię jest trzy razy dłuższe, więc moment też: 200 · 0,3 = 60 Nm.',
+      'Teraz ciągniesz skośnie, pod kątem 30° do klucza. Ramię to odległość O od linii działania siły (linia przerywana), mierzona prostopadle: 0,3 · sin 30° = 0,15 m. Moment spada do 200 · 0,15 = 30 Nm.',
+      'Ciągniesz wzdłuż klucza. Linia działania przechodzi przez O, ramię jest zerowe i moment też: 200 · 0 = 0 Nm. Możesz ciągnąć z całej siły, a nakrętka się nie obróci.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const s = animState(t);
+      const ux = Math.cos(s.alpha * RAD), uy = Math.sin(s.alpha * RAD);   // kierunek siły na ekranie (y w dół)
+      const px = AO.x + AS * s.d, py = AO.y;                               // punkt przyłożenia
+      const hx = px + 80 * ux, hy = py + 80 * uy;                          // grot strzałki
+      set(el('ku-a-force'), { x1: px, y1: py, x2: hx.toFixed(1), y2: hy.toFixed(1), opacity: s.forceOp });
+      set(el('ku-a-flabel'), { x: (hx + 10).toFixed(1), y: (hy + 5 - 10 * uy).toFixed(1), opacity: s.forceOp });
+      set(el('ku-a-pt'), { cx: px });
+      // koniec ramienia: punkt linii działania najbliższy O
+      const k = AS * s.d * ux, fx = px - k * ux, fy = py - k * uy;
+      set(el('ku-a-loa'), { x1: fx - 40 * ux, y1: fy - 40 * uy, x2: px + 130 * ux, y2: py + 130 * uy, opacity: s.lineOp });
+      const len = Math.hypot(fx - AO.x, fy - AO.y);
+      const armLine = el('ku-a-arm'), armLabel = el('ku-a-armlabel'), sq = el('ku-a-sq');
+      show(armLine, len > 4); show(armLabel, len > 20);
+      set(armLine, { x2: fx.toFixed(1), y2: fy.toFixed(1) });
+      if (len > 20) {
+        const ax = (fx - AO.x) / len, ay = (fy - AO.y) / len;   // kierunek ramienia
+        const nx = ay, ny = -ax;                                 // prostopadle do ramienia, „w górę”
+        const off = 20 + 34 * Math.abs(nx);                      // przy stromym ramieniu podpis odsuwamy dalej w bok
+        set(armLabel, { x: ((AO.x + fx) / 2 + nx * off).toFixed(1), y: ((AO.y + fy) / 2 + ny * off).toFixed(1) });
+        armLabel.textContent = 'r = ' + fmt(s.r, 2) + ' m';
+        // znak kąta prostego między ramieniem a linią działania
+        sq.setAttribute('d', 'M' + (fx - 10 * ax).toFixed(1) + ' ' + (fy - 10 * ay).toFixed(1)
+          + 'L' + (fx - 10 * ax + 10 * ux).toFixed(1) + ' ' + (fy - 10 * ay + 10 * uy).toFixed(1)
+          + 'L' + (fx + 10 * ux).toFixed(1) + ' ' + (fy + 10 * uy).toFixed(1));
+      }
+      sq.setAttribute('opacity', len > 30 ? s.lineOp : 0);
+      // moment liczony z zaokrąglonego ramienia, żeby mnożenie na ekranie się zgadzało
+      const rr = Math.round(s.r * 100) / 100;
+      el('ku-a-m').textContent = 'M = F · r = 200 · ' + fmt(rr, 2) + ' = ' + fmt(ANIM_F * rr, 0) + ' Nm';
+      el('ku-a-mbar').setAttribute('width', Math.max(0, 300 * s.M / 60).toFixed(1));
+    },
+  });
+
+  // ---------- model: siła w punkcie A, moment względem O dwoma sposobami ----------
+  const O = { x: 230, y: 270 }, S = 40;                     // punkt O na rysunku i skala: 1 m = 40 px
+  const AX = O.x + S * MODEL_A.x, AY = O.y - S * MODEL_A.y; // punkt A na rysunku
+  const sf = el('ku-w-f'), sa = el('ku-w-a');
+  const num = (v, d) => (v < -0.5 * Math.pow(10, -(d === undefined ? 2 : d)) ? '(' + fmt(v, d) + ')' : fmt(v, d));   // liczba ujemna w nawiasie
+
+  function draw() {
+    const F = parseFloat(sf.value), al = parseFloat(sa.value);
+    const c = Math.cos(al * RAD), s = Math.sin(al * RAD);
+    const comp = components(F, al);
+    const r = arm(MODEL_A.x, MODEL_A.y, al);
+    const M = momentXY(MODEL_A.x, MODEL_A.y, comp.Fx, comp.Fy);
+    const len = 2 * F;                                       // długość strzałki: 2 px na 1 kN
+    const hx = AX + len * c, hy = AY - len * s;              // grot siły F
+    const right = c >= 0, up = s >= 0;                       // w którą ćwiartkę celuje siła
+
+    set(el('ku-w-force'), { x2: hx.toFixed(1), y2: hy.toFixed(1) });
+    set(el('ku-w-handle'), { cx: hx.toFixed(1), cy: hy.toFixed(1) });
+    set(el('ku-w-flabel'), { x: (hx + 16 * c).toFixed(1), y: (hy - 16 * s + 5).toFixed(1), 'text-anchor': c > 0.3 ? 'start' : c < -0.3 ? 'end' : 'middle' });
+    el('ku-w-flabel').textContent = 'F = ' + fmt(F, 0) + ' kN';
+    // składowe (rysowane od punktu A) i linie rzutowania
+    const showX = Math.abs(len * c) >= 14, showY = Math.abs(len * s) >= 14;
+    for (const id of ['ku-w-fx', 'ku-w-fxlabel', 'ku-w-py']) show(el(id), showX);
+    for (const id of ['ku-w-fy', 'ku-w-fylabel', 'ku-w-px']) show(el(id), showY);
+    set(el('ku-w-fx'), { x2: hx.toFixed(1) });
+    set(el('ku-w-fy'), { y2: hy.toFixed(1) });
+    set(el('ku-w-px'), { x1: hx.toFixed(1), y1: hy.toFixed(1), x2: hx.toFixed(1) });   // od grota F do końca Fx
+    set(el('ku-w-py'), { x1: hx.toFixed(1), y1: hy.toFixed(1), y2: hy.toFixed(1) });   // od grota F do końca Fy
+    set(el('ku-w-fxlabel'), { x: (AX + len * c / 2).toFixed(1), y: up ? AY + 20 : AY - 9 });
+    set(el('ku-w-fylabel'), { x: right ? AX - 8 : AX + 8, y: (AY - len * s / 2 + 5).toFixed(1), 'text-anchor': right ? 'end' : 'start' });
+    set(el('ku-w-alabel'), { x: right ? AX - 18 : AX + 18, y: up ? AY + 22 : AY - 10 });
+    // linia działania, ramię i znak kąta prostego
+    set(el('ku-w-loa'), { x1: AX - 700 * c, y1: AY + 700 * s, x2: AX + 700 * c, y2: AY - 700 * s });
+    const f = foot(MODEL_A.x, MODEL_A.y, al);
+    const fx = O.x + S * f.x, fy = O.y - S * f.y, rpx = r * S;
+    const armLine = el('ku-w-arm'), sq = el('ku-w-sq');
+    show(armLine, rpx > 3); show(sq, rpx > 24);
+    set(armLine, { x2: fx.toFixed(1), y2: fy.toFixed(1) });
+    if (rpx > 24) {
+      const ax = (fx - O.x) / rpx, ay = (fy - O.y) / rpx;
+      sq.setAttribute('d', 'M' + (fx - 10 * ax).toFixed(1) + ' ' + (fy - 10 * ay).toFixed(1)
+        + 'L' + (fx - 10 * ax + 10 * c).toFixed(1) + ' ' + (fy - 10 * ay - 10 * s).toFixed(1)
+        + 'L' + (fx + 10 * c).toFixed(1) + ' ' + (fy - 10 * s).toFixed(1));
+    }
+    // łuk przy O pokazuje kierunek obrotu
+    show(el('ku-w-ccw'), M > 0.05); show(el('ku-w-cw'), M < -0.05);
+    el('ku-w-r').textContent = 'ramię r = ' + fmt(r, 3) + ' m';
+    el('ku-w-m').textContent = 'M = ' + (M > 0.05 ? '+' : '') + fmt(M, 1) + ' kNm';
+
+    el('ku-w-fout').textContent = fmt(F, 0) + ' kN';
+    el('ku-w-aout').textContent = fmt(al, 0) + '°';
+    el('ku-w-eq0').innerHTML = 'Rzuty: &nbsp; F<sub>x</sub> = F · cos α = ' + fmt(F, 0) + ' · cos ' + fmt(al, 0) + '° = <b>' + fmt(comp.Fx) + ' kN</b>, &nbsp; '
+      + 'F<sub>y</sub> = F · sin α = ' + fmt(F, 0) + ' · sin ' + fmt(al, 0) + '° = <b>' + fmt(comp.Fy) + ' kN</b>';
+    const turn = M > 0.05 ? 'obrót przeciwnie do zegara, znak plus' : M < -0.05 ? 'obrót zgodnie z zegarem, znak minus' : 'brak obrotu';
+    el('ku-w-eq1').innerHTML = 'Sposób 1, siła razy ramię: &nbsp; F · r = ' + fmt(F, 0) + ' · ' + fmt(r, 3) + ' = ' + fmt(F * r, 1) + ' kNm, '
+      + turn + ' &nbsp; ⇒ &nbsp; <b>M<sub>O</sub> = ' + fmt(M, 1) + ' kNm</b>';
+    el('ku-w-eq2').innerHTML = 'Sposób 2, ze składowych: &nbsp; M<sub>O</sub> = F<sub>y</sub> · x − F<sub>x</sub> · y = ' + num(comp.Fy) + ' · 4 − ' + num(comp.Fx) + ' · 3 = '
+      + fmt(comp.Fy * 4) + ' − ' + num(comp.Fx * 3) + ' = <b>' + fmt(M, 1) + ' kNm</b>';
+    let hint;
+    if (r < 0.05) hint = 'Linia działania siły przechodzi (prawie) przez punkt O. Ramię jest zerowe, więc moment też, choćby siła była bardzo duża.';
+    else if (r > 4.99) hint = 'Siła jest prostopadła do odcinka OA. Ramię jest największe z możliwych i równe długości OA, czyli 5 m. Większego momentu tą siłą w punkcie A nie uzyskasz.';
+    else if (Math.abs(s) < 0.01) hint = 'Siła jest pozioma, więc F_y = 0 i w drugim sposobie zostaje tylko F_x na ramieniu y = 3 m. Ramię r też wynosi 3 m.';
+    else if (Math.abs(c) < 0.01) hint = 'Siła jest pionowa, więc F_x = 0 i w drugim sposobie zostaje tylko F_y na ramieniu x = 4 m. Ramię r też wynosi 4 m.';
+    else hint = 'Oba sposoby dają ten sam moment. Ramię r to odległość punktu O od przerywanej linii działania, mierzona prostopadle, a nie odległość O od punktu A. Liczby pośrednie są zaokrąglone, więc ostatnia cyfra może się różnić o 0,1.';
+    el('ku-w-hint').textContent = hint;
+  }
+  // przeciąganie: siła celuje tam, gdzie jest kursor albo palec (kąt co 1 stopień)
+  K.drag(el('ku-w-svg'), (x, y) => {
+    if (Math.hypot(x - AX, y - AY) < 8) return;   // za blisko punktu A kąt skacze
+    let al = Math.round(Math.atan2(AY - y, x - AX) / RAD);
+    if (al < 0) al += 360;
+    sa.value = al;
+    draw();
+  });
+  sf.addEventListener('input', draw);
+  sa.addEventListener('input', draw);
+  draw();
+})();
+
+</script>
+</body>
+</html>

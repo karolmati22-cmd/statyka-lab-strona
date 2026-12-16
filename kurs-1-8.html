@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 1.8: charakterystyki geometryczne figur płaskich</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+</style>
+<style>
+/* style tylko tej lekcji: figury płaskie, osie i słupek w animacji */
+.ku-s-fig { fill: var(--accent-bg); stroke: var(--beam); stroke-width: 2; }
+.ku-s-hole { fill: var(--card); stroke: var(--beam); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ku-s-ax { stroke: var(--beam); stroke-width: 1.5; }
+.ku-s-cax { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 10 4 2 4; }
+.ku-s-link { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+.ku-s-cdot { fill: var(--accent); }
+.ku-s-bar1 { fill: var(--beam); }
+.ku-s-bar2 { fill: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-1-7.html">← 1.7 Kratownica: metoda Rittera</a><a href="kurs.html">Plan kursu</a></nav>
+  <!-- ====================== lekcja 1.8 ====================== -->
+  <section class="card ku-card" id="lekcja-1-8">
+    <div class="ku-kicker">Semestr 1 · lekcja 1.8</div>
+    <h2>Charakterystyki geometryczne figur płaskich</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Dwie belki z tej samej ilości materiału mogą się uginać zupełnie inaczej. Decyduje o tym kształt przekroju, czyli to,
+      jak daleko od osi leży materiał. Opisują to charakterystyki geometryczne: pole, środek ciężkości i momenty bezwładności.
+      W semestrze 2 liczysz z nich naprężenia przy zginaniu i robisz osobny projekt „Charakterystyka geometryczna złożonej figury płaskiej”,
+      a ta lekcja przeprowadza Cię przez cały jego tok.</p>
+
+    <h3>Animacja: co się dzieje, gdy oś odsuwa się od figury</h3>
+    <p>Moment bezwładności zależy od tego, względem której osi go liczysz. Naciśnij przycisk i zobacz, jak rośnie, gdy oś ucieka od środka ciężkości.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 305" role="img" aria-label="Animacja: prostokąt 6 na 4 cm, oś odsuwa się od środka ciężkości o 3 cm, moment bezwładności rośnie z 32 do 248 cm4">
+        <!-- prostokąt 6 × 4 cm (1 cm = 30 px), środek ciężkości w (150, 100) -->
+        <text x="150" y="30" text-anchor="middle" class="ku-fig-txt-d">A = 24 cm²</text>
+        <rect x="60" y="40" width="180" height="120" class="ku-s-fig"/>
+        <text x="150" y="68" text-anchor="middle" class="ku-fig-txt">6 × 4 cm</text>
+        <line x1="40" y1="100" x2="285" y2="100" class="ku-s-cax"/>
+        <text x="285" y="92" text-anchor="end" class="ku-fig-txt">x_c</text>
+        <circle cx="150" cy="100" r="5" class="ku-s-cdot"/>
+        <text x="158" y="92" class="ku-fig-txt">C</text>
+        <!-- odsuwana oś x: położenie ustawia kurs-1-8.js -->
+        <line id="ku-a-axis" x1="40" y1="100" x2="285" y2="100" class="ku-fig-acc" opacity="0"/>
+        <text id="ku-a-axlabel" x="285" y="118" text-anchor="end" class="ku-fig-txt-a" opacity="0">x</text>
+        <g id="ku-a-dim" opacity="0">
+          <line id="ku-a-dimline" x1="297" y1="100" x2="297" y2="100" class="ku-fig-acc"/>
+          <line x1="289" y1="100" x2="305" y2="100" class="ku-fig-acc"/>
+          <line id="ku-a-dimtick" x1="289" y1="100" x2="305" y2="100" class="ku-fig-acc"/>
+          <text id="ku-a-dimtxt" x="310" y="105" class="ku-fig-txt-a">a = 0,00 cm</text>
+        </g>
+        <!-- słupek: dolna część to I_xc, górna (niebieska) to dodatek A·a² -->
+        <text id="ku-a-count" x="440" y="46" text-anchor="middle" class="ku-fig-txt">I_x = 32 cm⁴</text>
+        <rect id="ku-a-bar2" x="420" y="236.4" width="40" height="0" class="ku-s-bar2"/>
+        <rect id="ku-a-bar1" x="420" y="236.4" width="40" height="25.6" class="ku-s-bar1"/>
+        <line x1="400" y1="262" x2="480" y2="262" class="ku-fig-dim"/>
+        <text x="470" y="256" class="ku-fig-txt">I_xc = 32 cm⁴</text>
+        <text id="ku-a-addlabel" x="470" y="160" class="ku-fig-txt-a" opacity="0">A·a² = 216 cm⁴</text>
+        <text id="ku-a-sum" x="40" y="252" class="ku-fig-txt-a" opacity="0">I_x = I_xc + A·a² = 32 + 216 = 248 cm⁴</text>
+        <text id="ku-a-end" x="40" y="292" class="ku-fig-txt" opacity="0">to 7,75 razy więcej niż I_xc</text>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p>W tej lekcji wymiary podajemy w cm. Wtedy pole wychodzi w cm², moment statyczny w cm³, a momenty bezwładności w cm⁴.</p>
+
+    <p><b>Pole i moment statyczny.</b> Moment statyczny figury względem osi to pole razy odległość jej środka ciężkości od tej osi.
+      Względem osi, która przechodzi przez środek ciężkości, moment statyczny jest równy zero.</p>
+    <div class="eq">S<sub>x</sub> = A · y<sub>c</sub> &nbsp;&nbsp; S<sub>y</sub> = A · x<sub>c</sub> &nbsp;&nbsp; [cm³]</div>
+    <p><b>Środek ciężkości figury złożonej.</b> Figurę dzielisz na proste części (prostokąty, trójkąty, koła), dla których znasz pole
+      i położenie środka ciężkości. Momenty statyczne części dodajesz i dzielisz przez całe pole:</p>
+    <div class="eq">x<sub>c</sub> = Σ(A<sub>i</sub> · x<sub>i</sub>) / ΣA<sub>i</sub> &nbsp;&nbsp;&nbsp; y<sub>c</sub> = Σ(A<sub>i</sub> · y<sub>i</sub>) / ΣA<sub>i</sub></div>
+    <svg class="ku-fig" viewBox="0 0 640 232" role="img" aria-label="Po lewej prostokąt ze środkiem ciężkości C w odległościach x_c i y_c od osi. Po prawej figura z dwóch prostokątów: środek C leży na odcinku łączącym środki C1 i C2">
+      <!-- lewy: moment statyczny jednej figury -->
+      <line x1="30" y1="190" x2="280" y2="190" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="40" y1="200" x2="40" y2="20" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="288" y="195" class="ku-fig-txt">x</text>
+      <text x="48" y="26" class="ku-fig-txt">y</text>
+      <rect x="110" y="50" width="120" height="70" class="ku-s-fig"/>
+      <line x1="170" y1="85" x2="170" y2="190" class="ku-fig-acc"/>
+      <line x1="40" y1="85" x2="170" y2="85" class="ku-fig-acc"/>
+      <circle cx="170" cy="85" r="5" class="ku-s-cdot"/>
+      <text x="178" y="78" class="ku-fig-txt">C</text>
+      <text x="178" y="158" class="ku-fig-txt-a">y_c</text>
+      <text x="62" y="78" class="ku-fig-txt-a">x_c</text>
+      <text x="90" y="224" text-anchor="middle" class="ku-fig-txt">S_x = A · y_c</text>
+      <text x="230" y="224" text-anchor="middle" class="ku-fig-txt">S_y = A · x_c</text>
+      <!-- prawy: figura z dwóch prostokątów -->
+      <line x1="350" y1="190" x2="612" y2="190" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="360" y1="200" x2="360" y2="20" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="620" y="195" class="ku-fig-txt">x</text>
+      <text x="368" y="26" class="ku-fig-txt">y</text>
+      <rect x="400" y="40" width="40" height="130" class="ku-s-fig"/>
+      <rect x="440" y="130" width="120" height="40" class="ku-s-fig"/>
+      <line x1="420" y1="105" x2="500" y2="150" class="ku-s-link"/>
+      <circle cx="420" cy="105" r="4" class="ku-fig-dot"/>
+      <circle cx="500" cy="150" r="4" class="ku-fig-dot"/>
+      <circle cx="458.4" cy="126.6" r="6" class="ku-s-cdot"/>
+      <text x="394" y="110" text-anchor="end" class="ku-fig-txt">C₁</text>
+      <text x="568" y="156" class="ku-fig-txt">C₂</text>
+      <text x="468" y="118" class="ku-fig-txt-a">C</text>
+      <text x="480" y="224" text-anchor="middle" class="ku-fig-txt">x_c = Σ(A_i · x_i) / ΣA_i</text>
+    </svg>
+    <p class="ku-small">Przy dwóch figurach środek ciężkości C leży zawsze na odcinku C₁C₂, bliżej figury o większym polu. Może wypaść poza materiałem, jak w kątowniku po prawej.</p>
+
+    <p><b>Otwór.</b> Figurę z otworem liczysz jako pełną figurę, od której odejmujesz otwór. W każdej sumie otwór dostaje znak minus:
+      w polu, w momentach statycznych i w momentach bezwładności.</p>
+    <svg class="ku-fig" viewBox="0 0 640 150" role="img" aria-label="Prostokąt z okrągłym otworem to pełny prostokąt minus koło">
+      <rect x="40" y="20" width="160" height="100" class="ku-s-fig"/>
+      <circle cx="150" cy="60" r="26" class="ku-s-hole"/>
+      <text x="230" y="78" text-anchor="middle" class="ku-fig-txt">=</text>
+      <rect x="260" y="20" width="160" height="100" class="ku-s-fig"/>
+      <text x="448" y="78" text-anchor="middle" class="ku-fig-txt">−</text>
+      <circle cx="530" cy="70" r="26" class="ku-s-fig"/>
+      <text x="120" y="142" text-anchor="middle" class="ku-fig-txt-d">figura z otworem</text>
+      <text x="340" y="142" text-anchor="middle" class="ku-fig-txt-d">A₁: pełny prostokąt</text>
+      <text x="530" y="142" text-anchor="middle" class="ku-fig-txt-d">A₂: otwór, z minusem</text>
+    </svg>
+
+    <p><b>Moment bezwładności</b> względem osi mierzy, jak daleko od tej osi leży materiał. Każdy kawałek pola liczy się
+      razy kwadrat swojej odległości od osi, dlatego wynik jest zawsze dodatni i ma jednostkę cm⁴.
+      Od momentu bezwładności zależy sztywność belki na zginanie: dwa razy większe I to dwa razy mniejsze ugięcie.</p>
+    <div class="eq">I<sub>x</sub> = ∫ y² dA &nbsp;&nbsp;&nbsp; I<sub>y</sub> = ∫ x² dA &nbsp;&nbsp; [cm⁴]</div>
+    <svg class="ku-fig" viewBox="0 0 640 205" role="img" aria-label="Ta sama deska 2 na 6 cm: postawiona na sztorc ma I równe 36 cm4, położona na płask tylko 4 cm4">
+      <rect x="130" y="30" width="40" height="120" class="ku-s-fig"/>
+      <line x1="80" y1="90" x2="220" y2="90" class="ku-s-cax"/>
+      <text x="226" y="95" class="ku-fig-txt">x_c</text>
+      <text x="150" y="176" text-anchor="middle" class="ku-fig-txt-d">na sztorc: b = 2 cm, h = 6 cm</text>
+      <text x="150" y="198" text-anchor="middle" class="ku-fig-txt-a">I_xc = 2 · 6³ / 12 = 36 cm⁴</text>
+      <rect x="410" y="70" width="120" height="40" class="ku-s-fig"/>
+      <line x1="370" y1="90" x2="570" y2="90" class="ku-s-cax"/>
+      <text x="576" y="95" class="ku-fig-txt">x_c</text>
+      <text x="470" y="176" text-anchor="middle" class="ku-fig-txt-d">na płask: b = 6 cm, h = 2 cm</text>
+      <text x="470" y="198" text-anchor="middle" class="ku-fig-txt-a">I_xc = 6 · 2³ / 12 = 4 cm⁴</text>
+    </svg>
+    <p class="ku-small">Ta sama deska, to samo pole 12 cm². Postawiona na sztorc ma materiał dalej od osi i jest 9 razy sztywniejsza niż położona na płask.</p>
+    <p>Dwa wzory, które trzeba znać na pamięć. Oba dotyczą osi środkowej, czyli osi przechodzącej przez środek ciężkości figury.
+      W prostokącie do trzeciej potęgi idzie zawsze wymiar prostopadły do osi. Względem osi pionowej jest odwrotnie: I<sub>yc</sub> = h · b³ / 12.</p>
+    <svg class="ku-fig" viewBox="0 0 640 190" role="img" aria-label="Prostokąt o szerokości b i wysokości h: I równe b razy h do trzeciej przez 12. Koło o średnicy d: I równe pi razy d do czwartej przez 64">
+      <rect x="70" y="20" width="80" height="120" class="ku-s-fig"/>
+      <line x1="50" y1="80" x2="172" y2="80" class="ku-s-cax"/>
+      <text x="178" y="85" class="ku-fig-txt">x_c</text>
+      <line x1="40" y1="20" x2="40" y2="140" class="ku-fig-dim"/>
+      <line x1="32" y1="20" x2="48" y2="20" class="ku-fig-dim"/>
+      <line x1="32" y1="140" x2="48" y2="140" class="ku-fig-dim"/>
+      <text x="26" y="85" text-anchor="end" class="ku-fig-txt-d">h</text>
+      <line x1="70" y1="156" x2="150" y2="156" class="ku-fig-dim"/>
+      <line x1="70" y1="148" x2="70" y2="164" class="ku-fig-dim"/>
+      <line x1="150" y1="148" x2="150" y2="164" class="ku-fig-dim"/>
+      <text x="110" y="180" text-anchor="middle" class="ku-fig-txt-d">b</text>
+      <text x="178" y="48" class="ku-fig-txt-a">I_xc = b · h³ / 12</text>
+      <circle cx="410" cy="80" r="60" class="ku-s-fig"/>
+      <line x1="330" y1="80" x2="492" y2="80" class="ku-s-cax"/>
+      <text x="498" y="85" class="ku-fig-txt">x_c</text>
+      <line x1="350" y1="156" x2="470" y2="156" class="ku-fig-dim"/>
+      <line x1="350" y1="148" x2="350" y2="164" class="ku-fig-dim"/>
+      <line x1="470" y1="148" x2="470" y2="164" class="ku-fig-dim"/>
+      <text x="410" y="180" text-anchor="middle" class="ku-fig-txt-d">d</text>
+      <text x="486" y="48" class="ku-fig-txt-a">I_xc = π · d⁴ / 64</text>
+    </svg>
+    <p class="ku-small">Przykład dla koła o średnicy d = 10 cm: I = π · 10⁴ / 64 = 490,87 cm⁴. W kole każda oś środkowa daje ten sam wynik.</p>
+
+    <p><b>Twierdzenie Steinera.</b> Gdy znasz moment bezwładności względem osi środkowej, moment względem osi do niej równoległej
+      dostajesz, dodając pole razy kwadrat odległości między osiami. To właśnie pokazała animacja na górze.</p>
+    <div class="eq">I<sub>x</sub> = I<sub>xc</sub> + A · a² &nbsp;&nbsp;&nbsp; a = odległość osi x od osi środkowej x<sub>c</sub></div>
+    <svg class="ku-fig" viewBox="0 0 640 215" role="img" aria-label="Prostokąt z osią środkową x_c i równoległą do niej osią x w odległości a">
+      <rect x="200" y="30" width="180" height="80" class="ku-s-fig"/>
+      <line x1="160" y1="70" x2="430" y2="70" class="ku-s-cax"/>
+      <text x="438" y="75" class="ku-fig-txt">x_c: oś środkowa</text>
+      <circle cx="290" cy="70" r="5" class="ku-s-cdot"/>
+      <text x="298" y="62" class="ku-fig-txt">C</text>
+      <line x1="160" y1="170" x2="430" y2="170" class="ku-s-ax"/>
+      <text x="438" y="175" class="ku-fig-txt">x: oś równoległa</text>
+      <line x1="180" y1="70" x2="180" y2="170" class="ku-fig-acc"/>
+      <line x1="172" y1="70" x2="188" y2="70" class="ku-fig-acc"/>
+      <line x1="172" y1="170" x2="188" y2="170" class="ku-fig-acc"/>
+      <text x="164" y="126" text-anchor="end" class="ku-fig-txt-a">a</text>
+      <text x="300" y="205" text-anchor="middle" class="ku-fig-txt-a">I_x = I_xc + A · a²</text>
+    </svg>
+    <p class="ku-small">Uwaga: wzór działa tylko od osi środkowej do osi równoległej. Z osi, która nie przechodzi przez środek ciężkości, nie wolno „skakać” nim na kolejną oś.</p>
+
+    <p><b>Moment dewiacyjny</b> (odśrodkowy) I<sub>xy</sub> mówi, czy figura jest „przekrzywiona” względem osi. Każdy kawałek pola liczy się
+      razy iloczyn swoich współrzędnych x · y, więc wynik może być dodatni, ujemny albo zerowy. Gdy choć jedna z osi jest osią symetrii figury,
+      I<sub>xy</sub> = 0, bo każdy kawałek po jednej stronie ma lustrzane odbicie z przeciwnym znakiem.</p>
+    <div class="eq">I<sub>xy</sub> = ∫ x · y dA &nbsp;&nbsp;&nbsp; Steiner: &nbsp; I<sub>xy</sub> = I<sub>xcyc</sub> + A · a · b</div>
+    <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Znak iloczynu x razy y w ćwiartkach układu, teownik z osią symetrii ma I_xy równe zero, kątownik ma I_xy ujemne">
+      <!-- 1: znaki w ćwiartkach -->
+      <line x1="20" y1="105" x2="200" y2="105" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="110" y1="195" x2="110" y2="15" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="190" y="124" class="ku-fig-txt">x</text>
+      <text x="118" y="24" class="ku-fig-txt">y</text>
+      <text x="160" y="66" text-anchor="middle" class="ku-fig-txt-a">x·y &gt; 0</text>
+      <text x="58" y="66" text-anchor="middle" class="ku-fig-txt-r">x·y &lt; 0</text>
+      <text x="58" y="160" text-anchor="middle" class="ku-fig-txt-a">x·y &gt; 0</text>
+      <text x="160" y="160" text-anchor="middle" class="ku-fig-txt-r">x·y &lt; 0</text>
+      <text x="110" y="222" text-anchor="middle" class="ku-fig-txt-d">znak iloczynu x · y</text>
+      <!-- 2: teownik, oś y_c jest osią symetrii -->
+      <rect x="260" y="40" width="120" height="22" class="ku-s-fig"/>
+      <rect x="309" y="62" width="22" height="108" class="ku-s-fig"/>
+      <line x1="232" y1="82" x2="408" y2="82" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="320" y1="195" x2="320" y2="15" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="382" y="101" class="ku-fig-txt">x_c</text>
+      <text x="328" y="24" class="ku-fig-txt">y_c</text>
+      <text x="320" y="222" text-anchor="middle" class="ku-fig-txt-d">oś symetrii: I_xy = 0</text>
+      <!-- 3: kątownik, materiał w ćwiartkach z minusem -->
+      <rect x="480" y="30" width="20" height="130" class="ku-s-fig"/>
+      <rect x="500" y="140" width="100" height="20" class="ku-s-fig"/>
+      <line x1="440" y1="119" x2="625" y2="119" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="516" y1="195" x2="516" y2="15" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="600" y="110" class="ku-fig-txt">x_c</text>
+      <text x="524" y="24" class="ku-fig-txt">y_c</text>
+      <text x="530" y="222" text-anchor="middle" class="ku-fig-txt-d">kątownik: I_xy &lt; 0</text>
+    </svg>
+    <p class="ku-small">W kątowniku po prawej ramię pionowe leży w lewej górnej ćwiartce, a poziome w prawej dolnej. W obu iloczyn x · y jest ujemny,
+      więc I<sub>xy</sub> wychodzi ujemny. We wzorze Steinera a i b to współrzędne środka ciężkości figury w nowych osiach, wstawiane ze znakami.</p>
+
+    <p><b>Osie główne.</b> Gdy obracasz osie wokół środka ciężkości, momenty bezwładności się zmieniają. Jest jedno takie położenie,
+      w którym moment dewiacyjny znika. To osie główne: względem osi 1 moment bezwładności jest największy (I<sub>1</sub> = I<sub>max</sub>),
+      a względem osi 2 najmniejszy (I<sub>2</sub> = I<sub>min</sub>).</p>
+    <div class="eq">tg 2φ = −2 · I<sub>xcyc</sub> / (I<sub>xc</sub> − I<sub>yc</sub>)</div>
+    <div class="eq">I<sub>1,2</sub> = (I<sub>xc</sub> + I<sub>yc</sub>) / 2 ± √( ((I<sub>xc</sub> − I<sub>yc</sub>) / 2)² + I<sub>xcyc</sub>² )</div>
+    <svg class="ku-fig" viewBox="0 0 640 262" role="img" aria-label="Kątownik z osiami środkowymi x_c, y_c i obróconymi o kąt fi osiami głównymi 1 i 2">
+      <rect x="240" y="52" width="28" height="168" class="ku-s-fig"/>
+      <rect x="268" y="192" width="112" height="28" class="ku-s-fig"/>
+      <line x1="170" y1="164" x2="470" y2="164" class="ku-s-cax"/>
+      <line x1="282" y1="250" x2="282" y2="20" class="ku-s-cax"/>
+      <text x="476" y="169" class="ku-fig-txt">x_c</text>
+      <text x="290" y="30" class="ku-fig-txt">y_c</text>
+      <line x1="190.5" y1="225" x2="423.4" y2="69.6" class="ku-fig-react"/>
+      <line x1="320.9" y1="222.2" x2="198.8" y2="39.2" class="ku-fig-react"/>
+      <text x="430" y="66" class="ku-fig-txt-r">1 (I_max)</text>
+      <text x="192" y="34" text-anchor="end" class="ku-fig-txt-r">2 (I_min)</text>
+      <path d="M352 164A70 70 0 0 0 340.2 125.2" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="360" y="148" class="ku-fig-txt-a">φ</text>
+      <circle cx="282" cy="164" r="5" class="ku-s-cdot"/>
+    </svg>
+    <p class="ku-small">Umowa jak na stronie Przekrój: φ to kąt od osi x<sub>c</sub> do osi 1, dodatni przeciwnie do ruchu wskazówek zegara.
+      Gdy figura ma oś symetrii, I<sub>xcyc</sub> = 0 i osie środkowe są od razu osiami głównymi.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Teownik: półka (figura 1) na górze i środnik (figura 2) pod nią. Ruszaj suwakami i patrz, jak wędruje oś środkowa x<sub>c</sub>
+      i jak zmienia się I<sub>xc</sub>. Sprawdź, co daje więcej: pogrubienie półki czy podwyższenie środnika.</p>
+    <div class="ku-widget">
+      <svg id="ku-m-svg" class="ku-fig" viewBox="0 0 640 300" role="img" aria-label="Teownik z suwakami: rysunek przekroju, oś środkowa x_c i wyniki liczone na żywo">
+        <line x1="40" y1="270" x2="334" y2="270" class="ku-fig-dim"/>
+        <!-- 1 cm = 10 px, oś symetrii na x = 170; wymiary ustawia kurs-1-8.js -->
+        <rect id="ku-m-flange" x="110" y="150" width="120" height="20" class="ku-s-fig"/>
+        <rect id="ku-m-web" x="160" y="170" width="20" height="100" class="ku-s-fig"/>
+        <line id="ku-m-axis" x1="30" y1="187.3" x2="310" y2="187.3" class="ku-s-cax"/>
+        <text id="ku-m-axlabel" x="30" y="180" class="ku-fig-txt">x_c</text>
+        <circle id="ku-m-c" cx="170" cy="187.3" r="5" class="ku-s-cdot"/>
+        <line id="ku-m-dim" x1="326" y1="270" x2="326" y2="187.3" class="ku-fig-acc"/>
+        <line x1="318" y1="270" x2="334" y2="270" class="ku-fig-acc"/>
+        <line id="ku-m-dimtick" x1="318" y1="187.3" x2="334" y2="187.3" class="ku-fig-acc"/>
+        <text id="ku-m-dimtxt" x="340" y="234" class="ku-fig-txt-a">y_c</text>
+        <text id="ku-m-ta" x="410" y="90" class="ku-fig-txt">A = 44,00 cm²</text>
+        <text id="ku-m-tyc" x="410" y="125" class="ku-fig-txt-a">y_c = 8,27 cm</text>
+        <text id="ku-m-tix" x="410" y="160" class="ku-fig-txt">I_xc = 567,39 cm⁴</text>
+        <text id="ku-m-tiy" x="410" y="195" class="ku-fig-txt">I_yc = 294,67 cm⁴</text>
+        <text x="410" y="240" class="ku-fig-txt-d">1 = półka, 2 = środnik</text>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Szerokość półki b <b id="ku-m-bout">12,0 cm</b><input id="ku-m-b" type="range" min="6" max="20" step="1" value="12"></label>
+        <label>Grubość półki t <b id="ku-m-tout">2,0 cm</b><input id="ku-m-t" type="range" min="1" max="4" step="0.5" value="2"></label>
+        <label>Wysokość środnika h <b id="ku-m-hout">10,0 cm</b><input id="ku-m-h" type="range" min="4" max="20" step="1" value="10"></label>
+        <label>Grubość środnika s <b id="ku-m-sout">2,0 cm</b><input id="ku-m-s" type="range" min="1" max="4" step="0.5" value="2"></label>
+      </div>
+      <div class="eq" id="ku-m-eq1"></div>
+      <div class="eq" id="ku-m-eq2"></div>
+      <div class="eq" id="ku-m-eq3"></div>
+      <p class="ku-w-hint" id="ku-m-hint"></p>
+    </div>
+    <p class="ku-small">W równaniach y<sub>1</sub>, y<sub>2</sub> to wysokości środków półki i środnika nad dolną krawędzią, a a<sub>1</sub>, a<sub>2</sub> to ich odległości od osi x<sub>c</sub>.</p>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Kątownik nierównoramienny złożony z dwóch prostokątów: ramię pionowe 2 × 12 cm i ramię poziome 8 × 2 cm.
+      Wyznacz środek ciężkości, momenty bezwładności względem osi środkowych, osie główne i główne momenty bezwładności.</p>
+
+    <svg class="ku-fig" viewBox="0 0 640 330" role="img" aria-label="Kątownik: figura 1 to prostokąt 2 na 12 cm, figura 2 to prostokąt 8 na 2 cm, układ osi x, y w lewym dolnym narożu">
+      <!-- 1 cm = 18 px, początek układu w (200, 270) -->
+      <rect x="200" y="54" width="36" height="216" class="ku-s-fig"/>
+      <rect x="236" y="234" width="144" height="36" class="ku-s-fig"/>
+      <line x1="200" y1="270" x2="470" y2="270" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="200" y1="270" x2="200" y2="22" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="478" y="275" class="ku-fig-txt">x</text>
+      <text x="208" y="28" class="ku-fig-txt">y</text>
+      <text x="218" y="112" text-anchor="middle" class="ku-fig-txt">1</text>
+      <text x="356" y="258" text-anchor="middle" class="ku-fig-txt">2</text>
+      <circle cx="218" cy="162" r="4" class="ku-fig-dot"/>
+      <text x="246" y="167" class="ku-fig-txt">C₁ (1; 6)</text>
+      <circle cx="308" cy="252" r="4" class="ku-fig-dot"/>
+      <text x="308" y="224" text-anchor="middle" class="ku-fig-txt">C₂ (6; 1)</text>
+      <!-- wymiary -->
+      <line x1="200" y1="300" x2="380" y2="300" class="ku-fig-dim"/>
+      <line x1="200" y1="292" x2="200" y2="308" class="ku-fig-dim"/>
+      <line x1="236" y1="292" x2="236" y2="308" class="ku-fig-dim"/>
+      <line x1="380" y1="292" x2="380" y2="308" class="ku-fig-dim"/>
+      <text x="218" y="324" text-anchor="middle" class="ku-fig-txt-d">2 cm</text>
+      <text x="308" y="324" text-anchor="middle" class="ku-fig-txt-d">8 cm</text>
+      <line x1="160" y1="54" x2="160" y2="270" class="ku-fig-dim"/>
+      <line x1="152" y1="54" x2="168" y2="54" class="ku-fig-dim"/>
+      <line x1="152" y1="270" x2="168" y2="270" class="ku-fig-dim"/>
+      <text x="146" y="167" text-anchor="end" class="ku-fig-txt-d">12 cm</text>
+      <line x1="400" y1="234" x2="400" y2="270" class="ku-fig-dim"/>
+      <line x1="392" y1="234" x2="408" y2="234" class="ku-fig-dim"/>
+      <line x1="392" y1="270" x2="408" y2="270" class="ku-fig-dim"/>
+      <text x="414" y="256" class="ku-fig-txt-d">2 cm</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Podział na figury i tabelka</div>
+      <p>Po co: dla prostokąta znasz pole i położenie środka ciężkości (w połowie szerokości i wysokości), a dla całego kątownika nie.
+        Układ x, y przyjmujemy w lewym dolnym narożu. Współrzędne środków: C<sub>1</sub> = (2/2; 12/2) = (1; 6), C<sub>2</sub> = (2 + 8/2; 2/2) = (6; 1).</p>
+      <table class="calc ku-table">
+        <tr><th>Figura</th><th>b × h [cm]</th><th>A<sub>i</sub> [cm²]</th><th>x<sub>i</sub> [cm]</th><th>y<sub>i</sub> [cm]</th><th>A<sub>i</sub> · x<sub>i</sub> [cm³]</th><th>A<sub>i</sub> · y<sub>i</sub> [cm³]</th></tr>
+        <tr><td>1</td><td>2 × 12</td><td>24</td><td>1</td><td>6</td><td>24 · 1 = 24</td><td>24 · 6 = 144</td></tr>
+        <tr><td>2</td><td>8 × 2</td><td>16</td><td>6</td><td>1</td><td>16 · 6 = 96</td><td>16 · 1 = 16</td></tr>
+        <tr class="calc-sum"><td>Σ</td><td></td><td>A = 40</td><td></td><td></td><td>S<sub>y</sub> = 120</td><td>S<sub>x</sub> = 160</td></tr>
+      </table>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Środek ciężkości</div>
+      <p>Po co: przez środek ciężkości przechodzą osie środkowe, a tylko względem nich wolno potem użyć twierdzenia Steinera.</p>
+      <div class="eq">x<sub>c</sub> = S<sub>y</sub> / A = 120 / 40 &nbsp; ⇒ &nbsp; <b>x<sub>c</sub> = 3 cm</b></div>
+      <div class="eq">y<sub>c</sub> = S<sub>x</sub> / A = 160 / 40 &nbsp; ⇒ &nbsp; <b>y<sub>c</sub> = 4 cm</b></div>
+      <p>Szybka kontrola: punkt C (3; 4) leży na odcinku C<sub>1</sub>C<sub>2</sub>, bliżej większej figury 1. Wypada poza materiałem, co w kątowniku jest normalne.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Momenty bezwładności figur względem ich własnych osi</div>
+      <p>Po co: wzór b · h³ / 12 daje moment względem osi środkowej samego prostokąta. To punkt startu do Steinera.
+        Do trzeciej potęgi idzie wymiar prostopadły do osi: dla I<sub>x</sub> wysokość, dla I<sub>y</sub> szerokość.</p>
+      <div class="eq">I<sub>x1</sub> = 2 · 12³ / 12 = 2 · 1728 / 12 = <b>288 cm⁴</b> &nbsp;&nbsp;&nbsp; I<sub>y1</sub> = 12 · 2³ / 12 = 12 · 8 / 12 = <b>8 cm⁴</b></div>
+      <div class="eq">I<sub>x2</sub> = 8 · 2³ / 12 = 8 · 8 / 12 = <b>5,33 cm⁴</b> &nbsp;&nbsp;&nbsp; I<sub>y2</sub> = 2 · 8³ / 12 = 2 · 512 / 12 = <b>85,33 cm⁴</b></div>
+      <div class="eq">I<sub>xy1</sub> = I<sub>xy2</sub> = <b>0</b>, bo własne osie prostokąta są jego osiami symetrii.</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Twierdzenie Steinera: przeniesienie na osie środkowe całej figury</div>
+      <p>Po co: momentów liczonych względem różnych osi nie wolno dodawać. Najpierw każdy przenosimy na wspólne osie x<sub>c</sub>, y<sub>c</sub>.
+        Odległości liczymy ze znakiem: a<sub>i</sub> = y<sub>i</sub> − y<sub>c</sub> (w pionie), b<sub>i</sub> = x<sub>i</sub> − x<sub>c</sub> (w poziomie).
+        W kwadratach znak znika, ale w iloczynie a · b zostaje.</p>
+      <div class="eq">a<sub>1</sub> = 6 − 4 = <b>2 cm</b> &nbsp;&nbsp; b<sub>1</sub> = 1 − 3 = <b>−2 cm</b> &nbsp;&nbsp;&nbsp; a<sub>2</sub> = 1 − 4 = <b>−3 cm</b> &nbsp;&nbsp; b<sub>2</sub> = 6 − 3 = <b>3 cm</b></div>
+      <table class="calc ku-table">
+        <tr><th>Figura</th><th>I<sub>xi</sub></th><th>A<sub>i</sub> · a<sub>i</sub>²</th><th>I<sub>yi</sub></th><th>A<sub>i</sub> · b<sub>i</sub>²</th><th>I<sub>xyi</sub></th><th>A<sub>i</sub> · a<sub>i</sub> · b<sub>i</sub></th></tr>
+        <tr><td>1</td><td>288</td><td>24 · 2² = 96</td><td>8</td><td>24 · (−2)² = 96</td><td>0</td><td>24 · 2 · (−2) = −96</td></tr>
+        <tr><td>2</td><td>5,33</td><td>16 · (−3)² = 144</td><td>85,33</td><td>16 · 3² = 144</td><td>0</td><td>16 · (−3) · 3 = −144</td></tr>
+        <tr class="calc-sum"><td>Σ [cm⁴]</td><td>293,33</td><td>240</td><td>93,33</td><td>240</td><td>0</td><td>−240</td></tr>
+      </table>
+      <div class="eq eq-result">I<sub>xc</sub> = Σ(I<sub>xi</sub> + A<sub>i</sub> · a<sub>i</sub>²) = 293,33 + 240 &nbsp; ⇒ &nbsp; <b>I<sub>xc</sub> = 533,33 cm⁴</b></div>
+      <div class="eq eq-result">I<sub>yc</sub> = Σ(I<sub>yi</sub> + A<sub>i</sub> · b<sub>i</sub>²) = 93,33 + 240 &nbsp; ⇒ &nbsp; <b>I<sub>yc</sub> = 333,33 cm⁴</b></div>
+      <div class="eq eq-result">I<sub>xcyc</sub> = Σ(I<sub>xyi</sub> + A<sub>i</sub> · a<sub>i</sub> · b<sub>i</sub>) = 0 + (−240) &nbsp; ⇒ &nbsp; <b>I<sub>xcyc</sub> = −240 cm⁴</b></div>
+      <p>Zauważ, że dodatki Steinera (240 cm⁴) są w I<sub>yc</sub> większe niż momenty własne figur (93,33 cm⁴). Minus w I<sub>xcyc</sub> zgadza się z rysunkiem z teorii:
+        ramiona leżą w lewej górnej i prawej dolnej ćwiartce układu x<sub>c</sub>, y<sub>c</sub>.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Główne momenty bezwładności</div>
+      <p>Po co: szukamy największego i najmniejszego momentu bezwładności, jaki ta figura ma względem osi przechodzących przez C.</p>
+      <div class="eq">średnia: (I<sub>xc</sub> + I<sub>yc</sub>) / 2 = (533,33 + 333,33) / 2 = <b>433,33 cm⁴</b></div>
+      <div class="eq">połowa różnicy: (I<sub>xc</sub> − I<sub>yc</sub>) / 2 = (533,33 − 333,33) / 2 = <b>100 cm⁴</b></div>
+      <div class="eq">pierwiastek: √(100² + (−240)²) = √(10000 + 57600) = √67600 = <b>260 cm⁴</b></div>
+      <div class="eq eq-result">I<sub>1</sub> = 433,33 + 260 &nbsp; ⇒ &nbsp; <b>I<sub>1</sub> = 693,33 cm⁴</b></div>
+      <div class="eq eq-result">I<sub>2</sub> = 433,33 − 260 &nbsp; ⇒ &nbsp; <b>I<sub>2</sub> = 173,33 cm⁴</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 6. Kąt obrotu osi głównych</div>
+      <p>Po co: trzeba wiedzieć, jak osie główne leżą względem figury, żeby je narysować.</p>
+      <div class="eq">tg 2φ = −2 · I<sub>xcyc</sub> / (I<sub>xc</sub> − I<sub>yc</sub>) = −2 · (−240) / (533,33 − 333,33) = 480 / 200 = <b>2,4</b></div>
+      <div class="eq eq-result">2φ = arctg 2,4 = 67,38° &nbsp; ⇒ &nbsp; <b>φ = 33,69°</b></div>
+      <p>Tangens ma okres 180°, więc równanie spełniają dwa kąty różniące się o 90°: jeden wskazuje oś 1, drugi oś 2.
+        Którą oś wskazuje nasz kąt, sprawdzamy, licząc moment bezwładności względem osi obróconej o φ:</p>
+      <div class="eq">I(φ) = I<sub>xc</sub> · cos²φ + I<sub>yc</sub> · sin²φ − I<sub>xcyc</sub> · sin 2φ</div>
+      <div class="eq">I(33,69°) = 533,33 · 0,6923 + 333,33 · 0,3077 − (−240) · 0,9231 = 369,23 + 102,56 + 221,54 = <b>693,33 cm⁴</b> = I<sub>1</sub></div>
+      <p>Wyszło I<sub>1</sub>, więc oś 1 jest obrócona o 33,69° od osi x<sub>c</sub>, przeciwnie do ruchu wskazówek zegara. Oś 2 jest do niej prostopadła.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 7. Kontrola</div>
+      <p>Po co: suma momentów bezwładności względem dwóch prostopadłych osi przez ten sam punkt nie zależy od obrotu osi.
+        Jeśli I<sub>1</sub> + I<sub>2</sub> nie równa się I<sub>xc</sub> + I<sub>yc</sub>, w kroku 5 jest błąd.</p>
+      <div class="eq">I<sub>1</sub> + I<sub>2</sub> = 693,33 + 173,33 = <b>866,67 cm⁴</b> &nbsp;&nbsp;&nbsp; I<sub>xc</sub> + I<sub>yc</sub> = 533,33 + 333,33 = <b>866,67 cm⁴</b> ✓</div>
+      <p class="ku-small">Sumy liczone są bez zaokrągleń (693,333… + 173,333…), stąd 7 na końcu. Z liczb zaokrąglonych do dwóch miejsc dostaniesz 866,66 po obu stronach.</p>
+    </div>
+
+    <svg class="ku-fig" viewBox="0 0 640 330" role="img" aria-label="Wynik: kątownik ze środkiem ciężkości C w punkcie 3; 4, osiami środkowymi i osiami głównymi obróconymi o 33,69 stopnia">
+      <rect x="200" y="54" width="36" height="216" class="ku-s-fig"/>
+      <rect x="236" y="234" width="144" height="36" class="ku-s-fig"/>
+      <line x1="150" y1="198" x2="440" y2="198" class="ku-s-cax"/>
+      <line x1="254" y1="305" x2="254" y2="30" class="ku-s-cax"/>
+      <text x="446" y="203" class="ku-fig-txt">x_c</text>
+      <text x="262" y="40" class="ku-fig-txt">y_c</text>
+      <line x1="170.8" y1="253.5" x2="412.1" y2="92.6" class="ku-fig-react"/>
+      <line x1="304" y1="272.9" x2="154.1" y2="48.2" class="ku-fig-react"/>
+      <text x="420" y="88" class="ku-fig-txt-r">1</text>
+      <text x="146" y="42" text-anchor="end" class="ku-fig-txt-r">2</text>
+      <path d="M334 198A80 80 0 0 0 320.6 153.6" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="344" y="180" class="ku-fig-txt-a">φ = 33,69°</text>
+      <circle cx="254" cy="198" r="5" class="ku-s-cdot"/>
+      <text x="282" y="222" class="ku-fig-txt">C (3; 4)</text>
+    </svg>
+
+    <p class="ku-answer"><b>Wynik:</b> C (3; 4) cm, I<sub>xc</sub> = 533,33 cm⁴, I<sub>yc</sub> = 333,33 cm⁴, I<sub>xcyc</sub> = −240 cm⁴,
+      I<sub>1</sub> = 693,33 cm⁴, I<sub>2</sub> = 173,33 cm⁴, φ = 33,69°.</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Steiner między dwiema dowolnymi osiami.</b> Wzór I = I<sub>c</sub> + A · a² działa tylko wtedy, gdy jedna z osi jest środkowa. Odległość a liczysz od środka ciężkości figury do nowej osi.</li>
+      <li><b>Dodawanie momentów względem różnych osi.</b> Momenty własne figur najpierw przenieś na wspólne osie, dopiero potem sumuj.</li>
+      <li><b>Zamienione b i h.</b> W b · h³ / 12 do trzeciej potęgi idzie wymiar prostopadły do osi, względem której liczysz.</li>
+      <li><b>Zgubiony znak w momencie dewiacyjnym.</b> W A · a · b odległości wstawiasz ze znakami. Otwór wchodzi z minusem do każdej sumy.</li>
+      <li><b>Kąt φ bez sprawdzenia.</b> Tangens daje dwa kąty różniące się o 90°. Sprawdź wzorem na I(φ), czy Twój kąt wskazuje oś 1, czy oś 2.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Otwórz stronę <a href="przekroj.html">Przekrój</a>. W pasku „Przykłady” na górze kliknij „Kątownik”. Po prawej, w panelu „Figury”,
+      figura 1 to już prostokąt x = 0, y = 0, b = 2, h = 12. W figurze 2 zmień b z 6 na 8 (zostaje x = 2, y = 0, h = 2).
+      W tabeli „Wyniki” powinny pojawić się te same liczby co wyżej: A = 40, x<sub>c</sub> = 3, y<sub>c</sub> = 4, I<sub>xc</sub> = 533,33, I<sub>yc</sub> = 333,33,
+      I<sub>xcyc</sub> = −240, I<sub>1</sub> = 693,33, I<sub>2</sub> = 173,33 i φ = 33,69°. Niżej, w „Krok po kroku”, znajdziesz to samo rozpisanie co w lekcji.
+      Teownik z modelu „Zobacz to na żywo” w ustawieniu początkowym to przykład „Teownik” z tego samego paska.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Prostokąt 8 × 12 cm z prostokątnym wycięciem 4 × 8 cm w prawym górnym rogu. Układ x, y w lewym dolnym narożu.
+      Potraktuj wycięcie jako otwór (figura z ujemnym polem) i policz środek ciężkości, I<sub>xc</sub>, I<sub>yc</sub>, I<sub>xcyc</sub>,
+      główne momenty bezwładności i kąt φ osi 1.</p>
+    <svg class="ku-fig" viewBox="0 0 640 246" role="img" aria-label="Zadanie: prostokąt 8 na 12 cm z wycięciem 4 na 8 cm w prawym górnym rogu">
+      <!-- 1 cm = 14 px, początek układu w (240, 200) -->
+      <path d="M240 200H352V144H296V32H240Z" class="ku-s-fig"/>
+      <rect x="296" y="32" width="56" height="112" class="ku-s-hole"/>
+      <line x1="240" y1="200" x2="440" y2="200" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <line x1="240" y1="200" x2="240" y2="8" class="ku-s-ax" marker-end="url(#ku-arr)"/>
+      <text x="448" y="205" class="ku-fig-txt">x</text>
+      <text x="248" y="16" class="ku-fig-txt">y</text>
+      <line x1="240" y1="222" x2="352" y2="222" class="ku-fig-dim"/>
+      <line x1="240" y1="214" x2="240" y2="230" class="ku-fig-dim"/>
+      <line x1="296" y1="214" x2="296" y2="230" class="ku-fig-dim"/>
+      <line x1="352" y1="214" x2="352" y2="230" class="ku-fig-dim"/>
+      <text x="268" y="242" text-anchor="middle" class="ku-fig-txt-d">4 cm</text>
+      <text x="324" y="242" text-anchor="middle" class="ku-fig-txt-d">4 cm</text>
+      <line x1="212" y1="32" x2="212" y2="200" class="ku-fig-dim"/>
+      <line x1="204" y1="32" x2="220" y2="32" class="ku-fig-dim"/>
+      <line x1="204" y1="200" x2="220" y2="200" class="ku-fig-dim"/>
+      <text x="198" y="121" text-anchor="end" class="ku-fig-txt-d">12 cm</text>
+      <line x1="374" y1="32" x2="374" y2="200" class="ku-fig-dim"/>
+      <line x1="366" y1="32" x2="382" y2="32" class="ku-fig-dim"/>
+      <line x1="366" y1="144" x2="382" y2="144" class="ku-fig-dim"/>
+      <line x1="366" y1="200" x2="382" y2="200" class="ku-fig-dim"/>
+      <text x="388" y="93" class="ku-fig-txt-d">8 cm (wycięcie)</text>
+      <text x="388" y="178" class="ku-fig-txt-d">4 cm</text>
+    </svg>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Sprawdź, czy wycięcie ma minus w każdej sumie i czy odległości a, b liczysz od środka ciężkości całej figury. Potem zajrzyj do rozwiązania.">
+      <label>x<sub>c</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="3" data-name="x_c" aria-label="Twoja wartość x_c w cm"> cm</label>
+      <label>y<sub>c</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="5" data-name="y_c" aria-label="Twoja wartość y_c w cm"> cm</label>
+      <label>I<sub>xc</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="789.33" data-tol="0.5" data-name="I_xc" aria-label="Twoja wartość I_xc w cm4"> cm⁴</label>
+      <label>I<sub>yc</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="277.33" data-tol="0.5" data-name="I_yc" aria-label="Twoja wartość I_yc w cm4"> cm⁴</label>
+      <label>I<sub>xcyc</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="-192" data-tol="0.5" data-name="I_xcyc" aria-label="Twoja wartość I_xcyc w cm4"> cm⁴</label>
+      <label>I<sub>1</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="853.33" data-tol="0.5" data-name="I_1" aria-label="Twoja wartość I_1 w cm4"> cm⁴</label>
+      <label>I<sub>2</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="213.33" data-tol="0.5" data-name="I_2" aria-label="Twoja wartość I_2 w cm4"> cm⁴</label>
+      <label>φ = <input type="text" inputmode="decimal" autocomplete="off" data-expected="18.43" data-tol="0.1" data-name="φ" aria-label="Twój kąt fi w stopniach"> °</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">Figura 1: pełny prostokąt 8 × 12, A<sub>1</sub> = 96 cm², C<sub>1</sub> = (4; 6). Figura 2 (otwór): 4 × 8, A<sub>2</sub> = 32 cm², C<sub>2</sub> = (4 + 4/2; 4 + 8/2) = (6; 8).</div>
+      <div class="eq">A = 96 − 32 = <b>64 cm²</b></div>
+      <div class="eq">x<sub>c</sub> = (96 · 4 − 32 · 6) / 64 = (384 − 192) / 64 = 192 / 64 &nbsp; ⇒ &nbsp; <b>x<sub>c</sub> = 3 cm</b></div>
+      <div class="eq">y<sub>c</sub> = (96 · 6 − 32 · 8) / 64 = (576 − 256) / 64 = 320 / 64 &nbsp; ⇒ &nbsp; <b>y<sub>c</sub> = 5 cm</b></div>
+      <div class="eq">Momenty własne: I<sub>x1</sub> = 8 · 12³ / 12 = 1152, I<sub>y1</sub> = 12 · 8³ / 12 = 512, I<sub>x2</sub> = 4 · 8³ / 12 = 170,67, I<sub>y2</sub> = 8 · 4³ / 12 = 42,67 cm⁴.</div>
+      <div class="eq">Odległości: a<sub>1</sub> = 6 − 5 = 1, b<sub>1</sub> = 4 − 3 = 1, a<sub>2</sub> = 8 − 5 = 3, b<sub>2</sub> = 6 − 3 = 3 cm.</div>
+      <div class="eq">I<sub>xc</sub> = (1152 + 96 · 1²) − (170,67 + 32 · 3²) = 1248 − 458,67 &nbsp; ⇒ &nbsp; <b>I<sub>xc</sub> = 789,33 cm⁴</b></div>
+      <div class="eq">I<sub>yc</sub> = (512 + 96 · 1²) − (42,67 + 32 · 3²) = 608 − 330,67 &nbsp; ⇒ &nbsp; <b>I<sub>yc</sub> = 277,33 cm⁴</b></div>
+      <div class="eq">I<sub>xcyc</sub> = 96 · 1 · 1 − 32 · 3 · 3 = 96 − 288 &nbsp; ⇒ &nbsp; <b>I<sub>xcyc</sub> = −192 cm⁴</b></div>
+      <div class="eq">średnia = (789,33 + 277,33) / 2 = 533,33, &nbsp; połowa różnicy = (789,33 − 277,33) / 2 = 256, &nbsp; pierwiastek = √(256² + (−192)²) = √(65536 + 36864) = √102400 = 320</div>
+      <div class="eq"><b>I<sub>1</sub> = 533,33 + 320 = 853,33 cm⁴</b>, &nbsp; <b>I<sub>2</sub> = 533,33 − 320 = 213,33 cm⁴</b></div>
+      <div class="eq">tg 2φ = −2 · (−192) / (789,33 − 277,33) = 384 / 512 = 0,75 &nbsp; ⇒ &nbsp; 2φ = 36,87° &nbsp; ⇒ &nbsp; <b>φ = 18,43°</b></div>
+      <div class="eq">Która to oś: I(18,43°) = 789,33 · 0,9 + 277,33 · 0,1 − (−192) · 0,6 = 710,4 + 27,73 + 115,2 = 853,33 cm⁴ = I<sub>1</sub>, czyli φ wskazuje oś 1.</div>
+      <div class="eq">Kontrola: I<sub>1</sub> + I<sub>2</sub> = 853,33 + 213,33 = 1066,67 cm⁴ (bez zaokrągleń), I<sub>xc</sub> + I<sub>yc</sub> = 789,33 + 277,33 = 1066,67 cm⁴ ✓</div>
+      <div class="eq">W narzędziu <a href="przekroj.html">Przekrój</a>: przykład „Prostokąt z otworem”, w figurze 1 wpisz b = 8, h = 12; koło usuń przyciskiem ×, kliknij „+ prostokąt” i wpisz x = 4, y = 4, b = 4, h = 8, a potem zaznacz „otwór”.</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Karta Mechaniki teoretycznej wymienia „Charakterystykę geometryczną figur płaskich” w treściach wykładu i ćwiczeń audytoryjnych,
+      a wśród efektów uczenia się: student „definiuje pojęcia związane z charakterystyką geometryczną figur płaskich oraz zna i rozumie zasady
+      obliczania parametrów geometrycznych figur płaskich”. W semestrze 2, na Wytrzymałości materiałów I, jeden z czterech projektów to
+      „Charakterystyka geometryczna złożonej figury płaskiej”.</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-1-7.html">← 1.7 Kratownica: metoda Rittera</a><a href="kurs.html">Plan kursu</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-1-8.js — lekcja 1.8 „Charakterystyki geometryczne figur płaskich”: wzory (prostokąt, Steiner, teownik),
+// animacja „oś odsuwa się od środka ciężkości” i teownik z suwakami. Wczytywany po kurs.js (korzysta ze StatykaKurs).
+// Czyste funkcje na górze są testowane w tests/kurs-1-8.test.js (porównanie z section-engine.js).
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+
+  // ---------- czyste funkcje ----------
+  // Prostokąt b × h: moment bezwładności względem własnej osi środkowej poziomej.
+  function rectI(b, h) { return b * h * h * h / 12; }
+  // Twierdzenie Steinera: z osi środkowej (Ic) na oś równoległą odległą o a.
+  function steiner(Ic, A, a) { return Ic + A * a * a; }
+
+  // Teownik: półka b × t na górze, środnik s × h pod nią, oś symetrii pionowa. Wymiary w cm.
+  // y liczymy od dolnej krawędzi środnika w górę. Zwraca pola, środek ciężkości i momenty względem osi środkowych.
+  function teownik(b, t, h, s) {
+    const A1 = b * t, y1 = h + t / 2;      // półka
+    const A2 = s * h, y2 = h / 2;          // środnik
+    const A = A1 + A2;
+    const yc = (A1 * y1 + A2 * y2) / A;
+    const a1 = y1 - yc, a2 = y2 - yc;      // odległości środków figur od osi środkowej całego teownika
+    const I1 = rectI(b, t), I2 = rectI(s, h);
+    const S1 = A1 * a1 * a1, S2 = A2 * a2 * a2;   // dodatki Steinera
+    return { A1, A2, A, y1, y2, yc, a1, a2, I1, I2, S1, S2, Ixc: I1 + S1 + I2 + S2, Iyc: rectI(t, b) + rectI(h, s) };
+  }
+  // Co daje 1 cm więcej każdego wymiaru: o ile rośnie pole (dA) i I_xc (dI). Lista od najbardziej opłacalnego (dI na cm² materiału).
+  const GAIN_NAMES = { b: 'poszerzenie półki', t: 'pogrubienie półki', h: 'podwyższenie środnika', s: 'pogrubienie środnika' };
+  function gains(b, t, h, s) {
+    const base = teownik(b, t, h, s);
+    const variants = { b: teownik(b + 1, t, h, s), t: teownik(b, t + 1, h, s), h: teownik(b, t, h + 1, s), s: teownik(b, t, h, s + 1) };
+    return Object.keys(variants).map((key) => {
+      const dA = variants[key].A - base.A, dI = variants[key].Ixc - base.Ixc;
+      return { key, name: GAIN_NAMES[key], dA, dI, ratio: dI / dA };
+    }).sort((p, q) => q.ratio - p.ratio);
+  }
+
+  // Animacja: prostokąt 6 × 4 cm, oś odsuwa się od środka ciężkości o a = 0…3 cm. Stan rysunku w chwili t [s].
+  // 0–2 s sama oś środkowa, 2–7 s oś się odsuwa i słupek rośnie, 7–10 s podział słupka na I_xc i A·a², od 10 s wniosek.
+  const ANIM_END = 12, ANIM_B = 6, ANIM_H = 4, ANIM_AMAX = 3;
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));            // obcięcie do 0..1
+    const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };   // łagodny start i koniec ruchu
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const a = ANIM_AMAX * ease((t - 2) / 5);
+    const A = ANIM_B * ANIM_H, Ic = rectI(ANIM_B, ANIM_H);
+    return {
+      a, Ic, add: A * a * a, I: steiner(Ic, A, a),
+      axOp: c((t - 1.6) / 0.4),       // odsuwana oś x
+      dimOp: c(a / 0.3),              // wymiar a
+      splitOp: c((t - 7) / 0.6),      // podpisy części słupka i wzór
+      endOp: c((t - 10) / 0.6),       // wniosek
+      stage: t < 2 ? 0 : t < 7 ? 1 : t < 10 ? 2 : 3,
+    };
+  }
+  globalThis.StatykaKurs18 = { rectI, steiner, teownik, gains, animState, ANIM_END };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+
+  // ---------- animacja „oś odsuwa się od środka ciężkości” ----------
+  // Na rysunku 1 cm = 30 px, oś środkowa na y = 100. Słupek: 1 cm⁴ = 0,8 px, podstawa na y = 262.
+  const BAR = 0.8, BAR_BASE = 262;
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 0, stills: [0, 4.5, 8.5, ANIM_END],
+    captions: [
+      'Prostokąt 6 × 4 cm i jego oś środkowa x_c, czyli oś przechodząca przez środek ciężkości C. Względem niej I_xc = b·h³/12 = 6·4³/12 = 32 cm⁴.',
+      'Odsuwamy oś równolegle o odległość a. Materiał leży teraz dalej od osi, więc moment bezwładności rośnie, i to z kwadratem odległości.',
+      'Słupek ma dwie części. Dolna się nie zmieniła: to I_xc = 32 cm⁴. Górna, niebieska, to dodatek Steinera: A·a² = 24·3² = 216 cm⁴.',
+      'Razem I_x = 32 + 216 = 248 cm⁴, prawie 8 razy więcej niż względem osi środkowej. Wniosek: ze wszystkich osi równoległych najmniejszy moment bezwładności daje oś środkowa.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const s = animState(t);
+      const y = 100 + 30 * s.a;                     // położenie odsuwanej osi
+      set(el('ku-a-axis'), { y1: y, y2: y, opacity: s.axOp });
+      set(el('ku-a-axlabel'), { y: y + 18, opacity: s.axOp });
+      set(el('ku-a-dim'), { opacity: s.dimOp });
+      set(el('ku-a-dimline'), { y2: y });
+      set(el('ku-a-dimtick'), { y1: y, y2: y });
+      set(el('ku-a-dimtxt'), { y: 105 + 15 * s.a });
+      el('ku-a-dimtxt').textContent = 'a = ' + fmt(s.a) + ' cm';
+      const h1 = BAR * s.Ic, h2 = BAR * s.add;      // wysokości części słupka
+      set(el('ku-a-bar1'), { y: BAR_BASE - h1, height: h1 });
+      set(el('ku-a-bar2'), { y: BAR_BASE - h1 - h2, height: h2 });
+      el('ku-a-count').textContent = 'I_x = ' + fmt(s.I, 0) + ' cm⁴';
+      el('ku-a-addlabel').setAttribute('opacity', s.splitOp);
+      el('ku-a-sum').setAttribute('opacity', s.splitOp);
+      el('ku-a-end').setAttribute('opacity', s.endOp);
+    },
+  });
+
+  // ---------- teownik z suwakami ----------
+  // Na rysunku 1 cm = 10 px, oś symetrii na x = 170, dolna krawędź środnika na y = 270.
+  const CX = 170, BOT = 270, SC = 10;
+  const sb = el('ku-m-b'), st = el('ku-m-t'), sh = el('ku-m-h'), ss = el('ku-m-s');
+  function draw() {
+    const b = parseFloat(sb.value), t = parseFloat(st.value), h = parseFloat(sh.value), s = parseFloat(ss.value);
+    const r = teownik(b, t, h, s);
+    set(el('ku-m-flange'), { x: CX - SC * b / 2, y: BOT - SC * (h + t), width: SC * b, height: SC * t });
+    set(el('ku-m-web'), { x: CX - SC * s / 2, y: BOT - SC * h, width: SC * s, height: SC * h });
+    const ay = BOT - SC * r.yc;                    // oś środkowa na rysunku
+    set(el('ku-m-axis'), { y1: ay, y2: ay });
+    set(el('ku-m-axlabel'), { y: ay - 7 });
+    set(el('ku-m-c'), { cy: ay });
+    set(el('ku-m-dim'), { y2: ay });
+    set(el('ku-m-dimtick'), { y1: ay, y2: ay });
+    set(el('ku-m-dimtxt'), { y: (BOT + ay) / 2 + 5 });
+    el('ku-m-ta').textContent = 'A = ' + fmt(r.A) + ' cm²';
+    el('ku-m-tyc').textContent = 'y_c = ' + fmt(r.yc) + ' cm';
+    el('ku-m-tix').textContent = 'I_xc = ' + fmt(r.Ixc) + ' cm⁴';
+    el('ku-m-tiy').textContent = 'I_yc = ' + fmt(r.Iyc) + ' cm⁴';
+
+    el('ku-m-bout').textContent = fmt(b, 1) + ' cm';
+    el('ku-m-tout').textContent = fmt(t, 1) + ' cm';
+    el('ku-m-hout').textContent = fmt(h, 1) + ' cm';
+    el('ku-m-sout').textContent = fmt(s, 1) + ' cm';
+    el('ku-m-eq1').innerHTML = 'A = A<sub>1</sub> + A<sub>2</sub> = b·t + s·h = ' + fmt(b, 1) + '·' + fmt(t, 1) + ' + ' + fmt(s, 1) + '·' + fmt(h, 1)
+      + ' = ' + fmt(r.A1) + ' + ' + fmt(r.A2) + ' = <b>' + fmt(r.A) + ' cm²</b>';
+    el('ku-m-eq2').innerHTML = 'y<sub>c</sub> = (A<sub>1</sub>·y<sub>1</sub> + A<sub>2</sub>·y<sub>2</sub>) / A = (' + fmt(r.A1) + '·' + fmt(r.y1) + ' + '
+      + fmt(r.A2) + '·' + fmt(r.y2) + ') / ' + fmt(r.A) + ' = <b>' + fmt(r.yc) + ' cm</b> od dolnej krawędzi';
+    el('ku-m-eq3').innerHTML = 'I<sub>xc</sub> = (b·t³/12 + A<sub>1</sub>·a<sub>1</sub>²) + (s·h³/12 + A<sub>2</sub>·a<sub>2</sub>²) = ('
+      + fmt(r.I1) + ' + ' + fmt(r.S1) + ') + (' + fmt(r.I2) + ' + ' + fmt(r.S2) + ') = <b>' + fmt(r.Ixc) + ' cm⁴</b>';
+    const g = gains(b, t, h, s), best = g[0], worst = g[g.length - 1];
+    el('ku-m-hint').textContent = (r.yc > h ? 'Półka jest tak ciężka, że oś środkowa przechodzi przez nią. ' : '')
+      + 'Co się teraz najbardziej opłaca? Na każdy dołożony cm² materiału najwięcej daje ' + best.name + ': 1 cm więcej to +'
+      + fmt(best.dA, 1) + ' cm² i +' + fmt(best.dI, 1) + ' cm⁴ (I_xc rośnie o ' + fmt(100 * best.dI / r.Ixc, 0) + '%). Najmniej daje '
+      + worst.name + ': +' + fmt(worst.dA, 1) + ' cm² i tylko +' + fmt(worst.dI, 1) + ' cm⁴. Materiał pracuje najlepiej daleko od osi środkowej.';
+  }
+  [sb, st, sh, ss].forEach((inp) => inp.addEventListener('input', draw));
+  draw();
+})();
+
+</script>
+</body>
+</html>

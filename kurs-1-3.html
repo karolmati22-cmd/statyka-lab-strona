@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 1.3: podpory, stopnie swobody, analiza kinematyczna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+</style>
+<style>
+  /* style tylko tej lekcji: listy wyboru podpór, ostrzeżenie i przerywana linia pomocnicza */
+  .ku-w-ctrl select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+  .ku-card p.ku-w-warn { background: var(--warn-bg); }
+  .ku-fig-dash { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; }
+  .ku-fig-plate { stroke: var(--beam); stroke-width: 2; fill: var(--card-2); }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-1-2.html">← 1.2 Redukcja i równowaga</a><a href="kurs.html">Plan kursu</a><a href="kurs-1-4.html">1.4 Reakcje podporowe belki →</a></nav>
+  <!-- ====================== lekcja 1.3 ====================== -->
+  <section class="card ku-card" id="lekcja-1-3">
+    <div class="ku-kicker">Semestr 1 · lekcja 1.3</div>
+    <h2>Podpory, stopnie swobody, analiza kinematyczna</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Zanim zaczniesz liczyć reakcje, musisz wiedzieć, czy konstrukcja w ogóle stoi i czy da się ją policzyć samymi równaniami równowagi.
+      Odpowiada na to analiza kinematyczna: liczysz, ile ruchów mogłaby wykonać konstrukcja i ile z nich odbierają podpory.
+      Od wyniku zależy cała reszta: układ statycznie wyznaczalny liczysz tak jak w lekcjach 1.4–1.6, niewyznaczalny wymaga metod
+      z mechaniki budowli, a mechanizmu nie liczy się wcale.</p>
+
+    <h3>Animacja: liczba więzów to nie wszystko</h3>
+    <p>Naciśnij przycisk i obejrzyj cztery kroki. Szare kreski pod belką pokazują, gdzie podpory stały na początku.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 180" role="img" aria-label="Animacja: belka na trzech podporach przesuwnych odjeżdża pod siłą poziomą 10 kN, a po zamianie podpory A na nieprzesuwną stoi">
+        <text id="ku-a-count" x="320" y="28" text-anchor="middle" class="ku-fig-txt-a">więzy: 1 + 1 + 1 = 3</text>
+        <!-- podłoże i znaczniki pierwotnego położenia podpór -->
+        <line x1="60" y1="128" x2="610" y2="128" class="ku-fig-dim"/>
+        <line x1="150" y1="128" x2="150" y2="142" class="ku-fig-dim"/>
+        <line x1="300" y1="128" x2="300" y2="142" class="ku-fig-dim"/>
+        <line x1="450" y1="128" x2="450" y2="142" class="ku-fig-dim"/>
+        <!-- belka z podporami i siłą: ta grupa przesuwa się w poziomie -->
+        <g id="ku-a-move">
+          <line x1="120" y1="100" x2="480" y2="100" class="ku-fig-beam"/>
+          <g id="ku-a-force" opacity="0">
+            <line x1="44" y1="100" x2="110" y2="100" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+            <text x="44" y="88" class="ku-fig-txt">10 kN</text>
+          </g>
+          <g id="ku-a-roller">
+            <path d="M150 100L136 120H164Z" class="ku-fig-sup"/>
+            <line x1="130" y1="126" x2="170" y2="126" class="ku-fig-sup"/>
+          </g>
+          <g id="ku-a-pin" opacity="0">
+            <path d="M150 100L136 126H164Z" class="ku-fig-sup"/>
+            <line x1="130" y1="126" x2="170" y2="126" class="ku-fig-sup"/>
+          </g>
+          <g id="ku-a-mid">
+            <path d="M300 100L286 120H314Z" class="ku-fig-sup"/>
+            <line x1="280" y1="126" x2="320" y2="126" class="ku-fig-sup"/>
+            <text x="300" y="84" text-anchor="middle" class="ku-fig-txt">B</text>
+          </g>
+          <path d="M450 100L436 120H464Z" class="ku-fig-sup"/>
+          <line x1="430" y1="126" x2="470" y2="126" class="ku-fig-sup"/>
+          <text x="150" y="84" text-anchor="middle" class="ku-fig-txt">A</text>
+          <text x="450" y="84" text-anchor="middle" class="ku-fig-txt">C</text>
+        </g>
+        <!-- reakcja pozioma podpory nieprzesuwnej -->
+        <g id="ku-a-ha" opacity="0">
+          <line x1="226" y1="114" x2="172" y2="114" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+          <text x="172" y="164" class="ku-fig-txt-r">H_A = 10 kN</text>
+        </g>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Tarcza</b> to w mechanice sztywna, płaska część konstrukcji: belka, rama albo jej fragment, który sam się nie odkształca.
+      <b>Stopień swobody</b> to jeden niezależny ruch, jaki ciało może wykonać. Tarcza, której nic nie trzyma, ma na płaszczyźnie
+      trzy stopnie swobody: dwa przesunięcia i obrót.</p>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Swobodna tarcza ma trzy stopnie swobody: przesuw w poziomie, przesuw w pionie i obrót">
+      <rect x="260" y="60" width="120" height="60" rx="8" class="ku-fig-plate"/>
+      <line x1="392" y1="90" x2="446" y2="90" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="456" y="95" class="ku-fig-txt-a">1. przesuw w poziomie</text>
+      <line x1="320" y1="50" x2="320" y2="12" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="332" y="28" class="ku-fig-txt-a">2. przesuw w pionie</text>
+      <path d="M244 122A40 40 0 0 1 244 58" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="192" y="95" text-anchor="end" class="ku-fig-txt-a">3. obrót</text>
+      <text x="320" y="158" text-anchor="middle" class="ku-fig-txt">jedna tarcza = 3 stopnie swobody</text>
+    </svg>
+
+    <p><b>Więzy</b> to wszystko, co odbiera tarczy stopnie swobody: podpory i połączenia z innymi tarczami. Jedna więź odbiera jeden ruch
+      i w zamian daje jedną reakcję w kierunku tego ruchu. Wygodnie jest myśleć o więzi jak o krótkim pręcie podporowym:
+      podpora przesuwna to jeden taki pręt (pionowy), nieprzesuwna to dwa, utwierdzenie to trzy.</p>
+    <svg class="ku-fig" viewBox="0 0 640 196" role="img" aria-label="Modele więzów: podpora przesuwna 1 więź, nieprzesuwna 2 więzy, utwierdzenie 3 więzy, przegub łączący dwie tarcze 2 więzy">
+      <!-- przesuwna -->
+      <line x1="30" y1="60" x2="120" y2="60" class="ku-fig-beam"/>
+      <path d="M75 60L61 80H89Z" class="ku-fig-sup"/>
+      <line x1="55" y1="86" x2="95" y2="86" class="ku-fig-sup"/>
+      <line x1="75" y1="140" x2="75" y2="94" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="83" y="132" class="ku-fig-txt-r">V</text>
+      <text x="75" y="168" text-anchor="middle" class="ku-fig-txt">przesuwna</text>
+      <text x="75" y="188" text-anchor="middle" class="ku-fig-txt-d">1 więź</text>
+      <!-- nieprzesuwna -->
+      <line x1="200" y1="60" x2="280" y2="60" class="ku-fig-beam"/>
+      <path d="M240 60L226 84H254Z" class="ku-fig-sup"/>
+      <line x1="220" y1="84" x2="260" y2="84" class="ku-fig-sup"/>
+      <line x1="240" y1="140" x2="240" y2="92" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="248" y="132" class="ku-fig-txt-r">V</text>
+      <line x1="156" y1="60" x2="192" y2="60" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="160" y="50" class="ku-fig-txt-r">H</text>
+      <text x="238" y="168" text-anchor="middle" class="ku-fig-txt">nieprzesuwna</text>
+      <text x="238" y="188" text-anchor="middle" class="ku-fig-txt-d">2 więzy</text>
+      <!-- utwierdzenie -->
+      <line x1="370" y1="20" x2="370" y2="100" class="ku-fig-sup"/>
+      <path d="M370 28l-10 10M370 44l-10 10M370 60l-10 10M370 76l-10 10M370 92l-10 10" class="ku-fig-sup"/>
+      <line x1="370" y1="60" x2="456" y2="60" class="ku-fig-beam"/>
+      <line x1="384" y1="140" x2="384" y2="68" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="392" y="132" class="ku-fig-txt-r">V</text>
+      <line x1="318" y1="60" x2="354" y2="60" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="322" y="50" class="ku-fig-txt-r">H</text>
+      <path d="M410 84A26 26 0 0 0 410 36" class="ku-fig-react ku-fig-nofill" marker-end="url(#ku-arr-r)"/>
+      <text x="442" y="44" class="ku-fig-txt-r">M</text>
+      <text x="404" y="168" text-anchor="middle" class="ku-fig-txt">utwierdzenie</text>
+      <text x="404" y="188" text-anchor="middle" class="ku-fig-txt-d">3 więzy</text>
+      <!-- przegub łączący dwie tarcze -->
+      <line x1="500" y1="60" x2="558" y2="60" class="ku-fig-beam"/>
+      <line x1="558" y1="60" x2="612" y2="38" class="ku-fig-beam"/>
+      <circle cx="558" cy="60" r="6" class="ku-fig-sup"/>
+      <path d="M604 78A52 52 0 0 0 618 52" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="558" y="112" text-anchor="middle" class="ku-fig-txt-a">obrót wolny</text>
+      <text x="558" y="168" text-anchor="middle" class="ku-fig-txt">przegub</text>
+      <text x="558" y="188" text-anchor="middle" class="ku-fig-txt-d">2 więzy</text>
+    </svg>
+    <table class="calc ku-table">
+      <tr><th>Więź</th><th>Co odbiera</th><th>Liczba więzów</th></tr>
+      <tr><td>podpora przegubowa przesuwna</td><td>przesuw w pionie (prostopadle do kierunku przesuwu)</td><td>1</td></tr>
+      <tr><td>podpora przegubowa nieprzesuwna</td><td>przesuw w pionie i w poziomie</td><td>2</td></tr>
+      <tr><td>utwierdzenie</td><td>oba przesuwy i obrót</td><td>3</td></tr>
+      <tr><td>przegub łączący dwie tarcze</td><td>oba przesuwy jednej tarczy względem drugiej (obrót zostaje)</td><td>2</td></tr>
+    </table>
+
+    <p><b>Siły czynne i bierne.</b> Siły czynne to obciążenia: działają niezależnie od tego, jak konstrukcja jest podparta
+      (ciężar, wiatr, śnieg, siła z zadania). Siły bierne to reakcje więzów: pojawiają się dopiero jako odpowiedź na obciążenie
+      i mają dokładnie taką wartość, jakiej trzeba do równowagi.</p>
+    <svg class="ku-fig" viewBox="0 0 640 200" role="img" aria-label="Belka z siłą czynną P i siłami biernymi: reakcjami V_A, H_A i V_B">
+      <line x1="110" y1="90" x2="530" y2="90" class="ku-fig-beam"/>
+      <path d="M110 90L96 114H124Z" class="ku-fig-sup"/>
+      <line x1="90" y1="114" x2="130" y2="114" class="ku-fig-sup"/>
+      <path d="M530 90L516 110H544Z" class="ku-fig-sup"/>
+      <line x1="510" y1="116" x2="550" y2="116" class="ku-fig-sup"/>
+      <line x1="280" y1="24" x2="280" y2="86" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="290" y="40" class="ku-fig-txt">siła czynna (obciążenie) P</text>
+      <line x1="110" y1="170" x2="110" y2="122" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="118" y="164" class="ku-fig-txt-r">V_A</text>
+      <line x1="56" y1="90" x2="100" y2="90" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="56" y="80" class="ku-fig-txt-r">H_A</text>
+      <line x1="530" y1="170" x2="530" y2="124" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+      <text x="522" y="164" text-anchor="end" class="ku-fig-txt-r">V_B</text>
+      <text x="320" y="192" text-anchor="middle" class="ku-fig-txt-r">siły bierne (reakcje): V_A, H_A, V_B</text>
+    </svg>
+
+    <p><b>Warunek ilościowy.</b> Policz tarcze (t) i wszystkie więzy (e): więzy podpór plus po 2 na każdy przegub łączący dwie tarcze.
+      Tarcze mają razem 3 · t stopni swobody, więc porównujesz e z 3 · t:</p>
+    <div class="eq">e &lt; 3 · t &nbsp;&nbsp; więzów jest za mało: <b>mechanizm</b> (układ geometrycznie zmienny)</div>
+    <div class="eq">e = 3 · t &nbsp;&nbsp; układ może być <b>statycznie wyznaczalny</b></div>
+    <div class="eq">e &gt; 3 · t &nbsp;&nbsp; układ może być <b>statycznie niewyznaczalny</b>, stopień n = e − 3 · t</div>
+    <svg class="ku-fig" viewBox="0 0 640 150" role="img" aria-label="Trzy belki: z dwiema podporami przesuwnymi e = 2, z nieprzesuwną i przesuwną e = 3, z utwierdzeniem i przesuwną e = 4">
+      <!-- e = 2 -->
+      <line x1="35" y1="40" x2="185" y2="40" class="ku-fig-beam"/>
+      <path d="M50 40L36 60H64Z" class="ku-fig-sup"/>
+      <line x1="30" y1="66" x2="70" y2="66" class="ku-fig-sup"/>
+      <path d="M170 40L156 60H184Z" class="ku-fig-sup"/>
+      <line x1="150" y1="66" x2="190" y2="66" class="ku-fig-sup"/>
+      <text x="110" y="104" text-anchor="middle" class="ku-fig-txt">e = 1 + 1 = 2</text>
+      <text x="110" y="128" text-anchor="middle" class="ku-fig-txt-d">mechanizm</text>
+      <!-- e = 3 -->
+      <line x1="245" y1="40" x2="395" y2="40" class="ku-fig-beam"/>
+      <path d="M260 40L246 64H274Z" class="ku-fig-sup"/>
+      <line x1="240" y1="64" x2="280" y2="64" class="ku-fig-sup"/>
+      <path d="M380 40L366 60H394Z" class="ku-fig-sup"/>
+      <line x1="360" y1="66" x2="400" y2="66" class="ku-fig-sup"/>
+      <text x="320" y="104" text-anchor="middle" class="ku-fig-txt">e = 2 + 1 = 3</text>
+      <text x="320" y="128" text-anchor="middle" class="ku-fig-txt-d">statycznie wyznaczalna</text>
+      <!-- e = 4 -->
+      <line x1="460" y1="8" x2="460" y2="72" class="ku-fig-sup"/>
+      <path d="M460 14l-10 10M460 30l-10 10M460 46l-10 10M460 62l-10 10" class="ku-fig-sup"/>
+      <line x1="460" y1="40" x2="605" y2="40" class="ku-fig-beam"/>
+      <path d="M590 40L576 60H604Z" class="ku-fig-sup"/>
+      <line x1="570" y1="66" x2="610" y2="66" class="ku-fig-sup"/>
+      <text x="530" y="104" text-anchor="middle" class="ku-fig-txt">e = 3 + 1 = 4</text>
+      <text x="530" y="128" text-anchor="middle" class="ku-fig-txt-d">niewyznaczalna, n = 1</text>
+    </svg>
+    <p class="ku-small">Jedna belka to jedna tarcza, czyli t = 1 i porównujemy e z liczbą 3. Dla kratownic ten sam warunek zapisuje się wzorem
+      p = 2 · w − 3 (p to liczba prętów, w to liczba węzłów); szerzej w lekcji 1.6.</p>
+
+    <p><b>Warunek jakościowy</b> (geometryczna niezmienność). Sama liczba więzów nie wystarcza, więzy muszą być jeszcze dobrze ustawione.
+      Układ jest chwiejny (geometrycznie zmienny) mimo dobrej liczby więzów, gdy:</p>
+    <ul class="ku-list">
+      <li>trzy pręty podporowe tarczy są wszystkie <b>równoległe</b> (tarcza przesuwa się w poprzek prętów),</li>
+      <li>kierunki trzech prętów podporowych <b>przecinają się w jednym punkcie</b> (tarcza obraca się wokół tego punktu),</li>
+      <li>trzy przeguby łączące tarcze ze sobą i z podłożem <b>leżą na jednej prostej</b> (środkowy przegub może się wychylić).</li>
+    </ul>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Trzy układy chwiejne: trzy pręty równoległe, trzy pręty przechodzące przez jeden punkt, trzy przeguby na jednej prostej">
+      <!-- trzy pręty równoległe -->
+      <line x1="35" y1="60" x2="185" y2="60" class="ku-fig-beam"/>
+      <path d="M45 60L31 80H59Z" class="ku-fig-sup"/>
+      <line x1="25" y1="86" x2="65" y2="86" class="ku-fig-sup"/>
+      <path d="M110 60L96 80H124Z" class="ku-fig-sup"/>
+      <line x1="90" y1="86" x2="130" y2="86" class="ku-fig-sup"/>
+      <path d="M175 60L161 80H189Z" class="ku-fig-sup"/>
+      <line x1="155" y1="86" x2="195" y2="86" class="ku-fig-sup"/>
+      <line x1="70" y1="34" x2="150" y2="34" class="ku-fig-acc" marker-start="url(#ku-arr-a)" marker-end="url(#ku-arr-a)"/>
+      <text x="110" y="124" text-anchor="middle" class="ku-fig-txt-d">trzy pręty podporowe</text>
+      <text x="110" y="146" text-anchor="middle" class="ku-fig-txt-d">równoległe</text>
+      <!-- trzy pręty przez jeden punkt: nieprzesuwna w A i podpora przesuwna oparta o ścianę (jej pręt jest poziomy i trafia w A) -->
+      <line x1="245" y1="60" x2="385" y2="60" class="ku-fig-beam"/>
+      <path d="M245 60L231 84H259Z" class="ku-fig-sup"/>
+      <line x1="225" y1="84" x2="265" y2="84" class="ku-fig-sup"/>
+      <path d="M385 60L405 46V74Z" class="ku-fig-sup"/>
+      <line x1="411" y1="40" x2="411" y2="80" class="ku-fig-sup"/>
+      <line x1="225" y1="60" x2="245" y2="60" class="ku-fig-dash"/>
+      <path d="M350 22A110 110 0 0 1 356 50" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+      <text x="320" y="124" text-anchor="middle" class="ku-fig-txt-d">trzy pręty podporowe</text>
+      <text x="320" y="146" text-anchor="middle" class="ku-fig-txt-d">przez jeden punkt</text>
+      <!-- trzy przeguby na jednej prostej -->
+      <line x1="455" y1="60" x2="605" y2="60" class="ku-fig-beam"/>
+      <path d="M455 60L441 84H469Z" class="ku-fig-sup"/>
+      <line x1="435" y1="84" x2="475" y2="84" class="ku-fig-sup"/>
+      <path d="M605 60L591 84H619Z" class="ku-fig-sup"/>
+      <line x1="585" y1="84" x2="625" y2="84" class="ku-fig-sup"/>
+      <circle cx="530" cy="60" r="6" class="ku-fig-sup"/>
+      <line x1="530" y1="14" x2="530" y2="46" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="530" y="124" text-anchor="middle" class="ku-fig-txt-d">trzy przeguby</text>
+      <text x="530" y="146" text-anchor="middle" class="ku-fig-txt-d">na jednej prostej</text>
+    </svg>
+    <p class="ku-small">W każdym z tych układów liczba więzów się zgadza (e = 3 · t), a mimo to niebieska strzałka pokazuje ruch, którego nic nie blokuje.
+      W środkowym układzie podpora przesuwna opiera się o ścianę, więc jej pręt jest poziomy i trafia w podporę A: belka może się obrócić wokół A.</p>
+    <p>Dopiero gdy oba warunki są spełnione (e = 3 · t i układ geometrycznie niezmienny), układ jest statycznie wyznaczalny
+      i wszystkie reakcje wyjdą z równań równowagi.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Wybierz rodzaj każdej z trzech podpór belki. Fioletowe strzałki to reakcje (jedna na każdą więź), niebieskie pokazują ruch,
+      który został wolny. Spróbuj ustawić trzy podpory przesuwne, potem samo utwierdzenie, potem utwierdzenie i dwie podpory.</p>
+    <div class="ku-widget">
+      <svg id="ku-w-svg" class="ku-fig" viewBox="0 0 640 190" role="img" aria-label="Interaktywna belka: rodzaj podpór A, B, C wybierasz z list, rysunek pokazuje reakcje i wolne ruchy">
+        <line x1="80" y1="90" x2="560" y2="90" class="ku-fig-beam"/>
+        <text id="ku-w-la" x="80" y="40" text-anchor="middle" class="ku-fig-txt">A</text>
+        <text id="ku-w-lb" x="320" y="74" text-anchor="middle" class="ku-fig-txt">B</text>
+        <text id="ku-w-lc" x="560" y="40" text-anchor="middle" class="ku-fig-txt">C</text>
+        <!-- podpory i reakcje: rysuje je kurs-1-3.js -->
+        <g id="ku-w-sups"></g>
+        <!-- wolne ruchy -->
+        <g id="ku-w-moveh" visibility="hidden">
+          <line x1="250" y1="46" x2="390" y2="46" class="ku-fig-acc" marker-start="url(#ku-arr-a)" marker-end="url(#ku-arr-a)"/>
+          <text x="320" y="34" text-anchor="middle" class="ku-fig-txt-a">przesuw w poziomie</text>
+        </g>
+        <g id="ku-w-mover" visibility="hidden">
+          <path d="M440 72A40 40 0 0 1 508 72" class="ku-fig-acc ku-fig-nofill" marker-end="url(#ku-arr-a)"/>
+          <text x="474" y="20" text-anchor="middle" class="ku-fig-txt-a">obrót</text>
+        </g>
+        <g id="ku-w-movev" visibility="hidden">
+          <line x1="190" y1="26" x2="190" y2="76" class="ku-fig-acc" marker-start="url(#ku-arr-a)" marker-end="url(#ku-arr-a)"/>
+          <text x="180" y="20" text-anchor="end" class="ku-fig-txt-a">przesuw w pionie</text>
+        </g>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Podpora A (lewy koniec)
+          <select id="ku-w-a">
+            <option value="none">brak</option>
+            <option value="roller">przesuwna (1 więź)</option>
+            <option value="pin" selected>nieprzesuwna (2 więzy)</option>
+            <option value="fixed">utwierdzenie (3 więzy)</option>
+          </select></label>
+        <label>Podpora B (środek)
+          <select id="ku-w-b">
+            <option value="none" selected>brak</option>
+            <option value="roller">przesuwna (1 więź)</option>
+            <option value="pin">nieprzesuwna (2 więzy)</option>
+          </select></label>
+        <label>Podpora C (prawy koniec)
+          <select id="ku-w-c">
+            <option value="none">brak</option>
+            <option value="roller" selected>przesuwna (1 więź)</option>
+            <option value="pin">nieprzesuwna (2 więzy)</option>
+            <option value="fixed">utwierdzenie (3 więzy)</option>
+          </select></label>
+      </div>
+      <div class="eq" id="ku-w-eq1"></div>
+      <div class="eq" id="ku-w-eq2"></div>
+      <p class="ku-w-hint" id="ku-w-hint" aria-live="polite"></p>
+    </div>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Zrób analizę kinematyczną belki z przegubem: podpora nieprzesuwna w A (x = 0), przesuwne w B (x = 6 m) i C (x = 11 m),
+      przegub G w x = 8 m. Czy układ jest geometrycznie niezmienny i statycznie wyznaczalny? (Reakcje tej samej belki policzysz w lekcji 1.5.)</p>
+    <svg class="ku-fig" viewBox="0 0 640 150" role="img" aria-label="Belka z przegubem G podzielona na tarczę I od A do G i tarczę II od G do C, z liczbą więzów przy każdej podporze">
+      <!-- 1 m = 50 px, A w x = 45 -->
+      <line x1="45" y1="70" x2="595" y2="70" class="ku-fig-beam"/>
+      <path d="M45 70L31 94H59Z" class="ku-fig-sup"/>
+      <line x1="25" y1="94" x2="65" y2="94" class="ku-fig-sup"/>
+      <path d="M345 70L331 90H359Z" class="ku-fig-sup"/>
+      <line x1="325" y1="96" x2="365" y2="96" class="ku-fig-sup"/>
+      <path d="M595 70L581 90H609Z" class="ku-fig-sup"/>
+      <line x1="575" y1="96" x2="615" y2="96" class="ku-fig-sup"/>
+      <circle cx="445" cy="70" r="6" class="ku-fig-sup"/>
+      <text x="45" y="54" text-anchor="middle" class="ku-fig-txt">A</text>
+      <text x="345" y="54" text-anchor="middle" class="ku-fig-txt">B</text>
+      <text x="445" y="54" text-anchor="middle" class="ku-fig-txt">G</text>
+      <text x="595" y="54" text-anchor="middle" class="ku-fig-txt">C</text>
+      <text x="195" y="30" text-anchor="middle" class="ku-fig-txt-a">tarcza I</text>
+      <text x="520" y="30" text-anchor="middle" class="ku-fig-txt-a">tarcza II</text>
+      <text x="45" y="120" text-anchor="middle" class="ku-fig-txt-d">2 więzy</text>
+      <text x="345" y="120" text-anchor="middle" class="ku-fig-txt-d">1 więź</text>
+      <text x="445" y="100" text-anchor="middle" class="ku-fig-txt-d">2 więzy</text>
+      <text x="595" y="120" text-anchor="middle" class="ku-fig-txt-d">1 więź</text>
+      <text x="195" y="142" text-anchor="middle" class="ku-fig-txt-d">6 m</text>
+      <text x="395" y="142" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="520" y="142" text-anchor="middle" class="ku-fig-txt-d">3 m</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Policz tarcze i ich stopnie swobody</div>
+      <p>Po co: musimy wiedzieć, ile ruchów trzeba odebrać. Przegub G dzieli belkę na dwie sztywne części: tarczę I (od A do G) i tarczę II (od G do C).</p>
+      <div class="eq">t = 2 &nbsp; ⇒ &nbsp; stopnie swobody: 3 · t = 3 · 2 = <b>6</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Policz więzy</div>
+      <p>Po co: każda więź odbiera jeden stopień swobody. Liczymy podpory i przegub łączący tarcze.</p>
+      <table class="calc ku-table">
+        <tr><th>Więź</th><th>Rodzaj</th><th>Liczba więzów</th></tr>
+        <tr><td>podpora A</td><td>nieprzesuwna</td><td>2</td></tr>
+        <tr><td>podpora B</td><td>przesuwna</td><td>1</td></tr>
+        <tr><td>podpora C</td><td>przesuwna</td><td>1</td></tr>
+        <tr><td>przegub G</td><td>łączy tarcze I i II</td><td>2</td></tr>
+        <tr><td><b>razem</b></td><td></td><td><b>e = 6</b></td></tr>
+      </table>
+      <div class="eq">e = 2 + 1 + 1 + 2 = <b>6</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Warunek ilościowy</div>
+      <p>Po co: porównujemy liczbę więzów z liczbą stopni swobody.</p>
+      <div class="eq eq-result">n = e − 3 · t = 6 − 3 · 2 = 6 − 6 = <b>0</b></div>
+      <p>Więzów jest dokładnie tyle, ile trzeba. Układ <b>może</b> być statycznie wyznaczalny, ale trzeba jeszcze sprawdzić ustawienie więzów.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Warunek jakościowy dla tarczy I</div>
+      <p>Po co: sprawdzamy po kolei, zaczynając od tarczy, która sama ma trzy pręty podporowe. Tarcza I ma dwa pręty w A (pionowy i poziomy)
+        oraz jeden pionowy w B.</p>
+      <ul class="ku-list">
+        <li>Czy wszystkie trzy są równoległe? Nie, bo jeden pręt w A jest poziomy.</li>
+        <li>Czy przecinają się w jednym punkcie? Oba pręty w A spotykają się w punkcie A, a pręt w B biegnie pionowo przez punkt B, 6 m od A, więc w A nie trafia.</li>
+      </ul>
+      <p>Tarcza I jest połączona z podłożem w sposób geometrycznie niezmienny. Od tej chwili traktujemy ją jak część podłoża.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Warunek jakościowy dla tarczy II</div>
+      <p>Po co: tarcza II wisi na tarczy I (przegub G, 2 więzy) i na podporze C (1 pręt pionowy). To znowu trzy więzy.
+        Chwiejna byłaby wtedy, gdyby kierunek pręta w C przechodził przez przegub G.</p>
+      <ul class="ku-list">
+        <li>Pręt w C jest pionowy i przechodzi przez punkt C, 3 m od G, więc w przegub G nie trafia.</li>
+      </ul>
+      <p>Tarcza II też jest unieruchomiona.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 6. Kontrola innym wzorem</div>
+      <p>Po co: dla belek często używa się krótszego wzoru n = r − 3 − p, gdzie r to liczba reakcji podpór, a p liczba przegubów wewnętrznych.
+        Powinien dać to samo. Tutaj r = 2 + 1 + 1 = 4, p = 1.</p>
+      <div class="eq">n = r − 3 − p = 4 − 3 − 1 = <b>0</b> ✓</div>
+    </div>
+
+    <p class="ku-answer"><b>Wynik:</b> t = 2, e = 6, n = 0 i więzy są dobrze ustawione. Belka jest geometrycznie niezmienna i statycznie wyznaczalna.</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Poprzestanie na liczeniu.</b> Wynik e = 3 · t niczego jeszcze nie dowodzi. Belka na trzech podporach przesuwnych ma e = 3, a i tak odjeżdża w bok.</li>
+      <li><b>Zapomniany przegub.</b> Przegub łączący dwie tarcze to 2 więzy i trzeba go doliczyć do e. Jednocześnie dzieli on belkę na dwie tarcze, więc rośnie też t.</li>
+      <li><b>Podpora nieprzesuwna liczona jako 1 więź.</b> Nieprzesuwna blokuje dwa przesuwy, więc to 2 więzy. Jedną więź ma tylko przesuwna.</li>
+      <li><b>Mylenie mechanizmu z niewyznaczalnością.</b> Za mało więzów (e &lt; 3 · t) to mechanizm, który się rusza. Za dużo (e &gt; 3 · t) to układ, który stoi, tylko nie wystarcza do niego równań równowagi.</li>
+      <li><b>Założenie, że nadmiar więzów zawsze wystarcza.</b> Nawet przy e &gt; 3 · t układ może być chwiejny, jeśli więzy są źle ustawione (np. cztery podpory przesuwne).</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Otwórz stronę <a href="statyka-lab.html">Belka</a> i wybierz schemat „Belka Gerbera (przegub)”. W sekcji „Wyniki” zobaczysz znaczek
+      „statycznie wyznaczalna” i wzór n = r − 3 − p = 4 − 3 − 1 = 0, czyli to samo, co w kroku 6 przykładu.
+      Potem wybierz schemat „Belka ciągła (2 przęsła)”: wyjdzie n = 1. Na koniec zmień w nim rodzaj podpory A na „przegubowa przesuwna”:
+      liczba reakcji spadnie do 3, ale pojawi się ostrzeżenie „Brak więzi poziomej”. To jest właśnie belka z animacji: liczba więzów dobra, ustawienie złe.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Belka z przegubem: utwierdzenie w A (x = 0), przegub G w x = 4 m, podpory przesuwne w B (x = 6 m) i C (x = 9 m).
+      Policz liczbę więzów e i stopień n. Potem odpowiedz, ile wyniesie n, gdy usuniesz podporę C.</p>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Tarcze są dwie (t = 2). Utwierdzenie to 3 więzy, przegub 2, każda podpora przesuwna 1.">
+      <label>e = <input type="text" inputmode="numeric" autocomplete="off" data-expected="7" data-name="e" data-tol="0.01" aria-label="Twoja liczba więzów e"></label>
+      <label>n = <input type="text" inputmode="numeric" autocomplete="off" data-expected="1" data-name="n" data-tol="0.01" aria-label="Twój stopień n"></label>
+      <label>n bez podpory C = <input type="text" inputmode="numeric" autocomplete="off" data-expected="0" data-name="n bez podpory C" data-tol="0.01" aria-label="Twój stopień n po usunięciu podpory C"></label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">Tarcze: przegub G dzieli belkę na dwie, t = 2, stopnie swobody 3 · 2 = 6.</div>
+      <div class="eq">Więzy: utwierdzenie A (3) + przegub G (2) + podpora B (1) + podpora C (1): &nbsp; e = 3 + 2 + 1 + 1 = <b>7</b></div>
+      <div class="eq">n = e − 3 · t = 7 − 6 = <b>1</b> &nbsp; ⇒ &nbsp; belka jednokrotnie statycznie niewyznaczalna</div>
+      <div class="eq">Warunek jakościowy: tarcza I (A–G) jest utwierdzona, więc stoi. Tarcza II wisi na przegubie G i na pionowych prętach w B i C, które nie trafiają w G. Układ jest geometrycznie niezmienny.</div>
+      <div class="eq">Bez podpory C: &nbsp; e = 3 + 2 + 1 = 6, &nbsp; n = 6 − 6 = <b>0</b> &nbsp; ⇒ &nbsp; belka statycznie wyznaczalna (tarcza II trzyma się na przegubie G i podporze B)</div>
+      <div class="eq">Kontrola wzorem dla belek: &nbsp; n = r − 3 − p = 5 − 3 − 1 = 1, a bez podpory C: 4 − 3 − 1 = 0 ✓</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Karta Mechaniki teoretycznej wymienia w treściach wykładu „stopnie swobody układu materialnego, modele więzów – ich oddziaływanie,
+      siły czynne i bierne, układy statycznie wyznaczalne”, a w treściach ćwiczeń „analizę kinematyczną układów konstrukcyjnych”.
+      Wśród efektów uczenia się jest też rozpoznawanie układów statycznie wyznaczalnych i niewyznaczalnych.</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-1-2.html">← 1.2 Redukcja i równowaga</a><a href="kurs.html">Plan kursu</a><a href="kurs-1-4.html">1.4 Reakcje podporowe belki →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-1-3.js — lekcja 1.3 „Podpory, stopnie swobody, analiza kinematyczna”: liczenie więzów belki i werdykt
+// (mechanizm / chwiejna / wyznaczalna / niewyznaczalna), animacja belki na samych podporach przesuwnych
+// i belka, której podpory wybierasz z list. Wczytywany po kurs.js (korzysta ze StatykaKurs).
+// Czyste funkcje na górze są testowane w tests/kurs-1-3.test.js.
+(function () {
+  const K = globalThis.StatykaKurs;
+
+  // ---------- czyste funkcje ----------
+  // Ile więzów (stopni swobody odebranych tarczy) daje podpora danego rodzaju.
+  const TIES = { none: 0, roller: 1, pin: 2, fixed: 3 };
+
+  // Belka pozioma (jedna tarcza, t = 1) na podporach w różnych punktach. Podpory przesuwne mają pręt pionowy.
+  // types = lista rodzajów podpór, np. ['pin', 'none', 'roller'].
+  // Zwraca: e (liczba więzów), n = e − 3, free (które ruchy zostały wolne) i werdykt:
+  //   'mechanizm'      – więzów jest za mało (e < 3),
+  //   'chwiejny'       – więzów jest dość, ale źle ustawione (belka i tak może się ruszyć),
+  //   'wyznaczalna'    – e = 3 i nic się nie rusza,
+  //   'niewyznaczalna' – e > 3 i nic się nie rusza (n = e − 3 więzów nadliczbowych).
+  function classify(types) {
+    const used = types.filter((t) => t !== 'none');
+    const e = used.reduce((s, t) => s + TIES[t], 0);
+    const hasFixed = used.includes('fixed');
+    const free = {
+      h: !used.some((t) => t === 'pin' || t === 'fixed'),   // przesuw w poziomie: blokuje go tylko nieprzesuwna albo utwierdzenie
+      v: used.length === 0,                                 // przesuw w pionie: blokuje go każda podpora
+      rot: !(hasFixed || used.length >= 2),                 // obrót: blokuje utwierdzenie albo dwie podpory w różnych punktach
+    };
+    const moves = free.h || free.v || free.rot;
+    const verdict = moves ? (e < 3 ? 'mechanizm' : 'chwiejny') : (e === 3 ? 'wyznaczalna' : 'niewyznaczalna');
+    return { e, n: e - 3, free, verdict };
+  }
+
+  // Układ z kilku tarcz: e = więzy podpór + 2 na każdy przegub łączący dwie tarcze, n = e − 3·t.
+  function degree(t, supportTies, hinges) {
+    const e = supportTies + 2 * hinges;
+    return { e, n: e - 3 * t };
+  }
+
+  // Animacja: stan rysunku w chwili t [s], cała trwa ANIM_END sekund.
+  // 0–2,5 s belka na trzech podporach przesuwnych; 2,5–6 s siła pozioma i belka odjeżdża;
+  // 6–9 s belka wraca, środkowa podpora znika, podpora A staje się nieprzesuwna; od 9 s ta sama siła, belka stoi.
+  const ANIM_END = 12;
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));            // obcięcie do 0..1
+    const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };   // łagodny start i koniec ruchu
+    t = Math.max(0, Math.min(ANIM_END, t));
+    return {
+      slide: ease((t - 3) / 2.5) - ease((t - 6) / 1.2),               // przesunięcie belki: 0 = na miejscu, 1 = najdalej
+      forceOp: c((t - 2.5) / 0.5) - c((t - 6) / 0.5) + c((t - 9) / 0.5),   // siła pozioma
+      midOp: 1 - c((t - 7.2) / 0.6),      // środkowa podpora przesuwna
+      pinOp: c((t - 7.8) / 0.8),          // podpora A jako nieprzesuwna (0 = jeszcze przesuwna)
+      haOp: c((t - 9.8) / 0.6),           // reakcja pozioma H_A
+      stage: t < 2.5 ? 0 : t < 6 ? 1 : t < 9 ? 2 : 3,
+    };
+  }
+  globalThis.StatykaKurs13 = { classify, degree, animState, ANIM_END, TIES };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+
+  // ---------- animacja „liczba więzów to nie wszystko” ----------
+  const SLIDE_PX = 70;   // jak daleko odjeżdża belka
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 0, stills: [0, 5.5, 8.8, ANIM_END],
+    captions: [
+      'Belka leży na trzech podporach przesuwnych. Każda odbiera jeden stopień swobody, razem 1 + 1 + 1 = 3. Tyle, ile trzeba. Czy belka stoi?',
+      'Przykładamy siłę poziomą 10 kN. Wszystkie trzy podpory blokują tylko ruch w pionie, więc w poziomie nic belki nie trzyma i belka odjeżdża. Układ jest chwiejny, choć liczba więzów się zgadza.',
+      'Poprawiamy ustawienie więzów: środkową podporę zabieramy, a jej więź dokładamy poziomo w A. Podpora A jest teraz nieprzesuwna (2 więzy). Razem dalej 2 + 1 = 3.',
+      'Ta sama siła 10 kN, a belka stoi. Podpora A odpowiada reakcją poziomą H_A = 10 kN. Ta sama liczba więzów, ale dobrze ustawionych: układ jest geometrycznie niezmienny.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const s = animState(t);
+      el('ku-a-move').setAttribute('transform', 'translate(' + (SLIDE_PX * s.slide).toFixed(1) + ' 0)');
+      el('ku-a-force').setAttribute('opacity', Math.max(0, Math.min(1, s.forceOp)));
+      el('ku-a-mid').setAttribute('opacity', s.midOp);
+      el('ku-a-roller').setAttribute('opacity', 1 - s.pinOp);
+      el('ku-a-pin').setAttribute('opacity', s.pinOp);
+      el('ku-a-ha').setAttribute('opacity', s.haOp);
+      el('ku-a-count').textContent = s.pinOp > 0.5 ? 'więzy: 2 + 1 = 3' : s.midOp < 0.5 ? 'więzy: 1 + 1 = 2' : 'więzy: 1 + 1 + 1 = 3';
+    },
+  });
+
+  // ---------- belka, której podpory wybierasz ----------
+  const POS = [{ id: 'a', name: 'A', x: 80, out: -1 }, { id: 'b', name: 'B', x: 320, out: 0 }, { id: 'c', name: 'C', x: 560, out: 1 }];
+  const Y = 90;   // oś belki na rysunku
+  const line = (x1, y1, x2, y2, cls, arrow) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + cls + '"'
+    + (arrow ? ' marker-end="url(#ku-arr-r)"' : '') + '/>';
+  const text = (x, y, s, anchor) => '<text x="' + x + '" y="' + y + '" class="ku-fig-txt-r"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + s + '</text>';
+
+  // rysunek jednej podpory z jej reakcjami (fioletowe strzałki); out = −1 lewy koniec belki, +1 prawy, 0 środek
+  function supportSvg(type, x, out) {
+    if (type === 'none') return '';
+    if (type === 'roller') {
+      return '<path d="M' + x + ' ' + Y + 'L' + (x - 14) + ' ' + (Y + 20) + 'H' + (x + 14) + 'Z" class="ku-fig-sup"/>'
+        + line(x - 20, Y + 26, x + 20, Y + 26, 'ku-fig-sup')
+        + line(x, Y + 80, x, Y + 34, 'ku-fig-react', true) + text(x + 8, Y + 74, 'V');
+    }
+    if (type === 'pin') {
+      return '<path d="M' + x + ' ' + Y + 'L' + (x - 14) + ' ' + (Y + 24) + 'H' + (x + 14) + 'Z" class="ku-fig-sup"/>'
+        + line(x - 20, Y + 24, x + 20, Y + 24, 'ku-fig-sup')
+        + line(x, Y + 80, x, Y + 32, 'ku-fig-react', true) + text(x + 8, Y + 74, 'V')
+        + line(x - 56, Y + 12, x - 20, Y + 12, 'ku-fig-react', true) + text(x - 54, Y + 34, 'H');
+    }
+    // utwierdzenie: ściana na końcu belki, kreskowanie po zewnętrznej stronie
+    let s = line(x, Y - 40, x, Y + 40, 'ku-fig-sup');
+    for (let k = -32; k <= 32; k += 16) s += line(x, Y + k, x + 10 * out, Y + k + 10, 'ku-fig-sup');
+    const xi = x - 16 * out;   // strzałka V tuż przy ścianie, po stronie belki
+    s += line(xi, Y + 80, xi, Y + 8, 'ku-fig-react', true) + text(xi - 8 * out, Y + 74, 'V', out < 0 ? 'start' : 'end');
+    s += line(x + 56 * out, Y, x + 16 * out, Y, 'ku-fig-react', true) + text(x + 36 * out, Y - 10, 'H', 'middle');
+    const xa = x - 46 * out;   // łuk momentu
+    s += '<path d="M' + xa + ' ' + (Y + 24) + 'A26 26 0 0 ' + (out < 0 ? 0 : 1) + ' ' + xa + ' ' + (Y - 24) + '" class="ku-fig-react ku-fig-nofill" marker-end="url(#ku-arr-r)"/>'
+      + text(xa - 34 * out, Y - 30, 'M', 'middle');
+    return s;
+  }
+
+  const NAMES = { none: 'brak', roller: 'przesuwna', pin: 'nieprzesuwna', fixed: 'utwierdzenie' };
+  function draw() {
+    const types = POS.map((p) => el('ku-w-' + p.id).value);
+    const r = classify(types);
+    el('ku-w-sups').innerHTML = POS.map((p, i) => supportSvg(types[i], p.x, p.out)).join('');
+    // litery podpór chowamy tam, gdzie podpory nie ma
+    POS.forEach((p, i) => {
+      el('ku-w-l' + p.id).setAttribute('visibility', types[i] === 'none' ? 'hidden' : 'visible');
+      el('ku-w-l' + p.id).setAttribute('y', types[i] === 'fixed' ? 40 : 74);   // nad ścianą utwierdzenia litera stoi wyżej
+    });
+    el('ku-w-moveh').setAttribute('visibility', r.free.h ? 'visible' : 'hidden');
+    el('ku-w-mover').setAttribute('visibility', r.free.rot ? 'visible' : 'hidden');
+    el('ku-w-movev').setAttribute('visibility', r.free.v ? 'visible' : 'hidden');
+
+    const parts = POS.map((p, i) => TIES[types[i]] + ' (' + p.name + ': ' + NAMES[types[i]] + ')').join(' + ');
+    el('ku-w-eq1').innerHTML = 'Więzy: &nbsp; e = ' + parts + ' = <b>' + r.e + '</b>';
+    el('ku-w-eq2').innerHTML = 'Porównanie z liczbą stopni swobody: &nbsp; e − 3 · t = ' + r.e + ' − 3 · 1 = <b>' + String(r.n).replace('-', '−') + '</b>';
+    const moves = [r.free.h ? 'przesunąć w poziomie' : '', r.free.v ? 'przesunąć w pionie' : '', r.free.rot ? 'obrócić' : ''].filter(Boolean).join(' i ');
+    let hint;
+    if (r.verdict === 'mechanizm') hint = 'Mechanizm: więzów jest ' + r.e + ', a potrzeba co najmniej 3. Belka może się ' + moves + '. Takiego układu nie da się policzyć równaniami równowagi, bo on po prostu się rusza.';
+    else if (r.verdict === 'chwiejny') hint = 'Uwaga: więzów jest ' + r.e + ', czyli liczba się zgadza, ale wszystkie pręty podporowe są pionowe (równoległe). Belka może się ' + moves + '. Układ jest geometrycznie zmienny. Zamień jedną podporę na nieprzesuwną.';
+    else if (r.verdict === 'wyznaczalna') hint = 'Układ statycznie wyznaczalny i geometrycznie niezmienny: dokładnie 3 więzy, dobrze ustawione. Trzy reakcje policzysz z trzech równań równowagi (lekcja 1.4).';
+    else hint = 'Układ geometrycznie niezmienny, ale statycznie niewyznaczalny ' + r.n + '-krotnie: reakcji jest ' + r.e + ', a równań równowagi tylko 3. Brakujące równania daje dopiero metoda sił (mechanika budowli).';
+    const box = el('ku-w-hint');
+    box.textContent = hint;
+    box.className = 'ku-w-hint' + (r.verdict === 'mechanizm' || r.verdict === 'chwiejny' ? ' ku-w-warn' : '');
+  }
+  POS.forEach((p) => el('ku-w-' + p.id).addEventListener('change', draw));
+  // adres z ?sup=roller,roller,roller ustawia listy (do zrzutów i do podlinkowania konkretnego układu)
+  const m = /[?&]sup=([a-z,]+)/.exec(location.search);
+  if (m) m[1].split(',').forEach((v, i) => { if (POS[i] && TIES[v] !== undefined && el('ku-w-' + POS[i].id).querySelector('option[value="' + v + '"]')) el('ku-w-' + POS[i].id).value = v; });
+  draw();
+})();
+
+</script>
+</body>
+</html>
