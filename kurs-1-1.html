@@ -519,10 +519,10 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 
     <h3>Animacja: klucz i nakrętka</h3>
     <p>Klucz jest dobrym modelem momentu: nakrętka to punkt O, wokół którego próbujesz coś obrócić. Naciśnij przycisk i obejrzyj cztery kroki.
-      W animacji siła jest w niutonach, bo tyle ma siła ręki. W zadaniach z budownictwa będą to kN i kNm.</p>
+      Ręka ciągnie z siłą ok. 200 N, czyli 0,2 kN. Liczymy w kN i kNm, tak jak w całym kursie, więc momenty wychodzą tu małe (setne części kNm).</p>
     <div class="ku-widget">
-      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 335" role="img" aria-label="Animacja: siła 200 N na kluczu daje moment 20, 60, 30 i 0 Nm zależnie od ramienia i kąta">
-        <text id="ku-a-m" x="630" y="28" text-anchor="end" class="ku-fig-txt-a">M = F · r = 200 · 0,10 = 20 Nm</text>
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 335" role="img" aria-label="Animacja: siła 0,2 kN na kluczu daje moment 0,02, 0,06, 0,03 i 0 kNm zależnie od ramienia i kąta">
+        <text id="ku-a-m" x="630" y="28" text-anchor="end" class="ku-fig-txt-a">M = F · r = 0,2 · 0,10 = 0,020 kNm</text>
         <!-- klucz i nakrętka -->
         <line x1="90" y1="210" x2="400" y2="210" class="ku-fig-beam"/>
         <circle cx="90" cy="210" r="13" class="ku-fig-sup"/>
@@ -536,12 +536,12 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
         <!-- siła -->
         <line id="ku-a-force" x1="190" y1="210" x2="190" y2="290" class="ku-fig-load" marker-end="url(#ku-arr)"/>
         <circle id="ku-a-pt" cx="190" cy="210" r="5" class="ku-fig-dot"/>
-        <text id="ku-a-flabel" x="200" y="285" class="ku-fig-txt ku-halo">F = 200 N</text>
+        <text id="ku-a-flabel" x="200" y="285" class="ku-fig-txt ku-halo">F = 0,2 kN</text>
         <!-- pasek wielkości momentu -->
         <text x="16" y="322" class="ku-fig-txt-a">moment</text>
         <rect x="90" y="310" width="300" height="12" class="ku-fig-dim ku-fig-nofill"/>
         <rect id="ku-a-mbar" x="90" y="310" width="100" height="12" class="ku-fig-head-a"/>
-        <text x="398" y="322" class="ku-fig-txt-d">60 Nm</text>
+        <text x="398" y="322" class="ku-fig-txt-d">0,06 kNm</text>
       </svg>
       <div class="ku-a-bar">
         <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
@@ -1013,10 +1013,11 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     return F * d;
   }
 
-  // Animacja „klucz i nakrętka”: stan w chwili t [s], cała trwa ANIM_END sekund. Siła ma zawsze 200 N.
+  // Animacja „klucz i nakrętka”: stan w chwili t [s], cała trwa ANIM_END sekund. Siła ma zawsze 0,2 kN (200 N, tyle ma ręka).
+  // Jednostki jak w całym kursie: kN i kNm (decyzja Karola z 2026-12-16), stąd małe liczby.
   // 0–3 s siła prostopadła 0,1 m od nakrętki, 3–6 s przesuwa się na 0,3 m,
   // 6–9 s obraca się do 30° względem klucza, 9–12 s układa się wzdłuż klucza.
-  const ANIM_END = 12, ANIM_F = 200;
+  const ANIM_END = 12, ANIM_F = 0.2;
   function animState(t) {
     const c = (v) => Math.max(0, Math.min(1, v));            // obcięcie do 0..1
     const ease = (v) => { v = c(v); return v * v * (3 - 2 * v); };   // łagodny start i koniec ruchu
@@ -1048,10 +1049,10 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
     duration: ANIM_END, initial: 1.5, stills: [1.5, 5.6, 8.6, ANIM_END],
     captions: [
-      'Klucz trzyma nakrętkę w punkcie O. Ciągniesz siłą 200 N prostopadle do klucza, 0,1 m od nakrętki. Moment: 200 · 0,1 = 20 Nm. Nakrętka ani drgnie.',
-      'Ta sama siła, ale przyłożona na końcu klucza, 0,3 m od O. Ramię jest trzy razy dłuższe, więc moment też: 200 · 0,3 = 60 Nm.',
-      'Teraz ciągniesz skośnie, pod kątem 30° do klucza. Ramię to odległość O od linii działania siły (linia przerywana), mierzona prostopadle: 0,3 · sin 30° = 0,15 m. Moment spada do 200 · 0,15 = 30 Nm.',
-      'Ciągniesz wzdłuż klucza. Linia działania przechodzi przez O, ramię jest zerowe i moment też: 200 · 0 = 0 Nm. Możesz ciągnąć z całej siły, a nakrętka się nie obróci.',
+      'Klucz trzyma nakrętkę w punkcie O. Ciągniesz siłą 0,2 kN prostopadle do klucza, 0,1 m od nakrętki. Moment: 0,2 · 0,1 = 0,02 kNm. Nakrętka ani drgnie.',
+      'Ta sama siła, ale przyłożona na końcu klucza, 0,3 m od O. Ramię jest trzy razy dłuższe, więc moment też: 0,2 · 0,3 = 0,06 kNm.',
+      'Teraz ciągniesz skośnie, pod kątem 30° do klucza. Ramię to odległość O od linii działania siły (linia przerywana), mierzona prostopadle: 0,3 · sin 30° = 0,15 m. Moment spada do 0,2 · 0,15 = 0,03 kNm.',
+      'Ciągniesz wzdłuż klucza. Linia działania przechodzi przez O, ramię jest zerowe i moment też: 0,2 · 0 = 0 kNm. Możesz ciągnąć z całej siły, a nakrętka się nie obróci.',
     ],
     stageAt: (t) => animState(t).stage,
     render(t) {
@@ -1083,8 +1084,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       sq.setAttribute('opacity', len > 30 ? s.lineOp : 0);
       // moment liczony z zaokrąglonego ramienia, żeby mnożenie na ekranie się zgadzało
       const rr = Math.round(s.r * 100) / 100;
-      el('ku-a-m').textContent = 'M = F · r = 200 · ' + fmt(rr, 2) + ' = ' + fmt(ANIM_F * rr, 0) + ' Nm';
-      el('ku-a-mbar').setAttribute('width', Math.max(0, 300 * s.M / 60).toFixed(1));
+      // 3 miejsca po przecinku, bo w ruchu wychodzą np. 0,2 · 0,13 = 0,026 kNm
+      el('ku-a-m').textContent = 'M = F · r = 0,2 · ' + fmt(rr, 2) + ' = ' + fmt(ANIM_F * rr, 3) + ' kNm';
+      el('ku-a-mbar').setAttribute('width', Math.max(0, 300 * s.M / 0.06).toFixed(1));
     },
   });
 
