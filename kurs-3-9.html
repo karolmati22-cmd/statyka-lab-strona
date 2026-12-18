@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 3.9: linie wpływu w belce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  /* przegląd 2026-12-17: muted, accent, warn i ok przyciemnione, bo w jasnym motywie tekst miał kontrast poniżej 4,5:1
+     (np. szare podpisy 3,1:1, biały napis na niebieskim przycisku 4,4:1); kolory wykresów T/M/w/N bez zmian */
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #636b7c;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #1f6bc7; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  /* ciemniejsze odcienie kolorów wykresów tylko do NAPISÓW (wypełnienia i linie zostają w --T/--M/--w/--N) */
+  --T-text: #117a55; --M-text: #bd4a17; --w-text: #1f6bc7; --N-text: #8a5f00;
+  --warn: #b83030; --warn-bg: #fdeaea; --ok: #087a08; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+/* układ podstawowy metody sił na dużym rysunku ramy: niewiadome X_i w kolorze wyróżnienia, usunięte więzy wyszarzone */
+.fmx { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.fmx-head { fill: var(--accent); }
+.pill-fmx { fill: var(--accent); stroke: var(--accent); }
+.pill-text-fmx { fill: #fff; }
+.hinge-fmx { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+.fm-gone { opacity: .28; }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M-text); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+/* tabelka szersza niż telefon przewija się w bok we własnym pudełku, zamiast rozpychać całą stronę
+   (display: block robi z tabeli przewijany kontener; komórki dalej układają się jak w tabeli) */
+.ku-card table.calc { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+/* przekrój: nachodzące figury, linie pomocnicze wymiarów, koło Mohra */
+.sfig.sfig-warn { stroke: var(--warn); stroke-width: 2.4; }
+.sec-overlap { margin: 0 0 8px; }
+.dim-ext { stroke: var(--ink-2); stroke-width: .8; opacity: .6; }
+.mohr-svg { display: block; max-width: 100%; height: auto; margin: 8px 0; }
+.mohr-svg .m-ax { stroke: var(--muted); stroke-width: 1; }
+.mohr-svg .m-head { fill: var(--muted); }
+.mohr-svg .m-circle { fill: none; stroke: var(--react); stroke-width: 1.8; }
+.mohr-svg .m-dia { stroke: var(--react); stroke-width: 1.1; stroke-dasharray: 5 3; }
+.mohr-svg .m-pt { fill: var(--react); }
+.mohr-svg .m-xy { fill: var(--card); stroke: var(--react); stroke-width: 2; }
+.mohr-svg .m-c { fill: var(--M); }
+.mohr-svg .m-arc { fill: none; stroke: var(--M); stroke-width: 1.4; }
+.mohr-svg .m-txt { font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.mohr-svg .m-txt.muted { fill: var(--muted); font-weight: 400; font-size: 11px; }
+.mohr-svg .m-it { font-style: italic; }
+.mohr-svg .m-arc-text, .mohr-svg .m-c-text { fill: var(--M-text); }
+.mohr-svg .m-xy-text { fill: var(--react); }
+
+/* ---------- telefon: większe pola dotyku (przegląd 2026-12-17) ----------
+   Na ekranie dotykowym palec potrzebuje celu wysokiego na ok. 32 px i więcej; na komputerze nic się nie zmienia. */
+@media (max-width: 720px) {
+  /* mniejsze marginesy boczne, żeby pasek pięciu stron mieścił się na 375 px (wcześniej „Kurs” był ucięty) */
+  .head-inner { padding: 12px 14px; }
+  .presets-bar { padding: 10px 14px 0; }
+  main { padding: 12px 14px 24px; }
+  .pages { height: 36px; max-width: 100%; overflow-x: auto; }
+  .pages a { padding: 0 10px; flex: none; }
+  .chip { min-height: 34px; }
+  .ghost, .add, .linkbtn, .kr-play, .ku-btn { min-height: 34px; }
+  .seg, .field, .kr-check, .kr-loadbox select, .kr-ed-lbl select { height: 34px; }
+  .kr-ed-tools .seg button { height: 34px; }
+  .chk { height: 34px; }
+  .del { width: 34px; height: 34px; margin-top: 0; }
+  .item { grid-template-columns: 22px minmax(0, 1fr) 34px; }
+  .item.item-noico { grid-template-columns: minmax(0, 1fr) 34px; }
+  .step summary { padding: 8px 0; }
+  /* wiersz obliczeń zawija się zamiast chować koniec (np. „✓” kontroli) za paskiem przewijania */
+  .eq { white-space: normal; }
+  .step-body { padding-left: 8px; }
+  .ku-details summary { padding: 6px 0; }
+  .ku-lnav a { display: inline-block; padding: 6px 0; }
+  .ku-check input { min-height: 34px; }
+  input[type="range"] { height: 28px; }
+}
+</style>
+<style>
+/* style tylko tej lekcji: linie wpływu (kolor jak wielkość: reakcja, T, M), przekrój k, rzędna pod siłą */
+.ku-lw-R { fill: var(--react); fill-opacity: .15; stroke: var(--react); stroke-width: 2; stroke-linejoin: round; }
+.ku-lw-T { fill: var(--T); fill-opacity: .18; stroke: var(--T); stroke-width: 2; stroke-linejoin: round; }
+.ku-lw-M { fill: var(--M); fill-opacity: .18; stroke: var(--M); stroke-width: 2; stroke-linejoin: round; }
+.ku-lw-omega { fill: var(--M); fill-opacity: .30; stroke: none; }
+.ku-lw-line { fill: none; stroke: var(--react); stroke-width: 2.5; stroke-linejoin: round; }
+.ku-lw-k { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.ku-lw-ord { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ku-lw-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-lw-guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.ku-lw-ground { stroke: var(--beam); stroke-width: 2; }
+.ku-lw-txt-T { fill: var(--T-text); font-size: 15px; font-weight: 600; }
+.ku-lw-txt-M { fill: var(--M-text); font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–6</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-3-8.html">← 3.8 Wyboczenie pręta ściskanego</a><a href="kurs.html">Plan kursu</a><a href="kurs-3-10.html">3.10 Przemieszczenia metodą pracy wirtualnej →</a></nav>
+  <!-- ====================== lekcja 3.9 ====================== -->
+  <section class="card ku-card" id="lekcja-3-9">
+    <div class="ku-kicker">Semestr 3 · lekcja 3.9</div>
+    <h2>Linie wpływu w belce statycznie wyznaczalnej</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Po moście jedzie samochód, po belce podsuwnicowej suwnica. Obciążenie stoi raz tu, raz tam, a Ty musisz wiedzieć, przy jakim ustawieniu reakcja albo moment
+      w wybranym przekroju jest największy. Do tego służy <b>linia wpływu</b>: jeden wykres, z którego odczytujesz wartość wielkości od siły w dowolnym miejscu.
+      Na Mechanice budowli w semestrze 3 wyznaczasz linie wpływu na laboratorium i w projekcie, razem z obwiednią sił przekrojowych. Tu uczysz się linii wpływu
+      reakcji, siły tnącej i momentu w belce ze wspornikiem oraz tego, jak z nich liczyć.</p>
+
+    <h3>Animacja: siła 1 jedzie po belce</h3>
+    <p>Naciśnij przycisk. Siła równa 1 przesuwa się od podpory A do końca wspornika, a pod belką rysuje się, ile w tej chwili wynosi reakcja R<sub>A</sub>.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 330" role="img" aria-label="Animacja: siła 1 jedzie po belce o rozpiętości 5 m ze wspornikiem 2 m; reakcja R_A maleje liniowo od 1 nad podporą A do 0 nad B i do −0,4 na końcu wspornika; pod belką powstaje linia wpływu R_A">
+        <!-- belka y = 80, 70 px na 1 m: A w x = 80, B w x = 430, koniec wspornika w x = 570 -->
+        <line x1="80" y1="80" x2="570" y2="80" class="ku-fig-beam"/>
+        <path d="M80 80L68 102L92 102Z" class="ku-fig-sup"/>
+        <path d="M430 80L418 102L442 102Z" class="ku-fig-sup"/>
+        <text x="60" y="76" text-anchor="end" class="ku-fig-txt">A</text>
+        <text x="450" y="76" class="ku-fig-txt">B</text>
+        <line id="ku-a-force" x1="80" y1="22" x2="80" y2="72" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <text id="ku-a-ptxt" x="90" y="34" class="ku-fig-txt">P = 1</text>
+        <line id="ku-a-ra" x1="80" y1="160" x2="80" y2="108" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+        <line id="ku-a-rb" x1="430" y1="108" x2="430" y2="108" class="ku-fig-react" marker-end="url(#ku-arr-r)"/>
+        <text id="ku-a-ratxt" x="92" y="150" class="ku-fig-txt-r">R_A = 1,00</text>
+        <text id="ku-a-rbtxt" x="442" y="150" class="ku-fig-txt-r">R_B = 0,00</text>
+        <!-- linia wpływu R_A: oś y = 250, 60 px na jednostkę -->
+        <line x1="80" y1="250" x2="570" y2="250" class="ku-fig-dim"/>
+        <line id="ku-a-ord" x1="80" y1="250" x2="80" y2="190" class="ku-lw-ord"/>
+        <path id="ku-a-trace" d="M80 190" class="ku-lw-line"/>
+        <circle id="ku-a-dot" cx="80" cy="190" r="6" class="ku-lw-dot"/>
+        <g id="ku-a-vals" opacity="0">
+          <text x="72" y="195" text-anchor="end" class="ku-fig-txt-r">1</text>
+          <text x="578" y="282" class="ku-fig-txt-r">−0,4</text>
+          <text x="90" y="300" class="ku-fig-txt-a">η_A(x) = (5 − x) / 5</text>
+          <text x="566" y="322" text-anchor="end" class="ku-fig-txt-d">linia wpływu R_A</text>
+        </g>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Czym jest linia wpływu.</b> Wybierasz jedną wielkość, np. reakcję R<sub>A</sub> albo moment w przekroju k. Ustawiasz na belce pionową siłę równą 1
+      w punkcie x i liczysz tę wielkość. Wynik to rzędna η(x). Wykres η(x) dla wszystkich położeń siły to linia wpływu tej wielkości.</p>
+    <div class="eq">η(x) = wartość wielkości od siły 1 stojącej w punkcie x &nbsp;&nbsp;&nbsp; od siły P w punkcie x: &nbsp; S = P · η(x)</div>
+    <svg class="ku-fig" viewBox="0 0 640 260" role="img" aria-label="Siła równa 1 w odległości x od podpory A; pod belką linia wpływu reakcji R_A z rzędną eta = 0,5 pod siłą">
+      <line x1="80" y1="70" x2="570" y2="70" class="ku-fig-beam"/>
+      <path d="M80 70L68 92L92 92Z" class="ku-fig-sup"/>
+      <path d="M430 70L418 92L442 92Z" class="ku-fig-sup"/>
+      <text x="60" y="66" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="450" y="66" class="ku-fig-txt">B</text>
+      <line x1="255" y1="14" x2="255" y2="62" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="265" y="30" class="ku-fig-txt">1</text>
+      <line x1="80" y1="112" x2="255" y2="112" class="ku-fig-dim"/>
+      <line x1="80" y1="105" x2="80" y2="119" class="ku-fig-dim"/>
+      <line x1="255" y1="105" x2="255" y2="119" class="ku-fig-dim"/>
+      <text x="167.5" y="134" text-anchor="middle" class="ku-fig-txt-d">x</text>
+      <line x1="80" y1="210" x2="570" y2="210" class="ku-fig-dim"/>
+      <path d="M80.0 210L80.0 150.0L430.0 210.0L570.0 234.0L570.0 210Z" class="ku-lw-R"/>
+      <line x1="255" y1="119" x2="255" y2="180" class="ku-lw-guide"/>
+      <line x1="255" y1="210" x2="255" y2="180" class="ku-lw-ord"/>
+      <circle cx="255" cy="180" r="5" class="ku-lw-dot"/>
+      <text x="263" y="172" class="ku-fig-txt-a">η = 0,5</text>
+      <text x="72" y="155" text-anchor="end" class="ku-fig-txt-r">1</text>
+      <text x="578" y="240" class="ku-fig-txt-r">−0,4</text>
+      <text x="300" y="250" class="ku-fig-txt-d">linia wpływu R_A</text>
+    </svg>
+    <p class="ku-small">Siła 1 jest bez jednostki, więc rzędne linii wpływu reakcji i siły tnącej też są bez jednostki, a rzędne linii wpływu momentu mają jednostkę długości
+      (kNm na 1 kN = m). Rzędne dodatnie rysujemy w górę jak zwykły wykres funkcji i zawsze opisujemy liczbami. To nie jest wykres M: wykres M pokazuje moment w <i>każdym</i>
+      przekroju od <i>jednego</i> obciążenia, a linia wpływu M<sub>k</sub> pokazuje moment w <i>jednym</i> przekroju k od siły w <i>każdym</i> miejscu.</p>
+
+    <p><b>Linie wpływu reakcji.</b> Belka: podpora nieprzesuwna A w x = 0, przesuwna B w x = L, wspornik długości c. Siła 1 w punkcie x. Z równań momentów względem B i względem A:</p>
+    <div class="eq">ΣM<sub>B</sub> = 0: &nbsp; R<sub>A</sub> · L − 1 · (L − x) = 0 &nbsp; ⇒ &nbsp; η<sub>A</sub>(x) = (L − x) / L &nbsp;&nbsp;&nbsp; ΣM<sub>A</sub> = 0: &nbsp; η<sub>B</sub>(x) = x / L</div>
+    <p>To są proste na całej długości belki, także na wsporniku (wzory nie zmieniają się, gdy x &gt; L). Linia wpływu reakcji ma 1 nad swoją podporą i 0 nad drugą.
+      Kontrola: η<sub>A</sub> + η<sub>B</sub> = 1 w każdym punkcie, bo dwie reakcje zawsze razem niosą siłę 1.</p>
+    <svg class="ku-fig" viewBox="0 0 640 340" role="img" aria-label="Belka 5 m ze wspornikiem 2 m; linia wpływu R_A od 1 nad A do 0 nad B i do −0,4 na końcu wspornika; linia wpływu R_B od 0 nad A do 1 nad B i do 1,4 na końcu wspornika">
+      <line x1="80" y1="50" x2="570" y2="50" class="ku-fig-beam"/>
+      <path d="M80 50L68 72L92 72Z" class="ku-fig-sup"/>
+      <path d="M430 50L418 72L442 72Z" class="ku-fig-sup"/>
+      <text x="60" y="46" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="450" y="46" class="ku-fig-txt">B</text>
+      <line x1="80" y1="90" x2="570" y2="90" class="ku-fig-dim"/>
+      <line x1="80" y1="84" x2="80" y2="96" class="ku-fig-dim"/>
+      <line x1="430" y1="84" x2="430" y2="96" class="ku-fig-dim"/>
+      <line x1="570" y1="84" x2="570" y2="96" class="ku-fig-dim"/>
+      <text x="255" y="84" text-anchor="middle" class="ku-fig-txt-d">L = 5 m</text>
+      <text x="500" y="84" text-anchor="middle" class="ku-fig-txt-d">c = 2 m</text>
+      <line x1="80" y1="170" x2="570" y2="170" class="ku-fig-dim"/>
+      <path d="M80.0 170L80.0 120.0L430.0 170.0L570.0 190.0L570.0 170Z" class="ku-lw-R"/>
+      <text x="72" y="126" text-anchor="end" class="ku-fig-txt-r">1</text>
+      <text x="578" y="196" class="ku-fig-txt-r">−0,4</text>
+      <text x="250" y="198" text-anchor="middle" class="ku-fig-txt-d">linia wpływu R_A</text>
+      <line x1="80" y1="305" x2="570" y2="305" class="ku-fig-dim"/>
+      <path d="M80.0 305L80.0 305.0L430.0 255.0L570.0 235.0L570.0 305Z" class="ku-lw-R"/>
+      <line x1="430" y1="96" x2="430" y2="255" class="ku-lw-guide"/>
+      <text x="422" y="247" text-anchor="end" class="ku-fig-txt-r">1</text>
+      <text x="578" y="239" class="ku-fig-txt-r">1,4</text>
+      <text x="250" y="331" text-anchor="middle" class="ku-fig-txt-d">linia wpływu R_B</text>
+    </svg>
+
+    <p><b>Linie wpływu siły tnącej i momentu w przekroju k.</b> Przekrój k leży w odległości a od A i b = L − a od B. Gdy siła stoi <i>za</i> k (po prawej),
+      po lewej stronie przekroju działa tylko R<sub>A</sub>; gdy stoi <i>przed</i> k, wygodniej liczyć z prawej strony, gdzie działa tylko R<sub>B</sub>:</p>
+    <div class="eq">siła za k: &nbsp; T<sub>k</sub> = R<sub>A</sub>, &nbsp; M<sub>k</sub> = R<sub>A</sub> · a &nbsp;&nbsp;&nbsp; siła przed k: &nbsp; T<sub>k</sub> = R<sub>A</sub> − 1 = −R<sub>B</sub>, &nbsp; M<sub>k</sub> = R<sub>B</sub> · b</div>
+    <p>Linia wpływu T<sub>k</sub> to więc kawałki linii η<sub>A</sub> i −η<sub>B</sub> połączone w k <b>skokiem o 1</b> (z −a / L na b / L). Linia wpływu M<sub>k</sub>
+      to trójkąt z wierzchołkiem w k o rzędnej a · b / L, przedłużony prostą na wspornik.</p>
+    <svg class="ku-fig" viewBox="0 0 640 335" role="img" aria-label="Przekrój k w odległości 2 m od A. Linia wpływu T_k: od 0 do −0,4 tuż przed k, skok do 0,6 tuż za k, 0 nad B, −0,4 na końcu wspornika. Linia wpływu M_k: trójkąt z rzędną 1,2 m w k, 0 nad podporami, −0,8 m na końcu wspornika">
+      <line x1="80" y1="50" x2="570" y2="50" class="ku-fig-beam"/>
+      <path d="M80 50L68 72L92 72Z" class="ku-fig-sup"/>
+      <path d="M430 50L418 72L442 72Z" class="ku-fig-sup"/>
+      <text x="60" y="46" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="450" y="46" class="ku-fig-txt">B</text>
+      <line x1="220" y1="28" x2="220" y2="320" class="ku-lw-k"/>
+      <text x="226" y="30" class="ku-fig-txt-a">k</text>
+      <line x1="80" y1="90" x2="570" y2="90" class="ku-fig-dim"/>
+      <line x1="80" y1="84" x2="80" y2="96" class="ku-fig-dim"/>
+      <line x1="430" y1="84" x2="430" y2="96" class="ku-fig-dim"/>
+      <line x1="570" y1="84" x2="570" y2="96" class="ku-fig-dim"/>
+      <text x="150" y="84" text-anchor="middle" class="ku-fig-txt-d">a = 2 m</text>
+      <text x="325" y="84" text-anchor="middle" class="ku-fig-txt-d">b = 3 m</text>
+      <text x="500" y="84" text-anchor="middle" class="ku-fig-txt-d">c = 2 m</text>
+      <line x1="80" y1="150" x2="570" y2="150" class="ku-fig-dim"/>
+      <path d="M80.0 150L80.0 150.0L220.0 170.0L220.0 120.0L430.0 150.0L570.0 170.0L570.0 150Z" class="ku-lw-T"/>
+      <text x="212" y="190" text-anchor="end" class="ku-lw-txt-T">−0,4</text>
+      <text x="230" y="112" class="ku-lw-txt-T">0,6</text>
+      <text x="578" y="176" class="ku-lw-txt-T">−0,4</text>
+      <text x="330" y="185" text-anchor="middle" class="ku-fig-txt-d">linia wpływu T_k</text>
+      <line x1="80" y1="280" x2="570" y2="280" class="ku-fig-dim"/>
+      <path d="M80.0 280L80.0 280.0L220.0 232.0L220.0 232.0L430.0 280.0L570.0 312.0L570.0 280Z" class="ku-lw-M"/>
+      <text x="228" y="228" class="ku-lw-txt-M">1,2 m</text>
+      <text x="578" y="318" class="ku-lw-txt-M">−0,8 m</text>
+      <text x="330" y="306" text-anchor="middle" class="ku-fig-txt-d">linia wpływu M_k</text>
+    </svg>
+    <div class="eq">skok T<sub>k</sub>: &nbsp; −a / L = −2 / 5 = −0,4 &nbsp; → &nbsp; b / L = 3 / 5 = 0,6 &nbsp; (różnica 1) &nbsp;&nbsp;&nbsp; wierzchołek M<sub>k</sub>: &nbsp; a · b / L = 2 · 3 / 5 = 1,2 m</div>
+
+    <p><b>Jak liczyć z linii wpływu.</b> Siła skupiona P daje P · η (rzędna pod siłą). Obciążenie ciągłe q na odcinku to suma bardzo wielu małych sił q · dx,
+      więc daje q razy <b>pole Ω pod linią wpływu</b> na tym odcinku (pole ze znakiem: części pod osią odejmujesz). Wszystko razem:</p>
+    <div class="eq">S = Σ P<sub>i</sub> · η<sub>i</sub> + Σ q<sub>j</sub> · Ω<sub>j</sub></div>
+    <svg class="ku-fig" viewBox="0 0 640 290" role="img" aria-label="Belka z obciążeniem q = 4 kN/m na przęśle, siłą 20 kN w x = 3,5 m i siłą 10 kN na końcu wspornika; pod spodem linia wpływu M_k z rzędnymi 0,6 i −0,8 pod siłami i polem Omega pod obciążeniem q">
+      <line x1="80" y1="44" x2="430" y2="44" class="ku-fig-load"/>
+      <line x1="80.0" y1="44" x2="80.0" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="123.8" y1="44" x2="123.8" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="167.5" y1="44" x2="167.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="211.3" y1="44" x2="211.3" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="255.0" y1="44" x2="255.0" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="298.8" y1="44" x2="298.8" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="342.5" y1="44" x2="342.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="386.3" y1="44" x2="386.3" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="430.0" y1="44" x2="430.0" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="90" y="34" class="ku-fig-txt">q = 4 kN/m</text>
+      <line x1="325" y1="8" x2="325" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="333" y="22" class="ku-fig-txt">P₁ = 20 kN</text>
+      <line x1="570" y1="30" x2="570" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="562" y="40" text-anchor="end" class="ku-fig-txt">P₂ = 10 kN</text>
+      <line x1="80" y1="90" x2="570" y2="90" class="ku-fig-beam"/>
+      <path d="M80 90L68 112L92 112Z" class="ku-fig-sup"/>
+      <path d="M430 90L418 112L442 112Z" class="ku-fig-sup"/>
+      <line x1="220" y1="72" x2="220" y2="112" class="ku-lw-k"/>
+      <text x="226" y="128" class="ku-fig-txt-a">k</text>
+      <line x1="80" y1="220" x2="570" y2="220" class="ku-fig-dim"/>
+      <path d="M80.0 220L80.0 220.0L220.0 160.0L220.0 160.0L430.0 220.0L570.0 260.0L570.0 220Z" class="ku-lw-M"/>
+      <path d="M80 220L220 160L430 220Z" class="ku-lw-omega"/>
+      <line x1="325" y1="220" x2="325" y2="190" class="ku-lw-ord"/>
+      <line x1="325" y1="112" x2="325" y2="190" class="ku-lw-guide"/>
+      <line x1="570" y1="220" x2="570" y2="260" class="ku-lw-ord"/>
+      <text x="325" y="244" text-anchor="middle" class="ku-lw-txt-M">η₁ = 0,6</text>
+      <text x="566" y="282" text-anchor="end" class="ku-lw-txt-M">η₂ = −0,8</text>
+      <text x="196" y="208" class="ku-lw-txt-M">Ω</text>
+      <text x="90" y="250" class="ku-fig-txt-d">linia wpływu M_k</text>
+    </svg>
+    <p><b>Najniekorzystniejsze ustawienie.</b> Siłę ruchomą stawiasz nad największą (albo najmniejszą) rzędną, a obciążenie ruchome rozłożone kładziesz tylko tam,
+      gdzie rzędne mają ten znak, który chcesz zwiększyć. Tak z linii wpływu powstaje <b>obwiednia</b>: największe i najmniejsze wartości sił przekrojowych w każdym przekroju.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Belka jak w teorii: A–B 5 m, wspornik 2 m. Wybierz wielkość, przesuń siłę suwakiem albo przeciągnij ją po rysunku, zmień położenie przekroju k.
+      Pod siłą widzisz rzędną η, a wartość wielkości to P · η.</p>
+    <div class="ku-widget">
+      <svg id="ku-m-svg" class="ku-fig ku-w-svg" viewBox="0 0 640 360" role="img" aria-label="Model: belka ze wspornikiem, przesuwana siła P, przekrój k i linia wpływu wybranej wielkości z rzędną pod siłą">
+        <line x1="80" y1="70" x2="570" y2="70" class="ku-fig-beam"/>
+        <path d="M80 70L68 92L92 92Z" class="ku-fig-sup"/>
+        <line x1="60" y1="92" x2="100" y2="92" class="ku-lw-ground"/>
+        <path d="M430 70L418 92L442 92Z" class="ku-fig-sup"/>
+        <line x1="414" y1="98" x2="446" y2="98" class="ku-lw-ground"/>
+        <text x="80" y="116" text-anchor="middle" class="ku-fig-txt">A</text>
+        <text x="430" y="116" text-anchor="middle" class="ku-fig-txt">B</text>
+        <line id="ku-m-k" x1="220" y1="40" x2="220" y2="100" class="ku-lw-k"/>
+        <text id="ku-m-ktxt" x="226" y="114" class="ku-fig-txt-a">k</text>
+        <line id="ku-m-force" x1="325" y1="14" x2="325" y2="62" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+        <text id="ku-m-ptxt" x="335" y="30" class="ku-fig-txt">P = 20 kN</text>
+        <text id="ku-m-etatxt" x="80" y="150" class="ku-fig-txt-a">η = 0,60 m, M_k = P · η = 12,00 kNm</text>
+        <line x1="80" y1="230" x2="570" y2="230" class="ku-fig-dim"/>
+        <path id="ku-m-lw" d="M80.0 230L80.0 230.0L220.0 170.0L220.0 170.0L430.0 230.0L570.0 270.0L570.0 230Z" class="ku-lw-M"/>
+        <line id="ku-m-ord" x1="325" y1="230" x2="325" y2="200" class="ku-lw-ord"/>
+        <circle id="ku-m-dot" cx="325" cy="200" r="6" class="ku-lw-dot"/>
+        <text id="ku-m-name" x="570" y="352" text-anchor="end" class="ku-fig-txt-d">linia wpływu M_k [m]</text>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Wielkość (R_A, R_B, T_k, M_k) <b id="ku-m-kout">M_k</b><input id="ku-m-kind" type="range" min="0" max="3" step="1" value="3"></label>
+        <label>Położenie siły x <b id="ku-m-xout">3,5 m</b><input id="ku-m-x" type="range" min="0" max="7" step="0.1" value="3.5"></label>
+        <label>Przekrój k: a <b id="ku-m-aout">2,0 m</b><input id="ku-m-a" type="range" min="0.5" max="4.5" step="0.5" value="2"></label>
+        <label>Siła P <b id="ku-m-pout">20 kN</b><input id="ku-m-p" type="range" min="5" max="50" step="5" value="20"></label>
+      </div>
+      <div class="eq" id="ku-m-eq1"></div>
+      <div class="eq" id="ku-m-eq2"></div>
+      <div class="eq" id="ku-m-eq3"></div>
+      <p class="ku-w-hint" id="ku-m-hint"></p>
+    </div>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Belka swobodnie podparta: podpora nieprzesuwna A w x = 0, przesuwna B w x = 5 m, wspornik do x = 7 m. Obciążenie: q = 4 kN/m na przęśle A–B, siła
+      P<sub>1</sub> = 20 kN w x = 3,5 m i P<sub>2</sub> = 10 kN na końcu wspornika. Wyznacz linie wpływu R<sub>A</sub>, R<sub>B</sub>, T<sub>k</sub> i M<sub>k</sub>
+      dla przekroju k w x = 2 m, policz z nich te wielkości i sprawdź wynik równaniami równowagi. Na koniec znajdź największy i najmniejszy M<sub>k</sub>
+      od samej siły ruchomej 20 kN.</p>
+    <svg class="ku-fig" viewBox="0 0 640 180" role="img" aria-label="Przykład: belka A–B 5 m ze wspornikiem 2 m, q = 4 kN/m na przęśle, P1 = 20 kN w x = 3,5 m, P2 = 10 kN na końcu wspornika, przekrój k w x = 2 m">
+      <line x1="80" y1="44" x2="430" y2="44" class="ku-fig-load"/>
+      <line x1="80.0" y1="44" x2="80.0" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="123.8" y1="44" x2="123.8" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="167.5" y1="44" x2="167.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="211.3" y1="44" x2="211.3" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="255.0" y1="44" x2="255.0" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="298.8" y1="44" x2="298.8" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="342.5" y1="44" x2="342.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="386.3" y1="44" x2="386.3" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="430.0" y1="44" x2="430.0" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="90" y="34" class="ku-fig-txt">q = 4 kN/m</text>
+      <line x1="325" y1="8" x2="325" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="333" y="22" class="ku-fig-txt">P₁ = 20 kN</text>
+      <line x1="570" y1="30" x2="570" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="562" y="40" text-anchor="end" class="ku-fig-txt">P₂ = 10 kN</text>
+      <line x1="80" y1="90" x2="570" y2="90" class="ku-fig-beam"/>
+      <path d="M80 90L68 112L92 112Z" class="ku-fig-sup"/>
+      <line x1="60" y1="112" x2="100" y2="112" class="ku-lw-ground"/>
+      <path d="M430 90L418 112L442 112Z" class="ku-fig-sup"/>
+      <line x1="414" y1="118" x2="446" y2="118" class="ku-lw-ground"/>
+      <text x="60" y="86" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="450" y="112" class="ku-fig-txt">B</text>
+      <line x1="220" y1="72" x2="220" y2="112" class="ku-lw-k"/>
+      <text x="226" y="112" class="ku-fig-txt-a">k</text>
+      <line x1="80" y1="146" x2="570" y2="146" class="ku-fig-dim"/>
+      <line x1="80" y1="140" x2="80" y2="152" class="ku-fig-dim"/>
+      <line x1="220" y1="140" x2="220" y2="152" class="ku-fig-dim"/>
+      <line x1="325" y1="140" x2="325" y2="152" class="ku-fig-dim"/>
+      <line x1="430" y1="140" x2="430" y2="152" class="ku-fig-dim"/>
+      <line x1="570" y1="140" x2="570" y2="152" class="ku-fig-dim"/>
+      <text x="150" y="170" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="272.5" y="170" text-anchor="middle" class="ku-fig-txt-d">1,5 m</text>
+      <text x="377.5" y="170" text-anchor="middle" class="ku-fig-txt-d">1,5 m</text>
+      <text x="500" y="170" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Linie wpływu reakcji i rzędne pod siłami</div>
+      <p>Po co: każda wielkość to suma P · η, więc najpierw potrzebne są rzędne pod siłami. L = 5 m, siły w x = 3,5 m i x = 7 m (na wsporniku).</p>
+      <div class="eq">η<sub>A</sub>(x) = (L − x) / L: &nbsp; η<sub>A</sub>(3,5) = (5 − 3,5) / 5 = 1,5 / 5 = <b>0,3</b>, &nbsp; η<sub>A</sub>(7) = (5 − 7) / 5 = −2 / 5 = <b>−0,4</b></div>
+      <div class="eq">η<sub>B</sub>(x) = x / L: &nbsp; η<sub>B</sub>(3,5) = 3,5 / 5 = <b>0,7</b>, &nbsp; η<sub>B</sub>(7) = 7 / 5 = <b>1,4</b></div>
+      <p>Kontrola: η<sub>A</sub> + η<sub>B</sub> = 0,3 + 0,7 = 1 ✓ oraz −0,4 + 1,4 = 1 ✓.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Linie wpływu T<sub>k</sub> i M<sub>k</sub> i rzędne pod siłami</div>
+      <p>Po co: obie siły stoją za przekrojem k (x &gt; a = 2 m), więc bierzemy gałąź „siła za k”: T<sub>k</sub> = R<sub>A</sub>, M<sub>k</sub> = R<sub>A</sub> · a.
+        a = 2 m, b = L − a = 3 m.</p>
+      <div class="eq">η<sub>T</sub> = η<sub>A</sub>: &nbsp; η<sub>T</sub>(3,5) = <b>0,3</b>, &nbsp; η<sub>T</sub>(7) = <b>−0,4</b> &nbsp;&nbsp; (skok w k: z −a / L = −0,4 na b / L = 0,6)</div>
+      <div class="eq">η<sub>M</sub> = a · η<sub>A</sub>: &nbsp; η<sub>M</sub>(3,5) = 2 · 0,3 = <b>0,6 m</b>, &nbsp; η<sub>M</sub>(7) = 2 · (−0,4) = <b>−0,8 m</b> &nbsp;&nbsp; (wierzchołek: a · b / L = 2 · 3 / 5 = 1,2 m)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Pola pod liniami wpływu na odcinku z obciążeniem q</div>
+      <p>Po co: q działa na przęśle od x = 0 do x = 5 m, więc potrzebne jest pole Ω pod każdą linią wpływu na tym odcinku. Wszystkie kawałki to trójkąty.</p>
+      <div class="eq">Ω<sub>A</sub> = ½ · 5 · 1 = <b>2,5 m</b>, &nbsp;&nbsp; Ω<sub>B</sub> = ½ · 5 · 1 = <b>2,5 m</b></div>
+      <div class="eq">Ω<sub>T</sub> = −½ · 2 · 0,4 + ½ · 3 · 0,6 = −0,4 + 0,9 = <b>0,5 m</b> &nbsp; (trójkąt przed k jest pod osią)</div>
+      <div class="eq">Ω<sub>M</sub> = ½ · 5 · 1,2 = <b>3,0 m²</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Wartości: S = P<sub>1</sub> · η<sub>1</sub> + P<sub>2</sub> · η<sub>2</sub> + q · Ω</div>
+      <p>Po co: to szukane wielkości. Każdy wiersz tabeli to jedna wielkość, kolumny to wkład każdego obciążenia.</p>
+      <table class="calc ku-table">
+        <tr><th>wielkość</th><th>P<sub>1</sub> · η<sub>1</sub></th><th>P<sub>2</sub> · η<sub>2</sub></th><th>q · Ω</th><th>suma</th></tr>
+        <tr><td>R<sub>A</sub> [kN]</td><td>20 · 0,3 = 6</td><td>10 · (−0,4) = −4</td><td>4 · 2,5 = 10</td><td><b>12</b></td></tr>
+        <tr><td>R<sub>B</sub> [kN]</td><td>20 · 0,7 = 14</td><td>10 · 1,4 = 14</td><td>4 · 2,5 = 10</td><td><b>38</b></td></tr>
+        <tr><td>T<sub>k</sub> [kN]</td><td>20 · 0,3 = 6</td><td>10 · (−0,4) = −4</td><td>4 · 0,5 = 2</td><td><b>4</b></td></tr>
+        <tr><td>M<sub>k</sub> [kNm]</td><td>20 · 0,6 = 12</td><td>10 · (−0,8) = −8</td><td>4 · 3,0 = 12</td><td><b>16</b></td></tr>
+      </table>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Kontrola równaniami równowagi</div>
+      <p>Po co: linie wpływu to tylko inny sposób liczenia, więc zwykła statyka musi dać to samo. Wypadkowa q: 4 · 5 = 20 kN w x = 2,5 m.</p>
+      <div class="eq">ΣM<sub>B</sub> = 0: &nbsp; R<sub>A</sub> · 5 − 20 · 1,5 − 20 · 2,5 + 10 · 2 = 0 &nbsp; ⇒ &nbsp; R<sub>A</sub> = (30 + 50 − 20) / 5 = 60 / 5 = 12 kN ✓</div>
+      <div class="eq">ΣY = 0: &nbsp; R<sub>B</sub> = 20 + 20 + 10 − 12 = 38 kN ✓</div>
+      <div class="eq">z lewej strony k: &nbsp; T<sub>k</sub> = R<sub>A</sub> − q · 2 = 12 − 8 = 4 kN ✓, &nbsp; M<sub>k</sub> = R<sub>A</sub> · 2 − q · 2 · 1 = 24 − 8 = 16 kNm ✓</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 6. Najniekorzystniejsze ustawienie siły ruchomej 20 kN</div>
+      <p>Po co: tak szuka się obwiedni. Siłę stawiamy nad największą i nad najmniejszą rzędną linii wpływu M<sub>k</sub>.</p>
+      <div class="eq">max M<sub>k</sub> = 20 · 1,2 = <b>24 kNm</b> &nbsp; (siła w samym przekroju k)</div>
+      <div class="eq">min M<sub>k</sub> = 20 · (−0,8) = <b>−16 kNm</b> &nbsp; (siła na końcu wspornika: włókna górne w k rozciągane)</div>
+    </div>
+
+    <p class="ku-answer"><b>Wynik:</b> R<sub>A</sub> = 12 kN, R<sub>B</sub> = 38 kN, T<sub>k</sub> = 4 kN, M<sub>k</sub> = 16 kNm; od samej siły ruchomej 20 kN
+      M<sub>k</sub> zmienia się od −16 kNm do 24 kNm.</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Linia wpływu pomylona z wykresem M.</b> Rzędna linii wpływu M<sub>k</sub> pod punktem x to moment <i>w przekroju k</i>, gdy siła stoi w x, a nie moment w punkcie x.</li>
+      <li><b>Linia urwana na podporze.</b> Na wsporniku linia wpływu idzie dalej tą samą prostą. Stąd ujemne R<sub>A</sub>, T<sub>k</sub> i M<sub>k</sub> od siły na wsporniku.</li>
+      <li><b>Zgubiony skok T<sub>k</sub>.</b> Linia wpływu siły tnącej ma w k skok o 1: −a / L tuż przed k i b / L tuż za k. Siła dokładnie w k wymaga powiedzenia, po której stronie stoi.</li>
+      <li><b>Pole bez znaku.</b> Przy obciążeniu ciągłym liczysz pole ze znakiem: część linii pod osią odejmujesz. I tylko na odcinku, na którym q naprawdę leży.</li>
+      <li><b>Jednostki rzędnych M<sub>k</sub>.</b> Rzędna ma jednostkę m, pole Ω ma m². Dopiero P · η daje kNm, a q · Ω też kNm.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Otwórz stronę <a href="statyka-lab.html">Belka</a> i wybierz schemat „Swobodnie podparta + q”. Ustaw długość L = 7 m, potem podporę B (przesuwną) w x = 5;
+      obciążenie ciągłe „q od” = 4, „q do” = 4, „x od” = 0, „x do” = 5; przyciskiem „+ siła” dodaj P = 20 kN w x = 3,5 i P = 10 kN w x = 7. Reakcje powinny wyjść
+      12 i 38 kN, a odczyt pod kursorem w x = 2 m: T = 4 kN, M = 16 kNm. Potem usuń obciążenie ciągłe i drugą siłę, zmień pierwszą na 1 kN i przesuwaj ją po belce:
+      reakcja R<sub>A</sub> przy każdym położeniu to rzędna linii wpływu z rysunku wyżej.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Belka: podpora nieprzesuwna A w x = 0, przesuwna B w x = 4 m, wspornik do x = 5 m. Obciążenie: q = 5 kN/m na przęśle A–B, P<sub>1</sub> = 16 kN w x = 3 m,
+      P<sub>2</sub> = 8 kN na końcu wspornika. Przekrój k w x = 1,5 m. Z linii wpływu policz R<sub>A</sub>, R<sub>B</sub>, T<sub>k</sub> i M<sub>k</sub>.</p>
+    <svg class="ku-fig" viewBox="0 0 640 180" role="img" aria-label="Zadanie: belka A–B 4 m ze wspornikiem 1 m, q = 5 kN/m na przęśle, P1 = 16 kN w x = 3 m, P2 = 8 kN na końcu wspornika, przekrój k w x = 1,5 m">
+      <!-- 90 px na 1 m: A w x = 80, B w x = 440, koniec wspornika w x = 530 -->
+      <line x1="80" y1="44" x2="440" y2="44" class="ku-fig-load"/>
+      <line x1="80" y1="44" x2="80" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="116" y1="44" x2="116" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="152" y1="44" x2="152" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="188" y1="44" x2="188" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="224" y1="44" x2="224" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="260" y1="44" x2="260" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="296" y1="44" x2="296" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="332" y1="44" x2="332" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="368" y1="44" x2="368" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="404" y1="44" x2="404" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="440" y1="44" x2="440" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="90" y="34" class="ku-fig-txt">q = 5 kN/m</text>
+      <line x1="350" y1="8" x2="350" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="358" y="22" class="ku-fig-txt">P₁ = 16 kN</text>
+      <line x1="530" y1="30" x2="530" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="540" y="40" class="ku-fig-txt">P₂ = 8 kN</text>
+      <line x1="80" y1="90" x2="530" y2="90" class="ku-fig-beam"/>
+      <path d="M80 90L68 112L92 112Z" class="ku-fig-sup"/>
+      <line x1="60" y1="112" x2="100" y2="112" class="ku-lw-ground"/>
+      <path d="M440 90L428 112L452 112Z" class="ku-fig-sup"/>
+      <line x1="424" y1="118" x2="456" y2="118" class="ku-lw-ground"/>
+      <text x="60" y="86" text-anchor="end" class="ku-fig-txt">A</text>
+      <text x="460" y="112" class="ku-fig-txt">B</text>
+      <line x1="215" y1="72" x2="215" y2="112" class="ku-lw-k"/>
+      <text x="221" y="112" class="ku-fig-txt-a">k</text>
+      <line x1="80" y1="146" x2="530" y2="146" class="ku-fig-dim"/>
+      <line x1="80" y1="140" x2="80" y2="152" class="ku-fig-dim"/>
+      <line x1="215" y1="140" x2="215" y2="152" class="ku-fig-dim"/>
+      <line x1="350" y1="140" x2="350" y2="152" class="ku-fig-dim"/>
+      <line x1="440" y1="140" x2="440" y2="152" class="ku-fig-dim"/>
+      <line x1="530" y1="140" x2="530" y2="152" class="ku-fig-dim"/>
+      <text x="147.5" y="170" text-anchor="middle" class="ku-fig-txt-d">1,5 m</text>
+      <text x="282.5" y="170" text-anchor="middle" class="ku-fig-txt-d">1,5 m</text>
+      <text x="395" y="170" text-anchor="middle" class="ku-fig-txt-d">1 m</text>
+      <text x="485" y="170" text-anchor="middle" class="ku-fig-txt-d">1 m</text>
+    </svg>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Sprawdź: rzędne pod siłami (siła na wsporniku daje ujemne η_A), pole pod linią T_k ze znakiem, wierzchołek M_k = a · b / L = 1,5 · 2,5 / 4. Potem zajrzyj do rozwiązania.">
+      <label>R<sub>A</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="12" data-tol="0.05" data-name="R_A" aria-label="Twoja reakcja R_A w kN"> kN</label>
+      <label>R<sub>B</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="32" data-tol="0.05" data-name="R_B" aria-label="Twoja reakcja R_B w kN"> kN</label>
+      <label>T<sub>k</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="4.5" data-tol="0.05" data-name="T_k" aria-label="Twoja siła tnąca w przekroju k w kN"> kN</label>
+      <label>M<sub>k</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="12.375" data-tol="0.05" data-name="M_k" aria-label="Twój moment w przekroju k w kNm"> kNm</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">L = 4 m, a = 1,5 m, b = 2,5 m. Rzędne R<sub>A</sub>: η<sub>A</sub>(3) = (4 − 3) / 4 = 0,25, &nbsp; η<sub>A</sub>(5) = (4 − 5) / 4 = −0,25, &nbsp; Ω<sub>A</sub> = ½ · 4 · 1 = 2</div>
+      <div class="eq">R<sub>A</sub> = 16 · 0,25 + 8 · (−0,25) + 5 · 2 = 4 − 2 + 10 &nbsp; ⇒ &nbsp; <b>R<sub>A</sub> = 12 kN</b></div>
+      <div class="eq">η<sub>B</sub>(3) = 3 / 4 = 0,75, &nbsp; η<sub>B</sub>(5) = 5 / 4 = 1,25, &nbsp; Ω<sub>B</sub> = 2: &nbsp; R<sub>B</sub> = 16 · 0,75 + 8 · 1,25 + 5 · 2 = 12 + 10 + 10 &nbsp; ⇒ &nbsp; <b>R<sub>B</sub> = 32 kN</b></div>
+      <div class="eq">T<sub>k</sub>: obie siły za k, więc η<sub>T</sub> = η<sub>A</sub>; skok w k z −1,5 / 4 = −0,375 na 2,5 / 4 = 0,625; &nbsp; Ω<sub>T</sub> = −½ · 1,5 · 0,375 + ½ · 2,5 · 0,625 = −0,28125 + 0,78125 = 0,5</div>
+      <div class="eq">T<sub>k</sub> = 16 · 0,25 + 8 · (−0,25) + 5 · 0,5 = 4 − 2 + 2,5 &nbsp; ⇒ &nbsp; <b>T<sub>k</sub> = 4,5 kN</b></div>
+      <div class="eq">M<sub>k</sub>: η<sub>M</sub> = a · η<sub>A</sub>: &nbsp; η<sub>M</sub>(3) = 1,5 · 0,25 = 0,375 m, &nbsp; η<sub>M</sub>(5) = 1,5 · (−0,25) = −0,375 m, &nbsp; wierzchołek 1,5 · 2,5 / 4 = 0,9375 m, &nbsp; Ω<sub>M</sub> = ½ · 4 · 0,9375 = 1,875 m²</div>
+      <div class="eq">M<sub>k</sub> = 16 · 0,375 + 8 · (−0,375) + 5 · 1,875 = 6 − 3 + 9,375 &nbsp; ⇒ &nbsp; <b>M<sub>k</sub> = 12,375 kNm</b></div>
+      <div class="eq">Kontrola: ΣM<sub>B</sub>: R<sub>A</sub> · 4 = 16 · 1 + 20 · 2 − 8 · 1 = 48 ⇒ 12 kN ✓; &nbsp; T<sub>k</sub> = 12 − 5 · 1,5 = 4,5 kN ✓; &nbsp; M<sub>k</sub> = 12 · 1,5 − 5 · 1,5 · 0,75 = 18 − 5,625 = 12,375 kNm ✓</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Linie wpływu są w karcie przedmiotu Mechanika budowli (semestr 3): na wykładzie „Linie wpływu dla układów statycznie wyznaczalnych” (egzamin pisemny), na ćwiczeniach
+      laboratoryjnych „Wyznaczenie linii wpływu; zastosowanie linii wpływu” (zaliczenie pisemne), a w projekcie „Wyznaczenie linii wpływu dla układów prętowych oraz obwiedni
+      sił przekrojowych” (oddanie i obrona).</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-3-8.html">← 3.8 Wyboczenie pręta ściskanego</a><a href="kurs.html">Plan kursu</a><a href="kurs-3-10.html">3.10 Przemieszczenia metodą pracy wirtualnej →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna, Wytrzymałość materiałów I i II oraz Mechanika budowli, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-3-9.js — lekcja 3.9 „Linie wpływu w belce statycznie wyznaczalnej”: linie wpływu R_A, R_B, T_k i M_k
+// belki swobodnie podpartej ze wspornikiem, wartość wielkości od sił skupionych (P · η) i od obciążenia ciągłego (q · Ω),
+// animacja „siła 1 jedzie po belce” i model z suwakami.
+// Wczytywany po kurs.js (korzysta ze StatykaKurs). Czyste funkcje na górze są testowane w tests/kurs-3-9.test.js.
+// Belka: podpora A (nieprzesuwna) w x = 0, podpora B (przesuwna) w x = L, wspornik do x = L + c, przekrój k w x = a.
+// Znaki: reakcja dodatnia w górę, T dodatnia, gdy siły po lewej stronie przekroju dają wypadkową w górę,
+// M dodatni rozciąga dół. Linię wpływu rysujemy jak wykres funkcji: rzędne dodatnie w górę.
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+
+  // ---------- czyste funkcje ----------
+  const KINDS = ['RA', 'RB', 'Tk', 'Mk'];
+  const NAMES = { RA: 'R_A', RB: 'R_B', Tk: 'T_k', Mk: 'M_k' };
+
+  // Rzędna linii wpływu η(x): wartość wielkości `kind`, gdy w punkcie x stoi siła 1 skierowana w dół.
+  // g = { L, c, a }. Dla T_k w samym przekroju (x = a) side = 'L' daje wartość tuż przed k, inaczej tuż za k.
+  function eta(kind, x, g, side) {
+    const L = g.L, a = g.a;
+    const RA = (L - x) / L, RB = x / L;
+    const left = x < a - 1e-12 || (Math.abs(x - a) <= 1e-12 && side === 'L');
+    if (kind === 'RA') return RA;
+    if (kind === 'RB') return RB;
+    if (kind === 'Tk') return left ? -RB : RA;          // siła przed k: T = R_A − 1 = −R_B; siła za k: T = R_A
+    if (kind === 'Mk') return left ? RB * (L - a) : RA * a; // siła przed k: liczymy z prawej strony (R_B · (L − a))
+    throw new Error('nieznana wielkość ' + kind);
+  }
+  // Punkty załamania linii wpływu [x, η] od x = 0 do x = L + c (T_k ma w k dwa punkty: skok o 1)
+  function points(kind, g) {
+    const end = g.L + g.c, xs = kind === 'RA' || kind === 'RB' ? [0, g.L, end] : [0, g.a, g.a, g.L, end];
+    return xs.map((x, i) => [x, eta(kind, x, g, kind === 'Tk' && i === 1 ? 'L' : 'R')]);
+  }
+  // Pole pod linią wpływu na odcinku [x1, x2] (Ω, ze znakiem). Linia jest łamana, więc liczymy trapezy.
+  function area(kind, g, x1, x2) {
+    const pts = points(kind, g);
+    let s = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [xa, ya] = pts[i], [xb, yb] = pts[i + 1];
+      const lo = Math.max(xa, x1), hi = Math.min(xb, x2);
+      if (hi - lo <= 1e-12) continue;
+      const f = (x) => ya + (yb - ya) * (x - xa) / (xb - xa);
+      s += (f(lo) + f(hi)) / 2 * (hi - lo);
+    }
+    return s;
+  }
+  // Wartość wielkości od obciążenia: S = Σ P_i · η_i + Σ q_j · Ω_j.  loads = { P: [{ x, P }], q: [{ x1, x2, q }] }
+  function value(kind, g, loads) {
+    const terms = [];
+    for (const p of loads.P || []) { const e = eta(kind, p.x, g, 'R'); terms.push({ type: 'P', x: p.x, F: p.P, eta: e, v: p.P * e }); }
+    for (const q of loads.q || []) { const o = area(kind, g, q.x1, q.x2); terms.push({ type: 'q', x1: q.x1, x2: q.x2, F: q.q, omega: o, v: q.q * o }); }
+    return { terms, total: terms.reduce((s, t) => s + t.v, 0) };
+  }
+  // Skrajne wartości od jednej siły ruchomej P: największa i najmniejsza rzędna razy P
+  function extremes(kind, g, P) {
+    const e = points(kind, g).map((p) => p[1]);
+    return { max: P * Math.max(...e), min: P * Math.min(...e) };
+  }
+
+  // Dane przykładu i zadania z lekcji
+  const EX = { g: { L: 5, c: 2, a: 2 }, loads: { P: [{ x: 3.5, P: 20 }, { x: 7, P: 10 }], q: [{ x1: 0, x2: 5, q: 4 }] } };
+  const TASK = { g: { L: 4, c: 1, a: 1.5 }, loads: { P: [{ x: 3, P: 16 }, { x: 5, P: 8 }], q: [{ x1: 0, x2: 4, q: 5 }] } };
+
+  // Rysunki: x [m] → px = 80 + 70·x (belka 7 m od 80 do 570 px)
+  const X0 = 80, KX = 70;
+  const px = (x) => X0 + KX * x;
+  // Ścieżka wypełnionej linii wpływu: od osi (y0) po punktach i z powrotem do osi; ky = px na jednostkę η
+  function lwPath(kind, g, y0, ky) {
+    const pts = points(kind, g).map(([x, e]) => px(x).toFixed(1) + ' ' + (y0 - ky * e).toFixed(1));
+    return 'M' + px(0).toFixed(1) + ' ' + y0 + 'L' + pts.join('L') + 'L' + px(g.L + g.c).toFixed(1) + ' ' + y0 + 'Z';
+  }
+
+  // Animacja: siła 1 jedzie od A (x = 0) do końca wspornika (x = 7 m) w czasie 1,5–9,5 s; pod belką rośnie linia wpływu R_A.
+  const AG = { L: 5, c: 2, a: 2 };
+  const ANIM_END = 12;
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const x = (AG.L + AG.c) * c((t - 1.5) / 8);
+    return {
+      x, RA: eta('RA', x, AG), RB: eta('RB', x, AG),
+      forceOp: c((t - 0.8) / 0.4),
+      valOp: c((t - 9.8) / 0.5),
+      stage: t < 1.5 ? 0 : x < AG.L ? 1 : t < 9.8 ? 2 : 3,
+    };
+  }
+
+  globalThis.StatykaKurs39 = { KINDS, NAMES, eta, points, area, value, extremes, EX, TASK, px, lwPath, animState, AG, ANIM_END };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+
+  // ---------- animacja ----------
+  // Belka y = 80; reakcje: grot przy y = 108 (pod podporą), 52 px na jednostkę; linia wpływu: oś y = 250, 60 px na jednostkę.
+  const RY = 108, RK = 52, LY = 250, LK = 60;
+  // strzałka reakcji: dodatnia w górę (grot przy podporze), ujemna w dół (grot pod spodem)
+  function reaction(line, xpx, R) {
+    if (R >= 0) set(line, { x1: xpx, x2: xpx, y1: (RY + RK * R).toFixed(1), y2: RY });
+    else set(line, { x1: xpx, x2: xpx, y1: RY, y2: (RY - RK * R).toFixed(1) });
+    line.setAttribute('visibility', Math.abs(R) < 0.02 ? 'hidden' : 'visible');
+  }
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 6, stills: [1, 5, 9, ANIM_END],
+    captions: [
+      'Belka z podporami A i B w rozstawie 5 m i wspornikiem 2 m. Po belce pojedzie siła P = 1 (bez jednostki). Pod spodem rysujemy, ile wynosi reakcja R_A przy każdym położeniu siły.',
+      'Siła nad A: całą przejmuje podpora A, R_A = 1. Im dalej w prawo, tym R_A mniejsza, i to liniowo: R_A = (5 − x) / 5. Nad podporą B jest R_A = 0, bo całą siłę bierze B.',
+      'Siła na wsporniku: belka obraca się wokół B jak dźwignia i nad A chce się podnieść. Podpora A musi ją ciągnąć w dół, więc R_A < 0. Na końcu wspornika R_A = (5 − 7) / 5 = −0,4.',
+      'Gotowe: to jest linia wpływu R_A. Rzędna η pod siłą mówi, ile wynosi R_A od siły 1. Od siły P reakcja wynosi P · η, np. P = 20 kN w x = 3,5 m daje R_A = 20 · 0,3 = 6 kN.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const s = animState(t), X = px(s.x);
+      set(el('ku-a-force'), { x1: X.toFixed(1), x2: X.toFixed(1), opacity: s.forceOp });
+      set(el('ku-a-ptxt'), { x: (X + 10).toFixed(1), opacity: s.forceOp });
+      reaction(el('ku-a-ra'), px(0), s.RA);
+      reaction(el('ku-a-rb'), px(AG.L), s.RB);
+      el('ku-a-ra').setAttribute('opacity', s.forceOp);
+      el('ku-a-rb').setAttribute('opacity', s.forceOp);
+      el('ku-a-ratxt').textContent = 'R_A = ' + fmt(s.RA, 2);
+      el('ku-a-rbtxt').textContent = 'R_B = ' + fmt(s.RB, 2);
+      set(el('ku-a-ratxt'), { opacity: s.forceOp }); set(el('ku-a-rbtxt'), { opacity: s.forceOp });
+      // linia wpływu narysowana do bieżącego położenia siły
+      const pts = [[0, 1]];
+      if (s.x > AG.L) pts.push([AG.L, 0]);
+      pts.push([s.x, s.RA]);
+      el('ku-a-trace').setAttribute('d', 'M' + pts.map(([x, e]) => px(x).toFixed(1) + ' ' + (LY - LK * e).toFixed(1)).join('L'));
+      set(el('ku-a-trace'), { opacity: s.forceOp });
+      set(el('ku-a-dot'), { cx: X.toFixed(1), cy: (LY - LK * s.RA).toFixed(1), opacity: s.forceOp });
+      set(el('ku-a-ord'), { x1: X.toFixed(1), x2: X.toFixed(1), y2: (LY - LK * s.RA).toFixed(1), opacity: s.forceOp });
+      set(el('ku-a-vals'), { opacity: s.valOp });
+    },
+  });
+
+  // ---------- model ----------
+  // Belka y = 70 od 80 do 570 px; linia wpływu: oś y = 230, 50 px na jednostkę η.
+  const MG = { L: 5, c: 2 }, MY = 230, MK = 50;
+  const sK = el('ku-m-kind'), sX = el('ku-m-x'), sA = el('ku-m-a'), sP = el('ku-m-p');
+  const CLS = { RA: 'ku-lw-R', RB: 'ku-lw-R', Tk: 'ku-lw-T', Mk: 'ku-lw-M' };
+  const UNIT = { RA: '', RB: '', Tk: '', Mk: ' m' };       // rzędna M_k ma wymiar długości (kNm na 1 kN)
+  const SUNIT = { RA: 'kN', RB: 'kN', Tk: 'kN', Mk: 'kNm' };
+  function formula(kind, g) {
+    const L = fmt(g.L, 0), a = fmt(g.a, 1), La = fmt(g.L - g.a, 1);
+    if (kind === 'RA') return 'η<sub>A</sub>(x) = (L − x) / L = (' + L + ' − x) / ' + L + ' &nbsp; (na całej belce, także na wsporniku)';
+    if (kind === 'RB') return 'η<sub>B</sub>(x) = x / L = x / ' + L + ' &nbsp; (na całej belce, także na wsporniku)';
+    if (kind === 'Tk') return 'siła przed k (x &lt; ' + a + '): η = −x / ' + L + ', &nbsp; siła za k (x &gt; ' + a + '): η = (' + L + ' − x) / ' + L + ' &nbsp; (skok o 1 w przekroju k)';
+    return 'siła przed k (x ≤ ' + a + '): η = x · ' + La + ' / ' + L + ', &nbsp; siła za k (x ≥ ' + a + '): η = (' + L + ' − x) · ' + a + ' / ' + L + ' &nbsp; (największa w k: a · b / L)';
+  }
+  function etaText(kind, x, g) {
+    const L = fmt(g.L, 0), a = fmt(g.a, 1), La = fmt(g.L - g.a, 1), xs = fmt(x, 1), e = eta(kind, x, g, 'R');
+    if (kind === 'RA') return '(' + L + ' − ' + xs + ') / ' + L;
+    if (kind === 'RB') return xs + ' / ' + L;
+    if (kind === 'Tk') return x < g.a - 1e-9 ? '−' + xs + ' / ' + L : '(' + L + ' − ' + xs + ') / ' + L;
+    return x <= g.a + 1e-9 ? xs + ' · ' + La + ' / ' + L : '(' + L + ' − ' + xs + ') · ' + a + ' / ' + L;
+  }
+  K.drag(el('ku-m-svg'), (x) => {
+    const v = Math.max(0, Math.min(7, Math.round((x - X0) / KX * 10) / 10));
+    sX.value = v; drawModel();
+  });
+  function drawModel() {
+    const kind = KINDS[parseInt(sK.value, 10)], x = parseFloat(sX.value), a = parseFloat(sA.value), P = parseFloat(sP.value);
+    const g = { L: MG.L, c: MG.c, a }, X = px(x);
+    const atK = kind === 'Tk' && Math.abs(x - a) < 1e-9;
+    const e = eta(kind, x, g, atK ? 'L' : 'R'), eR = eta(kind, x, g, 'R');
+    // przekrój k (tylko dla T_k i M_k)
+    const showK = kind === 'Tk' || kind === 'Mk';
+    set(el('ku-m-k'), { x1: px(a).toFixed(1), x2: px(a).toFixed(1), visibility: showK ? 'visible' : 'hidden' });
+    set(el('ku-m-ktxt'), { x: (px(a) + 6).toFixed(1), visibility: showK ? 'visible' : 'hidden' });
+    // siła
+    set(el('ku-m-force'), { x1: X.toFixed(1), x2: X.toFixed(1) });
+    const pt = el('ku-m-ptxt');
+    pt.textContent = 'P = ' + fmt(P, 0) + ' kN';
+    set(pt, x > 4.5 ? { x: (X - 10).toFixed(1), 'text-anchor': 'end' } : { x: (X + 10).toFixed(1), 'text-anchor': 'start' });
+    // linia wpływu, rzędna pod siłą
+    const lw = el('ku-m-lw');
+    lw.setAttribute('d', lwPath(kind, g, MY, MK));
+    lw.setAttribute('class', CLS[kind]);
+    set(el('ku-m-ord'), { x1: X.toFixed(1), x2: X.toFixed(1), y2: (MY - MK * e).toFixed(1) });
+    set(el('ku-m-dot'), { cx: X.toFixed(1), cy: (MY - MK * e).toFixed(1) });
+    el('ku-m-etatxt').textContent = 'η = ' + fmt(e, 2) + UNIT[kind] + (atK ? ' albo ' + fmt(eR, 2) : '') + ', ' + NAMES[kind] + ' = P · η = ' + fmt(P * e, 2) + ' ' + SUNIT[kind];
+    el('ku-m-name').textContent = 'linia wpływu ' + NAMES[kind] + (kind === 'Mk' ? ' [m]' : '');
+    // suwaki i równania
+    el('ku-m-kout').textContent = NAMES[kind];
+    el('ku-m-xout').textContent = fmt(x, 1) + ' m';
+    el('ku-m-aout').textContent = fmt(a, 1) + ' m';
+    el('ku-m-pout').textContent = fmt(P, 0) + ' kN';
+    el('ku-m-eq1').innerHTML = formula(kind, g);
+    el('ku-m-eq2').innerHTML = 'η(' + fmt(x, 1) + ') = ' + etaText(kind, x, g) + ' = <b>' + fmt(eR, 3) + UNIT[kind] + '</b>'
+      + (atK ? ' &nbsp; (siła dokładnie w k: tuż przed k η = ' + fmt(e, 3) + ', tuż za k η = ' + fmt(eR, 3) + ')' : '');
+    el('ku-m-eq3').innerHTML = NAMES[kind].replace('_', '<sub>') + '</sub> = P · η = ' + fmt(P, 0) + ' · ' + fmt(e, 3) + ' = <b>' + fmt(P * e, 2) + ' ' + SUNIT[kind] + '</b>';
+    const ex = extremes(kind, g, P);
+    let hint;
+    if (x > MG.L + 1e-9 && e < 0) hint = 'Siła na wsporniku: belka podnosi się nad A, więc wartość ' + NAMES[kind] + ' wychodzi ujemna. Na wsporniku linia wpływu przedłuża prostą z przęsła.';
+    else if (atK) hint = 'Siła stoi dokładnie w przekroju k: siła tnąca ma tu skok o P, więc T_k tuż przed k i tuż za k różnią się o ' + fmt(P, 0) + ' kN.';
+    else if (Math.abs(e) < 1e-9) hint = 'Rzędna jest zero: siła w tym miejscu w ogóle nie zmienia ' + NAMES[kind] + ' (stoi nad podporą albo w punkcie zerowym linii).';
+    else hint = 'Siła P = ' + fmt(P, 0) + ' kN może dać ' + NAMES[kind] + ' od ' + fmt(ex.min, 2) + ' do ' + fmt(ex.max, 2) + ' ' + SUNIT[kind] + '. Najwięcej daje w miejscu największej rzędnej'
+      + (kind === 'Mk' ? ' (w samym przekroju k).' : kind === 'Tk' ? ' (tuż za przekrojem k).' : kind === 'RA' ? ' (nad podporą A).' : ' (na końcu wspornika).');
+    el('ku-m-hint').textContent = hint;
+  }
+  [sK, sX, sA, sP].forEach((inp) => inp.addEventListener('input', drawModel));
+  drawModel();
+})();
+
+</script>
+</body>
+</html>

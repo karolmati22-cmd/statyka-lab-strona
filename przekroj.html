@@ -11,11 +11,15 @@
 /* ---------- kolory (jasny motyw) ---------- */
 :root {
   color-scheme: light;
-  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  /* przegląd 2026-12-17: muted, accent, warn i ok przyciemnione, bo w jasnym motywie tekst miał kontrast poniżej 4,5:1
+     (np. szare podpisy 3,1:1, biały napis na niebieskim przycisku 4,4:1); kolory wykresów T/M/w/N bez zmian */
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #636b7c;
   --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
-  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --accent: #1f6bc7; --accent-bg: #e8f0fc;
   --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
-  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  /* ciemniejsze odcienie kolorów wykresów tylko do NAPISÓW (wypełnienia i linie zostają w --T/--M/--w/--N) */
+  --T-text: #117a55; --M-text: #bd4a17; --w-text: #1f6bc7; --N-text: #8a5f00;
+  --warn: #b83030; --warn-bg: #fdeaea; --ok: #087a08; --ok-bg: #e6f5e6;
   --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
 }
 /* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
@@ -26,6 +30,7 @@
     --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
     --accent: #3987e5; --accent-bg: #1b2a40;
     --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
     --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
   }
@@ -37,6 +42,7 @@
   --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
   --accent: #3987e5; --accent-bg: #1b2a40;
   --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
   --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
 }
@@ -207,6 +213,13 @@ table.react td:first-child { color: var(--ink-2); }
 .pill-text-react { fill: #fff; }
 .pill-load { fill: var(--load); stroke: var(--load); }
 .pill-text-load { fill: var(--card); }
+/* układ podstawowy metody sił na dużym rysunku ramy: niewiadome X_i w kolorze wyróżnienia, usunięte więzy wyszarzone */
+.fmx { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.fmx-head { fill: var(--accent); }
+.pill-fmx { fill: var(--accent); stroke: var(--accent); }
+.pill-text-fmx { fill: #fff; }
+.hinge-fmx { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+.fm-gone { opacity: .28; }
 .lbl { font-size: 12.5px; fill: var(--ink); }
 .lbl.muted { fill: var(--muted); font-size: 11.5px; }
 .lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
@@ -284,7 +297,7 @@ table.react td:first-child { color: var(--ink-2); }
 .axis-head { fill: var(--muted); opacity: .7; }
 /* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
 .cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
-.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cax-text { fill: var(--M-text); font-size: 13px; font-weight: 600; font-style: italic; }
 .cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
 .pax { stroke: var(--react); stroke-width: 1.8; }
 .pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
@@ -425,6 +438,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-tool { background: var(--accent-bg); color: var(--accent); }
 .ku-table { margin: 8px 0; }
 .ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+/* tabelka szersza niż telefon przewija się w bok we własnym pudełku, zamiast rozpychać całą stronę
+   (display: block robi z tabeli przewijany kontener; komórki dalej układają się jak w tabeli) */
+.ku-card table.calc { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
 .ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
 .ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
@@ -474,6 +490,51 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-card p.ku-ok { background: var(--ok-bg); }
 .ku-card p.ku-bad { background: var(--warn-bg); }
 @media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+/* przekrój: nachodzące figury, linie pomocnicze wymiarów, koło Mohra */
+.sfig.sfig-warn { stroke: var(--warn); stroke-width: 2.4; }
+.sec-overlap { margin: 0 0 8px; }
+.dim-ext { stroke: var(--ink-2); stroke-width: .8; opacity: .6; }
+.mohr-svg { display: block; max-width: 100%; height: auto; margin: 8px 0; }
+.mohr-svg .m-ax { stroke: var(--muted); stroke-width: 1; }
+.mohr-svg .m-head { fill: var(--muted); }
+.mohr-svg .m-circle { fill: none; stroke: var(--react); stroke-width: 1.8; }
+.mohr-svg .m-dia { stroke: var(--react); stroke-width: 1.1; stroke-dasharray: 5 3; }
+.mohr-svg .m-pt { fill: var(--react); }
+.mohr-svg .m-xy { fill: var(--card); stroke: var(--react); stroke-width: 2; }
+.mohr-svg .m-c { fill: var(--M); }
+.mohr-svg .m-arc { fill: none; stroke: var(--M); stroke-width: 1.4; }
+.mohr-svg .m-txt { font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.mohr-svg .m-txt.muted { fill: var(--muted); font-weight: 400; font-size: 11px; }
+.mohr-svg .m-it { font-style: italic; }
+.mohr-svg .m-arc-text, .mohr-svg .m-c-text { fill: var(--M-text); }
+.mohr-svg .m-xy-text { fill: var(--react); }
+
+/* ---------- telefon: większe pola dotyku (przegląd 2026-12-17) ----------
+   Na ekranie dotykowym palec potrzebuje celu wysokiego na ok. 32 px i więcej; na komputerze nic się nie zmienia. */
+@media (max-width: 720px) {
+  /* mniejsze marginesy boczne, żeby pasek pięciu stron mieścił się na 375 px (wcześniej „Kurs” był ucięty) */
+  .head-inner { padding: 12px 14px; }
+  .presets-bar { padding: 10px 14px 0; }
+  main { padding: 12px 14px 24px; }
+  .pages { height: 36px; max-width: 100%; overflow-x: auto; }
+  .pages a { padding: 0 10px; flex: none; }
+  .chip { min-height: 34px; }
+  .ghost, .add, .linkbtn, .kr-play, .ku-btn { min-height: 34px; }
+  .seg, .field, .kr-check, .kr-loadbox select, .kr-ed-lbl select { height: 34px; }
+  .kr-ed-tools .seg button { height: 34px; }
+  .chk { height: 34px; }
+  .del { width: 34px; height: 34px; margin-top: 0; }
+  .item { grid-template-columns: 22px minmax(0, 1fr) 34px; }
+  .item.item-noico { grid-template-columns: minmax(0, 1fr) 34px; }
+  .step summary { padding: 8px 0; }
+  /* wiersz obliczeń zawija się zamiast chować koniec (np. „✓” kontroli) za paskiem przewijania */
+  .eq { white-space: normal; }
+  .step-body { padding-left: 8px; }
+  .ku-details summary { padding: 6px 0; }
+  .ku-lnav a { display: inline-block; padding: 6px 0; }
+  .ku-check input { min-height: 34px; }
+  input[type="range"] { height: 28px; }
+}
 </style>
 </head>
 <body>
@@ -524,6 +585,16 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     semi    { x, y, r, dir }          półkole, (x, y) = środek średnicy, dir: wypukłość 'g' w górę, 'd' w dół, 'l' w lewo, 'p' w prawo
     quarter { x, y, r, corner }       ćwierć koła, (x, y) = środek koła (naroże figury), corner jak w trójkącie
     custom  { x, y, A, Ix, Iy, Ixy }  kształtownik z tablic: (x, y) = jego środek ciężkości, momenty względem jego własnych osi
+    upn     { x, y, size, dir }       ceownik UPN z katalogu: (x, y) = lewy dolny narożnik obrysu,
+                                      dir: w którą stronę otwarty: 'p' w prawo [, 'l' w lewo ], 'g' w górę, 'd' w dół
+    angle   { x, y, size, corner }    kątownik równoramienny L z katalogu: (x, y) = zewnętrzne naroże (piętka),
+                                      corner jak w trójkącie: gdzie leży piętka
+    poly    { x, y, pts }             dowolny wielokąt: pts = [[u, v], ...] wierzchołki po kolei wzdłuż obrysu, liczone
+                                      od punktu (x, y); kierunek obiegu dowolny (pole bierzemy z wartością bezwzględną)
+
+  Ceownik i kątownik: pole i momenty liczymy z WYMIARÓW (obrys wielokąta, wzory Greena w polygonProps).
+  Pomijamy promienie zaokrągleń i pochylenie półek ceownika (półki o stałej grubości t_f), więc wynik
+  różni się od tablic o kilka procent. To uczciwsze niż wpisywanie A, I z pamięci.
 
   Plik to zwykły skrypt; eksport przez globalThis.StatykaSection.
 */
@@ -533,6 +604,23 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
   const CORNERS = { ld: [1, 1], pd: [-1, 1], lg: [1, -1], pg: [-1, -1] };
   const CORNER_NAMES = { ld: 'lewy dolny', pd: 'prawy dolny', lg: 'lewy górny', pg: 'prawy górny' };
   const DIR_NAMES = { g: 'w górę', d: 'w dół', l: 'w lewo', p: 'w prawo' };
+  const OPEN_NAMES = { p: 'otwarty w prawo [', l: 'otwarty w lewo ]', g: 'otwarty w górę', d: 'otwarty w dół' };
+
+  // Ceowniki UPN (PN-EN 10279): [h, b, t_w, t_f] w mm. DO SPRAWDZENIA W TABLICACH: wymiary wpisane z pamięci.
+  // t_f to średnia grubość pochylonej półki; rysujemy półkę o stałej grubości t_f.
+  const UPN = {
+    80: [80, 45, 6, 8], 100: [100, 50, 6, 8.5], 120: [120, 55, 7, 9], 140: [140, 60, 7, 10],
+    160: [160, 65, 7.5, 10.5], 180: [180, 70, 8, 11], 200: [200, 75, 8.5, 11.5], 220: [220, 80, 9, 12.5],
+    240: [240, 85, 9.5, 13], 260: [260, 90, 10, 14], 280: [280, 95, 10, 15], 300: [300, 100, 10, 16],
+  };
+  // Kątowniki równoramienne L b×t: [b, t] w mm. Wymiary wynikają z samej nazwy kształtownika, więc są pewne.
+  const ANGLES = {
+    '40x4': [40, 4], '45x5': [45, 5], '50x5': [50, 5], '50x6': [50, 6], '60x6': [60, 6], '70x7': [70, 7],
+    '80x8': [80, 8], '80x10': [80, 10], '90x9': [90, 9], '100x10': [100, 10], '100x12': [100, 12],
+    '120x12': [120, 12], '150x15': [150, 15],
+  };
+  // nazwa do wyświetlania: "UPN 200", "L 100×10"
+  const profileName = (f) => (f.type === 'upn' ? `UPN ${f.size}` : `L ${String(f.size).replace('x', '×')}`);
   // odległość środka ciężkości półkola od średnicy (i ćwierćkola od obu promieni): 4r/(3π)
   const arcCentroid = (r) => 4 * r / (3 * PI);
 
@@ -576,6 +664,21 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       if (!pos(f.A, f.Ix, f.Iy) || !isFinite(f.Ixy)) return null;
       return { A: f.A, xc: f.x, yc: f.y, Ix: f.Ix, Iy: f.Iy, Ixy: f.Ixy };
     }
+    if (f.type === 'upn' || f.type === 'angle' || f.type === 'poly') {
+      const o = outline(f); // ceownik, kątownik i wielokąt: wszystko z obrysu (wzory Greena)
+      if (!o) return null;
+      if (f.type === 'poly' && !(polygonProps(o).A > 1e-9)) return null; // wierzchołki na jednej prostej: pole zerowe
+      const g = polygonProps(o);
+      return { A: g.A, xc: g.xc, yc: g.yc, Ix: g.Ix, Iy: g.Iy, Ixy: g.Ixy };
+    }
+    return null;
+  }
+
+  // Wymiary kształtownika z katalogu w cm albo null, gdy rozmiaru nie ma w katalogu.
+  // UPN: { h, b, tw, tf }, kątownik: { b, t }.
+  function profileDims(f) {
+    if (f.type === 'upn' && UPN[f.size]) { const [h, b, tw, tf] = UPN[f.size]; return { h: h / 10, b: b / 10, tw: tw / 10, tf: tf / 10 }; }
+    if (f.type === 'angle' && ANGLES[f.size]) { const [b, t] = ANGLES[f.size]; return { b: b / 10, t: t / 10 }; }
     return null;
   }
 
@@ -588,7 +691,62 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     if (f.type === 'circle') return arc(0, 2 * PI, f.d / 2, n).slice(0, -1);
     if (f.type === 'semi') { const a0 = { g: 0, l: PI / 2, d: PI, p: -PI / 2 }[f.dir] || 0; return arc(a0, a0 + PI, f.r, Math.round(n / 2)); }
     if (f.type === 'quarter') { const a0 = { ld: 0, pd: PI / 2, pg: PI, lg: 3 * PI / 2 }[f.corner] || 0; return [[f.x, f.y], ...arc(a0, a0 + PI / 2, f.r, Math.round(n / 4))]; }
+    if (f.type === 'upn') {
+      const d = profileDims(f); if (!d || !OPEN_NAMES[f.dir] || !isFinite(f.x) || !isFinite(f.y)) return null;
+      const { h, b, tw, tf } = d;
+      // obrys "[" w lokalnym układzie (u w prawo, v w górę): środnik po lewej, półki u dołu i u góry
+      const loc = [[0, 0], [b, 0], [b, tf], [tw, tf], [tw, h - tf], [b, h - tf], [b, h], [0, h]];
+      // obrót/odbicie do wybranego ułożenia; (x, y) zostaje lewym dolnym narożnikiem obrysu
+      const map = { p: ([u, v]) => [u, v], l: ([u, v]) => [b - u, v], g: ([u, v]) => [v, u], d: ([u, v]) => [v, b - u] }[f.dir];
+      return loc.map((q) => { const [u, v] = map(q); return [f.x + u, f.y + v]; });
+    }
+    if (f.type === 'angle') {
+      const d = profileDims(f); if (!d || !CORNERS[f.corner] || !isFinite(f.x) || !isFinite(f.y)) return null;
+      const [sx, sy] = CORNERS[f.corner], { b, t } = d;
+      // "L" od piętki: ramię poziome i pionowe o długości b i grubości t
+      return [[0, 0], [b, 0], [b, t], [t, t], [t, b], [0, b]].map(([u, v]) => [f.x + sx * u, f.y + sy * v]);
+    }
+    if (f.type === 'poly') {
+      // wielokąt: wierzchołki pts są liczone od punktu (x, y), więc przeciąganie zmienia tylko x, y
+      if (!Array.isArray(f.pts) || f.pts.length < 3 || !isFinite(f.x) || !isFinite(f.y)) return null;
+      if (f.pts.some((p) => !isFinite(p[0]) || !isFinite(p[1]))) return null;
+      return f.pts.map(([u, v]) => [f.x + u, f.y + v]);
+    }
     return null; // custom: kształtu nie znamy
+  }
+
+  // Lista wierzchołków z pola tekstowego: jedna linia = jeden wierzchołek "x; y" (albo "x y"), przecinek dziesiętny wolno.
+  // Zwraca { pts: [[x, y], ...], bad: [numery linii (od 1), których nie dało się odczytać] }. Puste linie pomijamy.
+  function parsePoints(text) {
+    const pts = [], bad = [];
+    String(text || '').split(/\r?\n/).forEach((ln, k) => {
+      const s = ln.trim(); if (!s) return;
+      const parts = (s.indexOf(';') >= 0 ? s.split(';') : s.split(/\s+/)).map((t) => t.trim().replace(',', '.')).filter((t) => t !== '');
+      const nums = parts.map(Number);
+      if (nums.length === 2 && nums.every((v) => Number.isFinite(v))) pts.push(nums); else bad.push(k + 1);
+    });
+    return { pts, bad };
+  }
+
+  // Czy obrys przecina sam siebie: szukamy dwóch NIESĄSIEDNICH boków, które się krzyżują.
+  // Bok k łączy wierzchołek k z k+1 (ostatni z pierwszym). Zwraca { i, j } (numery boków od 1) albo null.
+  // Sprawdzamy krzyżowanie "na wylot" (znak iloczynu wektorowego); samo dotknięcie wierzchołkiem nie jest zgłaszane.
+  function selfIntersection(pts) {
+    const n = pts ? pts.length : 0;
+    if (n < 4) return null; // trójkąt nie może przeciąć sam siebie
+    const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-9);
+    const eps = 1e-12 * size * size; // próg na zero numeryczne
+    const opposite = (u, v) => (u > eps && v < -eps) || (u < -eps && v > eps);
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue; // pierwszy i ostatni bok też są sąsiednie
+        const a = pts[i], b = pts[(i + 1) % n], c = pts[j], d = pts[(j + 1) % n];
+        if (opposite(cross(a, b, c), cross(a, b, d)) && opposite(cross(c, d, a), cross(c, d, b))) return { i: i + 1, j: j + 1 };
+      }
+    }
+    return null;
   }
 
   // Charakterystyki dowolnego wielokąta ze wzorów Greena (całka po obrysie). Niezależna droga obliczeń, używana w testach.
@@ -608,6 +766,54 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     return { A, xc, yc, Ix: Ix - A * yc * yc, Iy: Iy - A * xc * xc, Ixy: Ixy - A * xc * yc };
   }
 
+  // Czy punkt (x, y) leży wewnątrz wielokąta (metoda promienia: liczymy, ile boków przecina półprosta w prawo).
+  function pointInPolygon(x, y, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  // Nachodzące na siebie figury PEŁNE (otwory pomijamy). Wspólna część liczy się wtedy w polu dwa razy.
+  // Sposób: (1) czy prostokąty otaczające się przecinają, (2) jeśli tak, próbkujemy ich wspólny prostokąt siatką
+  // n × n punktów i liczymy punkty leżące w obu figurach. Pole wspólne jest więc przybliżone.
+  // Zwraca listę { i, j, area, inner } (numery figur od 1); inner = numer figury leżącej całkiem w drugiej albo null.
+  // Kształtownik "custom" nie ma obrysu, więc go nie sprawdzamy.
+  function findOverlaps(figures, n) {
+    n = n || 60;
+    const solid = [];
+    (figures || []).forEach((f, k) => {
+      if (f.hole) return;
+      const p = figureProps(f), o = p && outline(f, 72);
+      if (!o) return;
+      const xs = o.map((q) => q[0]), ys = o.map((q) => q[1]);
+      solid.push({ no: k + 1, o, A: p.A, xmin: Math.min(...xs), xmax: Math.max(...xs), ymin: Math.min(...ys), ymax: Math.max(...ys) });
+    });
+    const out = [];
+    for (let a = 0; a < solid.length; a++) {
+      for (let b = a + 1; b < solid.length; b++) {
+        const P = solid[a], Q = solid[b];
+        const x0 = Math.max(P.xmin, Q.xmin), x1 = Math.min(P.xmax, Q.xmax), y0 = Math.max(P.ymin, Q.ymin), y1 = Math.min(P.ymax, Q.ymax);
+        if (x1 - x0 <= 1e-9 || y1 - y0 <= 1e-9) continue; // prostokąty otaczające się nie przecinają (albo tylko stykają)
+        const dx = (x1 - x0) / n, dy = (y1 - y0) / n;
+        let cnt = 0;
+        // punkty przesunięte o "nieokrągłe" ułamki kratki, żeby nie trafiały dokładnie na wspólny bok dwóch figur
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            const x = x0 + (i + 0.382) * dx, y = y0 + (j + 0.271) * dy; // suma ułamków nie może być całkowita (przekątna kratki)
+            if (pointInPolygon(x, y, P.o) && pointInPolygon(x, y, Q.o)) cnt++;
+          }
+        }
+        const area = cnt * dx * dy, small = P.A <= Q.A ? P : Q;
+        if (area <= 0.003 * small.A) continue; // pojedyncze punkty na styku to nie nachodzenie
+        out.push({ i: P.no, j: Q.no, area, inner: area >= 0.97 * small.A ? small.no : null });
+      }
+    }
+    return out;
+  }
+
   // Momenty i kierunki główne z momentów środkowych. phi = kąt osi 1 (I_max) od osi x, dodatni przeciwnie do wskazówek zegara, w radianach.
   function principal(Ix, Iy, Ixy) {
     const avg = (Ix + Iy) / 2, R = Math.hypot((Ix - Iy) / 2, Ixy);
@@ -623,12 +829,25 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     const parts = [];
     for (let i = 0; i < figures.length; i++) {
       const p = figureProps(figures[i]);
-      if (!p) return { ok: false, reason: `Figura ${i + 1}: wymiary muszą być liczbami większymi od zera.` };
+      if (!p) {
+        const f = figures[i], si = f.type === 'poly' && selfIntersection(outline(f));
+        return { ok: false, reason: si ? `Figura ${i + 1} (wielokąt): boki ${si.i} i ${si.j} przecinają się, a części pola się znoszą. Podaj wierzchołki po kolei wzdłuż obrysu.`
+          : f.type === 'poly' ? `Figura ${i + 1} (wielokąt): potrzebne co najmniej 3 wierzchołki, które nie leżą na jednej prostej.`
+            : `Figura ${i + 1}: wymiary muszą być liczbami większymi od zera.` };
+      }
       parts.push(Object.assign({ s: figures[i].hole ? -1 : 1, idx: i + 1 }, p));
     }
+    // wielokąt przecinający sam siebie daje bezsensowne liczby; gdy coś wyjdzie ujemne, mówimy o nim zamiast o otworach
+    const crossed = () => {
+      for (let i = 0; i < figures.length; i++) {
+        const si = figures[i].type === 'poly' && selfIntersection(outline(figures[i]));
+        if (si) return `Figura ${i + 1} (wielokąt): boki ${si.i} i ${si.j} przecinają się, więc wyniki nie mają sensu. Podaj wierzchołki po kolei wzdłuż obrysu.`;
+      }
+      return null;
+    };
     let A = 0, Sx = 0, Sy = 0;
     for (const p of parts) { A += p.s * p.A; Sx += p.s * p.A * p.yc; Sy += p.s * p.A * p.xc; }
-    if (A <= 1e-9) return { ok: false, reason: 'Pole przekroju wyszło zerowe albo ujemne: otwory są większe niż materiał.' };
+    if (A <= 1e-9) return { ok: false, reason: crossed() || 'Pole przekroju wyszło zerowe albo ujemne: otwory są większe niż materiał.' };
     const xc = Sy / A, yc = Sx / A;
     // twierdzenie Steinera: przeniesienie z osi własnych figury na osie środkowe całego przekroju
     let Ix = 0, Iy = 0, Ixy = 0;
@@ -637,7 +856,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       p.IxS = p.Ix + p.A * p.dy * p.dy; p.IyS = p.Iy + p.A * p.dx * p.dx; p.IxyS = p.Ixy + p.A * p.dx * p.dy;
       Ix += p.s * p.IxS; Iy += p.s * p.IyS; Ixy += p.s * p.IxyS;
     }
-    if (Ix <= 0 || Iy <= 0) return { ok: false, reason: 'Moment bezwładności wyszedł ujemny: otwór wystaje poza materiał.' };
+    if (Ix <= 0 || Iy <= 0) return { ok: false, reason: crossed() || 'Moment bezwładności wyszedł ujemny: otwór wystaje poza materiał.' };
     const pr = principal(Ix, Iy, Ixy);
     // skrajne włókna (do wskaźników W) z obrysów figur pełnych; kształtownik z tablic nie ma obrysu, więc wtedy W pomijamy
     let bbox = { xmin: Infinity, xmax: -Infinity, ymin: Infinity, ymax: -Infinity };
@@ -656,7 +875,8 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     return out;
   }
 
-  globalThis.StatykaSection = { sectionProps, figureProps, outline, polygonProps, principal, arcCentroid, CORNERS, CORNER_NAMES, DIR_NAMES };
+  globalThis.StatykaSection = { sectionProps, figureProps, outline, polygonProps, principal, arcCentroid, findOverlaps, pointInPolygon,
+    parsePoints, selfIntersection, profileDims, profileName, UPN, ANGLES, CORNERS, CORNER_NAMES, DIR_NAMES, OPEN_NAMES };
 })();
 
 </script>
@@ -667,7 +887,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
   2. momenty statyczne i środek ciężkości całości (z tabelką),
   3. momenty bezwładności figur względem ich własnych osi,
   4. twierdzenie Steinera → momenty środkowe I_xc, I_yc, I_xcyc (z tabelką),
-  5. kierunki i momenty główne,
+  5. kierunki i momenty główne, z kołem Mohra (rysunek SVG),
   6. promienie bezwładności i wskaźniki wytrzymałości.
 
   Zasada rozpisywania: wzór na literach = podstawienie liczb = wartości pośrednie = wynik, plus zdanie "po co".
@@ -743,6 +963,56 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       d.Ix = ['r⁴·(π/16 − 4/(9π))', `${fmt(f.r)}⁴·0.05488`, `${r4}·0.05488`]; d.Iy = d.Ix;
       d.Ixy = [`${g.s}r⁴·(4/(9π) − 1/8)`, `${g.s}${fmt(f.r)}⁴·0.01647`, `${g.s}${r4}·0.01647`];
       d.IxyNote = `Ćwiartka nie ma osi symetrii równoległej do osi układu, więc I<sub>xy</sub> ≠ 0. Znak: ${g.why}.`;
+    } else if (f.type === 'upn') {
+      const k = S.profileDims(f);
+      d.name = `ceownik ${S.profileName(f)}, ${S.OPEN_NAMES[f.dir]} (h = ${fmt(k.h)}, b = ${fmt(k.b)}, t<sub>w</sub> = ${fmt(k.tw)}, t<sub>f</sub> = ${fmt(k.tf)} cm)`;
+      d.note = `Lewy dolny narożnik obrysu w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Wymiary z katalogu (do sprawdzenia w tablicach). Pomijamy zaokrąglenia i pochylenie półek: półka ma stałą grubość t<sub>f</sub>, dlatego A i I różnią się od tablic o kilka procent. Środek ciężkości i momenty liczy program z obrysu ceownika, co daje to samo, co podział na trzy prostokąty (środnik i dwie półki) i twierdzenie Steinera jak w kroku 4.`;
+      d.A = ['2·b·t<sub>f</sub> + (h − 2·t<sub>f</sub>)·t<sub>w</sub>', `2·${fmt(k.b)}·${fmt(k.tf)} + (${fmt(k.h)} − 2·${fmt(k.tf)})·${fmt(k.tw)}`, `${fmt(2 * k.b * k.tf, 3)} + ${fmt((k.h - 2 * k.tf) * k.tw, 3)}`];
+      d.src = 'z obrysu ceownika';
+      d.IxyNote = 'ceownik ma oś symetrii (przez środek środnika, prostopadle do niego), więc iloczyny x·y po obu jej stronach znoszą się';
+    } else if (f.type === 'angle') {
+      const k = S.profileDims(f), [sx, sy] = S.CORNERS[f.corner], g = devSign(sx, sy);
+      const e = (k.b * k.b + k.b * k.t - k.t * k.t) / (2 * (2 * k.b - k.t));
+      d.name = `kątownik równoramienny ${S.profileName(f)} (b = ${fmt(k.b)}, t = ${fmt(k.t)} cm, piętka: ${S.CORNER_NAMES[f.corner]})`;
+      d.note = `Piętka (zewnętrzne naroże) w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Pomijamy zaokrąglenia, więc A i I różnią się od tablic o kilka procent. Środek ciężkości leży na przekątnej, w odległości e = (b² + b·t − t²) / (2·(2b − t)) = (${fmt(k.b)}² + ${fmt(k.b)}·${fmt(k.t)} − ${fmt(k.t)}²) / (2·(2·${fmt(k.b)} − ${fmt(k.t)})) = ${f3(e)} cm od obu zewnętrznych krawędzi. Momenty liczy program z obrysu, co daje to samo, co podział na dwa prostokąty b × t i (b − t) × t i twierdzenie Steinera jak w kroku 4.`;
+      d.A = ['2·b·t − t²', `2·${fmt(k.b)}·${fmt(k.t)} − ${fmt(k.t)}²`, `${fmt(2 * k.b * k.t, 3)} − ${fmt(k.t * k.t, 3)}`];
+      d.xc = [`x<sub>p</sub> ${pm(sx)} e`, `${par(f.x)} ${pm(sx)} ${f3(e)}`]; d.yc = [`y<sub>p</sub> ${pm(sy)} e`, `${par(f.y)} ${pm(sy)} ${f3(e)}`];
+      d.src = 'z obrysu kątownika';
+      d.Ixy = [];
+      d.IxyNote = `Kątownik nie ma osi symetrii równoległej do osi układu (jego oś symetrii to przekątna pod 45°), więc I<sub>xy</sub> ≠ 0. Znak: ${g.why}.`;
+    } else if (f.type === 'poly') {
+      // Wielokąt: wzory Greena (całka po obrysie zamieniona na sumę po bokach). Bok i łączy wierzchołek i z i+1.
+      const o = S.outline(f), n = o.length;
+      const rows = o.map((a, k) => {
+        const b = o[(k + 1) % n], c = a[0] * b[1] - b[0] * a[1];
+        return { k: k + 1, a, b, c, cx: c * (a[0] + b[0]), cy: c * (a[1] + b[1]),
+          jx: c * (a[1] * a[1] + a[1] * b[1] + b[1] * b[1]), jy: c * (a[0] * a[0] + a[0] * b[0] + b[0] * b[0]),
+          jxy: c * (a[0] * b[1] + 2 * a[0] * a[1] + 2 * b[0] * b[1] + b[0] * a[1]) };
+      });
+      const tot = (key) => rows.reduce((s, r) => s + r[key], 0);
+      const Sc = tot('c'), Scx = tot('cx'), Scy = tot('cy'), sg = Sc < 0 ? -1 : 1;
+      const k1 = sg < 0 ? '(−1)·' : ''; // przy obiegu zgodnym z zegarem wszystkie sumy mają przeciwny znak
+      const Jx = sg * tot('jx') / 12, Jy = sg * tot('jy') / 12, Jxy = sg * tot('jxy') / 24;
+      const pt = (q) => `(${fmt(q[0])}; ${fmt(q[1])})`;
+      d.name = `wielokąt o ${n} wierzchołkach`;
+      d.note = `Wierzchołki liczone od punktu (${fmt(f.x)}; ${fmt(f.y)}), w układzie x, y: ${o.map(pt).join(', ')}. Dla dowolnego wielokąta nie ma jednego wzoru z tablic, ale pole, środek ciężkości i momenty da się policzyć z samych wierzchołków <b>wzorami Greena</b>: całka po polu zamienia się w sumę po bokach. Dla boku od wierzchołka i do i+1 liczymy c<sub>i</sub> = x<sub>i</sub>·y<sub>i+1</sub> − x<sub>i+1</sub>·y<sub>i</sub> (podwojone pole trójkąta: początek układu i ten bok), a ostatni bok wraca do wierzchołka 1.`
+        + (sg < 0 ? ` Suma c<sub>i</sub> wyszła ujemna (${fmt(Sc)}): wierzchołki są podane zgodnie z ruchem wskazówek zegara. Wtedy wszystkie sumy zmieniają znak, więc mnożymy je przez (−1). Pole zawsze bierzemy dodatnie.` : ' Suma c<sub>i</sub> wyszła dodatnia: wierzchołki są podane przeciwnie do ruchu wskazówek zegara.');
+      d.green1 = table(['bok i', '(x<sub>i</sub>; y<sub>i</sub>)', '(x<sub>i+1</sub>; y<sub>i+1</sub>)', 'c<sub>i</sub> [cm²]', 'c<sub>i</sub>·(x<sub>i</sub> + x<sub>i+1</sub>)', 'c<sub>i</sub>·(y<sub>i</sub> + y<sub>i+1</sub>)'],
+        rows.map((r) => [String(r.k), pt(r.a), pt(r.b), fmt(r.c), fmt(r.cx), fmt(r.cy)]), ['Σ', '', '', `<b>${fmt(Sc)}</b>`, `<b>${fmt(Scx)}</b>`, `<b>${fmt(Scy)}</b>`])
+        + hint(`Przykład dla boku 1: c₁ = ${par(rows[0].a[0])}·${par(rows[0].b[1])} − ${par(rows[0].b[0])}·${par(rows[0].a[1])} = ${fmt(rows[0].c)} cm². Środek ciężkości wielokąta: x<sub>s</sub> = Σc<sub>i</sub>·(x<sub>i</sub> + x<sub>i+1</sub>) / (3·Σc<sub>i</sub>), bo moment statyczny to Σc·(x<sub>i</sub> + x<sub>i+1</sub>)/6, a pole Σc/2 (znak obiegu skraca się w ilorazie).`);
+      d.A = [`${k1}Σc<sub>i</sub> / 2`, `${k1}${par(Sc)} / 2`];
+      d.xc = ['Σc<sub>i</sub>·(x<sub>i</sub> + x<sub>i+1</sub>) / (3·Σc<sub>i</sub>)', `${par(Scx)} / (3·${par(Sc)})`];
+      d.yc = ['Σc<sub>i</sub>·(y<sub>i</sub> + y<sub>i+1</sub>) / (3·Σc<sub>i</sub>)', `${par(Scy)} / (3·${par(Sc)})`];
+      d.green3 = hint('Momenty wielokąta liczymy dwuetapowo. Najpierw wzorami Greena względem osi x, y UKŁADU (J<sub>x</sub>, J<sub>y</sub>, J<sub>xy</sub>), potem przenosimy je na własne osie środkowe figury twierdzeniem Steinera „w drugą stronę”: I = J − A·(odległość)².')
+        + table(['bok i', 'c<sub>i</sub>', 'c<sub>i</sub>·(y<sub>i</sub>² + y<sub>i</sub>y<sub>i+1</sub> + y<sub>i+1</sub>²)', 'c<sub>i</sub>·(x<sub>i</sub>² + x<sub>i</sub>x<sub>i+1</sub> + x<sub>i+1</sub>²)', 'c<sub>i</sub>·(x<sub>i</sub>y<sub>i+1</sub> + 2x<sub>i</sub>y<sub>i</sub> + 2x<sub>i+1</sub>y<sub>i+1</sub> + x<sub>i+1</sub>y<sub>i</sub>)'],
+          rows.map((r) => [String(r.k), fmt(r.c), fmt(r.jx), fmt(r.jy), fmt(r.jxy)]), ['Σ', fmt(Sc), `<b>${fmt(tot('jx'))}</b>`, `<b>${fmt(tot('jy'))}</b>`, `<b>${fmt(tot('jxy'))}</b>`])
+        + eq(`J<sub>x</sub> = ${k1}Σ(…)/12 = ${k1}${par(tot('jx'))} / 12 = <b>${fmt(Jx)} cm⁴</b>`)
+        + eq(`J<sub>y</sub> = ${k1}Σ(…)/12 = ${k1}${par(tot('jy'))} / 12 = <b>${fmt(Jy)} cm⁴</b>`)
+        + eq(`J<sub>xy</sub> = ${k1}Σ(…)/24 = ${k1}${par(tot('jxy'))} / 24 = <b>${fmt(Jxy)} cm⁴</b>`);
+      d.Ix = ['J<sub>x</sub> − A·y<sub>s</sub>²', `${fmt(Jx)} − ${fmt(p.A)}·${par(p.yc, 3)}²`, `${fmt(Jx)} − ${fmt(p.A * p.yc * p.yc)}`];
+      d.Iy = ['J<sub>y</sub> − A·x<sub>s</sub>²', `${fmt(Jy)} − ${fmt(p.A)}·${par(p.xc, 3)}²`, `${fmt(Jy)} − ${fmt(p.A * p.xc * p.xc)}`];
+      d.Ixy = ['J<sub>xy</sub> − A·x<sub>s</sub>·y<sub>s</sub>', `${par(Jxy)} − ${fmt(p.A)}·${par(p.xc, 3)}·${par(p.yc, 3)}`, `${par(Jxy)} − ${par(p.A * p.xc * p.yc)}`];
+      d.IxyNote = `x<sub>s</sub>, y<sub>s</sub> to środek ciężkości wielokąta z kroku 1. Wielokąt w ogólności nie ma osi symetrii równoległej do osi układu, więc I<sub>xy</sub> może być różne od zera (wychodzi 0, gdy taka oś symetrii jest).`;
     } else {
       d.name = 'kształtownik z tablic';
       d.note = `Pole i momenty bezwładności odczytane z tablic kształtowników, środek ciężkości w punkcie (${fmt(f.x)}; ${fmt(f.y)}). Uwaga: I<sub>x</sub> i I<sub>y</sub> muszą odpowiadać ułożeniu kształtownika w przekroju (po obróceniu o 90° zamieniają się miejscami).`;
@@ -751,10 +1021,12 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     return d;
   }
 
-  // "lewa strona = wzór = podstawienie = ... = wynik"
-  const line = (lhs, chain, value, unit, fromTable) => (fromTable
-    ? `${lhs} = <b>${value} ${unit}</b> (z tablic)`
+  // "lewa strona = wzór = podstawienie = ... = wynik"; src = skąd wynik, gdy nie ma wzoru: true = z tablic, napis = własny opis
+  const line = (lhs, chain, value, unit, src) => (src
+    ? `${lhs} = <b>${value} ${unit}</b> (${src === true ? 'z tablic' : src})`
     : `${lhs} = ${chain.concat([`<b>${value} ${unit}</b>`]).join(' = ')}`);
+  // wynik bez wzoru: dla kształtowników z katalogu liczony z obrysu
+  const srcOf = (d, chain) => (d.table ? true : chain && chain.length ? null : d.src || null);
   // suma po figurach ze znakiem otworu: "20·11 + 16·5 − 3.14·4"
   const sumLine = (parts, term) => parts.map((p, k) => `${k === 0 ? (p.s < 0 ? '− ' : '') : (p.s < 0 ? ' − ' : ' + ')}${term(p)}`).join('');
   const step = (no, title, body) => `<details open class="step"><summary><b>${no}.</b> ${title}</summary><div class="step-body">${body}</div></details>`;
@@ -764,6 +1036,66 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('')
     + '<tr class="calc-sum">' + foot.map((c) => `<td>${c}</td>`).join('') + '</tr></table></div>';
   const sum = (parts, val) => parts.reduce((s, p) => s + p.s * val(p), 0);
+
+  // ---------- koło Mohra dla momentów bezwładności ----------
+  // Oś pozioma: I, oś pionowa: I_xy skierowana W GÓRĘ. Punkt X = (I_xc; I_xcyc) należy do osi x_c,
+  // punkt Y = (I_yc; −I_xcyc) do osi y_c. Przy tej konwencji obrót osi o kąt φ przeciwnie do wskazówek zegara
+  // przesuwa punkt na kole o 2φ też przeciwnie do wskazówek zegara, bo dla osi obróconej o φ:
+  //   I_x' − S = R·cos(α + 2φ),  I_x'y' = R·sin(α + 2φ),  gdzie α = kąt punktu X.
+  // Oś główna 1 to punkt (I₁; 0), więc od X do I₁ jest dokładnie 2φ, z tym samym φ, które liczy section-engine.js.
+  function mohr(res) {
+    const S = (res.Ix + res.Iy) / 2, R = Math.hypot((res.Ix - res.Iy) / 2, res.Ixy);
+    return { S, R, X: [res.Ix, res.Ixy], Y: [res.Iy, -res.Ixy], I1: S + R, I2: S - R, alpha: Math.atan2(res.Ixy, (res.Ix - res.Iy) / 2), twoPhi: 2 * res.phi };
+  }
+
+  // Mały rysunek SVG koła Mohra. Gdy koło jest małe w porównaniu z I₁, oś I nie zaczyna się od zera (powiększenie).
+  function mohrSvg(res) {
+    const m = mohr(res);
+    const W = 400, H = 260, padL = 34, padR = 30, padT = 26, padB = 28;
+    const fromZero = m.R / m.I1 > 0.15;
+    const Imin = fromZero ? 0 : m.S - 1.3 * m.R, Imax = fromZero ? m.I1 + 0.12 * m.I1 : m.S + 1.3 * m.R;
+    const sc = Math.min((W - padL - padR) / (Imax - Imin), (H - padT - padB) / (2.5 * m.R));
+    const y0 = padT + (H - padT - padB) / 2;
+    const X = (I) => padL + (I - Imin) * sc, Y = (v) => y0 - v * sc; // I_xy w górę
+    const n1 = (v) => v.toFixed(1);
+    const t = (x, y, s, anchor, cls) => `<text x="${n1(x)}" y="${n1(y)}" class="${cls || 'm-txt'}" text-anchor="${anchor || 'middle'}">${s}</text>`;
+    const vx = fromZero ? X(0) : padL - 8; // oś I_xy: w zerze albo przy lewej krawędzi (gdy oś I jest przerwana)
+    let g = '';
+    // osie ze strzałkami
+    g += `<line x1="${n1(vx - 6)}" y1="${n1(y0)}" x2="${W - 10}" y2="${n1(y0)}" class="m-ax"/><path d="M${W - 4} ${n1(y0)}l-9 -4v8z" class="m-head"/>`;
+    g += t(W - 8, y0 - 8, 'I', 'end', 'm-txt m-it');
+    g += `<line x1="${n1(vx)}" y1="${H - 8}" x2="${n1(vx)}" y2="10" class="m-ax"/><path d="M${n1(vx)} 4l-4 9h8z" class="m-head"/>`;
+    g += t(vx + 7, 16, 'I<tspan dy="3" font-size="9">xy</tspan>', 'start', 'm-txt m-it');
+    if (fromZero) g += t(vx - 4, y0 + 15, '0', 'end', 'm-txt muted');
+    else g += t(vx + 4, H - 10, 'oś I nie od zera (powiększenie)', 'start', 'm-txt muted');
+    // koło, średnica X–Y, środek S
+    const cx = X(m.S), r = m.R * sc;
+    g += `<circle cx="${n1(cx)}" cy="${n1(y0)}" r="${n1(r)}" class="m-circle"/>`;
+    g += `<line x1="${n1(X(m.X[0]))}" y1="${n1(Y(m.X[1]))}" x2="${n1(X(m.Y[0]))}" y2="${n1(Y(m.Y[1]))}" class="m-dia"/>`;
+    // kąt 2φ: łuk od X do I₁ (w SVG oś y jest w dół, więc obrót przeciwnie do wskazówek zegara = sweep 0)
+    const mid = m.alpha + m.twoPhi / 2;
+    if (Math.abs(deg(m.twoPhi)) > 3) {
+      const ra = Math.max(18, 0.38 * r), a0 = m.alpha;
+      g += `<path d="M${n1(cx + ra * Math.cos(a0))} ${n1(y0 - ra * Math.sin(a0))}A${n1(ra)} ${n1(ra)} 0 ${Math.abs(m.twoPhi) > Math.PI ? 1 : 0} ${m.twoPhi > 0 ? 0 : 1} ${n1(cx + ra)} ${n1(y0)}" class="m-arc"/>`;
+      g += t(cx + (ra + 14) * Math.cos(mid), y0 - (ra + 14) * Math.sin(mid) + 4, '2φ', 'middle', 'm-txt m-arc-text');
+    }
+    // środek S: po stronie przeciwnej do podpisu kąta
+    g += `<circle cx="${n1(cx)}" cy="${n1(y0)}" r="3.5" class="m-c"/>` + t(cx - 6, Math.sin(mid) < 0 ? y0 - 7 : y0 + 16, 'S', 'end', 'm-txt m-c-text');
+    // promień R w połowie odcinka S–Y (po stronie przeciwnej do łuku 2φ, który leży przy X), odsunięty w bok
+    const ux = Math.cos(m.alpha), uy = Math.sin(m.alpha);
+    g += t(cx - ux * r / 2 - uy * 11, y0 + uy * r / 2 - ux * 11 + 4, 'R', 'middle', 'm-txt m-it');
+    // punkty I₁, I₂ na osi I (podpisy pod osią, wewnątrz koła przy I₂, żeby nie wejść na "0")
+    g += `<circle cx="${n1(X(m.I1))}" cy="${n1(y0)}" r="3.5" class="m-pt"/>` + t(X(m.I1) + 5, y0 + 16, 'I₁', 'start');
+    g += `<circle cx="${n1(X(m.I2))}" cy="${n1(y0)}" r="3.5" class="m-pt"/>` + t(X(m.I2) + 5, y0 + 16, 'I₂', 'start');
+    // punkty X i Y, podpis odsunięty od środka koła; leżące prawie na osi I podpisujemy nad osią
+    [[m.X, 'X', 1], [m.Y, 'Y', -1]].forEach(([P, name, s]) => {
+      const px = X(P[0]), py = Y(P[1]);
+      let lx = px + s * ux * 14, ly = py - s * uy * 14 + 4;
+      if (Math.abs(s * uy) < 0.35) ly = py - 9;
+      g += `<circle cx="${n1(px)}" cy="${n1(py)}" r="4" class="m-xy"/>` + t(lx, ly, name, 'middle', 'm-txt m-xy-text');
+    });
+    return `<svg class="mohr-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Koło Mohra dla momentów bezwładności">${g}</svg>`;
+  }
 
   function buildSectionStepsHtml(figures, res) {
     if (!res.ok) return `<p class="hint">${res.reason}</p>`;
@@ -778,10 +1110,10 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     b = hint(`Po co: dla całego przekroju nie ma gotowego wzoru, ale dla prostokąta, trójkąta czy koła są. Dla każdej figury liczymy pole A<sub>i</sub> i położenie jej środka ciężkości (x<sub>i</sub>, y<sub>i</sub>) w przyjętym układzie x, y.${holes ? ' Otwór traktujemy jak figurę o ujemnym polu: tutaj liczymy jego pole normalnie, a znak minus dostaje dopiero w sumach.' : ''}`);
     P.forEach((p, k) => {
       const d = D[k], i = sub(p.idx);
-      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}: ${d.name}</div>` + hint(d.note)
+      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}: ${d.name}</div>` + hint(d.note) + (d.green1 || '')
         + eq(line(`A${i}`, d.A, fmt(p.A), 'cm²', d.table))
         + (d.table ? eq(`x${i} = <b>${f3(p.xc)} cm</b>,   y${i} = <b>${f3(p.yc)} cm</b>`)
-          : eq(line(`x${i}`, d.xc, f3(p.xc), 'cm')) + eq(line(`y${i}`, d.yc, f3(p.yc), 'cm'))) + '</div>';
+          : eq(line(`x${i}`, d.xc, f3(p.xc), 'cm', srcOf(d, d.xc))) + eq(line(`y${i}`, d.yc, f3(p.yc), 'cm', srcOf(d, d.yc)))) + '</div>';
     });
     h += step(1, 'Podział na figury proste: pola i środki ciężkości', b);
 
@@ -804,11 +1136,11 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     b = hint('Po co: wzory z tablic podają moment bezwładności figury względem JEJ WŁASNYCH osi środkowych (przechodzących przez jej środek ciężkości, równoległych do x, y). I<sub>x</sub> mierzy rozłożenie materiału w pionie (od osi poziomej), I<sub>y</sub> w poziomie. I<sub>xy</sub> to moment dewiacyjny (odśrodkowy): mówi, czy figura jest „przekrzywiona” względem osi. Jest zerem zawsze, gdy choć jedna z osi jest osią symetrii figury.');
     P.forEach((p, k) => {
       const d = D[k];
-      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}: ${d.name}</div>`
-        + eq(line(`I<sub>x${p.idx}</sub>`, d.Ix, fmt(p.Ix), 'cm⁴', d.table))
-        + eq(line(`I<sub>y${p.idx}</sub>`, d.Iy, fmt(p.Iy), 'cm⁴', d.table))
+      b += `<div class="interval"><div class="iv-head">Figura ${p.idx}${holeTag(p)}: ${d.name}</div>` + (d.green3 || '')
+        + eq(line(`I<sub>x${p.idx}</sub>`, d.Ix, fmt(p.Ix), 'cm⁴', srcOf(d, d.Ix)))
+        + eq(line(`I<sub>y${p.idx}</sub>`, d.Iy, fmt(p.Iy), 'cm⁴', srcOf(d, d.Iy)))
         + (d.table ? eq(line(`I<sub>xy${p.idx}</sub>`, [], fmt(p.Ixy), 'cm⁴', true))
-          : d.Ixy ? eq(line(`I<sub>xy${p.idx}</sub>`, d.Ixy, fmt(p.Ixy), 'cm⁴')) + hint(d.IxyNote)
+          : d.Ixy ? eq(line(`I<sub>xy${p.idx}</sub>`, d.Ixy, fmt(p.Ixy), 'cm⁴', srcOf(d, d.Ixy))) + hint(d.IxyNote)
             : eq(`I<sub>xy${p.idx}</sub> = <b>0</b>, bo ${d.IxyNote}`)) + '</div>';
     });
     h += step(3, 'Momenty bezwładności figur względem ich własnych osi', b);
@@ -868,6 +1200,20 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
         b += eq(`Oś 1 (I<sub>max</sub>) jest obrócona względem osi x<sub>c</sub> o <b>φ = ${fmt(deg(res.phi))}°</b> (dodatni = przeciwnie do wskazówek zegara), oś 2 jest do niej prostopadła.`, true)
           + eq(`Kontrola, że w osiach głównych moment dewiacyjny znika: I₁₂ = (I<sub>xc</sub> − I<sub>yc</sub>)/2·sin 2φ + I<sub>xcyc</sub>·cos 2φ = ${par(half)}·${par(s, 4)} + ${par(res.Ixy)}·${par(c, 4)} = ${fmt(half * s + res.Ixy * c)} ✓`);
       }
+      // koło Mohra: te same liczby narysowane
+      const mo = mohr(res);
+      b += `<div class="interval"><div class="iv-head">Koło Mohra: te same wyniki na rysunku</div>`
+        + hint('Po co: koło Mohra pokazuje naraz momenty względem WSZYSTKICH osi środkowych. Każdy punkt koła to jedna oś: współrzędna pozioma to moment bezwładności I, pionowa to moment dewiacyjny I<sub>xy</sub>. Osie główne to punkty, w których koło przecina oś I (tam I<sub>xy</sub> = 0).')
+        + mohrSvg(res)
+        + eq(`środek: S = (I<sub>xc</sub> + I<sub>yc</sub>)/2 = <b>${fmt(mo.S)} cm⁴</b>`)
+        + eq(`promień: R = <b>${fmt(mo.R)} cm⁴</b> (pierwiastek policzony wyżej)`)
+        + eq(`punkt osi x<sub>c</sub>: X = (I<sub>xc</sub>; I<sub>xcyc</sub>) = (${fmt(mo.X[0])}; ${fmt(mo.X[1])})`)
+        + eq(`punkt osi y<sub>c</sub>: Y = (I<sub>yc</sub>; −I<sub>xcyc</sub>) = (${fmt(mo.Y[0])}; ${fmt(mo.Y[1])})`)
+        + eq(`I₁ = S + R = ${fmt(mo.S)} + ${fmt(mo.R)} = <b>${fmt(mo.I1)} cm⁴</b>`)
+        + eq(`I₂ = S − R = ${fmt(mo.S)} − ${fmt(mo.R)} = <b>${fmt(mo.I2)} cm⁴</b>`)
+        + eq(`kąt od X do I₁: 2φ = <b>${fmt(deg(mo.twoPhi))}°</b>`)
+        + hint(`Konwencja: oś I<sub>xy</sub> rysujemy w górę, a punkt X ma współrzędną pionową +I<sub>xcyc</sub>. Wtedy obrót osi o kąt φ przeciwnie do wskazówek zegara przesuwa punkt na kole o 2φ w tę samą stronę. Od punktu X do punktu I₁ jest kąt 2φ = ${fmt(deg(mo.twoPhi))}°, czyli dwa razy φ = ${fmt(deg(res.phi))}° z obliczeń powyżej (dodatni = przeciwnie do wskazówek zegara). Punkty X i Y leżą na końcach jednej średnicy, bo osie x<sub>c</sub> i y<sub>c</sub> są do siebie prostopadłe (90° na przekroju = 180° na kole). W niektórych podręcznikach oś I<sub>xy</sub> jest skierowana w dół; wtedy koło jest odbite i kąty na kole idą w przeciwną stronę niż na przekroju.`)
+        + '</div>';
       b += hint('Kontrole z niezmienników (wielkości, które nie zależą od obrotu osi):')
         + eq(`I₁ + I₂ = ${fmt(res.I1)} + ${fmt(res.I2)} = ${fmt(res.I1 + res.I2)} cm⁴,   I<sub>xc</sub> + I<sub>yc</sub> = ${fmt(res.Ix)} + ${fmt(res.Iy)} = ${fmt(res.Ix + res.Iy)} cm⁴ ✓`)
         + eq(`I₁·I₂ = ${fmt(res.I1 * res.I2, 0)} cm⁸,   I<sub>xc</sub>·I<sub>yc</sub> − I<sub>xcyc</sub>² = ${fmt(res.Ix * res.Iy, 0)} − ${fmt(res.Ixy * res.Ixy, 0)} = ${fmt(res.Ix * res.Iy - res.Ixy * res.Ixy, 0)} cm⁸ ✓`);
@@ -893,7 +1239,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     return h;
   }
 
-  globalThis.StatykaSectionSteps = { buildSectionStepsHtml, describe, fmt };
+  globalThis.StatykaSectionSteps = { buildSectionStepsHtml, describe, fmt, mohr, mohrSvg };
 })();
 
 </script>
@@ -914,6 +1260,10 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     'Zetownik': [{ type: 'rect', x: 0, y: 14, b: 8, h: 2 }, { type: 'rect', x: 6, y: 2, b: 2, h: 12 }, { type: 'rect', x: 6, y: 0, b: 8, h: 2 }],
     'Prostokąt z otworem': [{ type: 'rect', x: 0, y: 0, b: 12, h: 20 }, { type: 'circle', x: 6, y: 14, d: 6, hole: true }],
     'Figura mieszana': [{ type: 'rect', x: 0, y: 0, b: 12, h: 8 }, { type: 'tri', x: 12, y: 0, b: 6, h: 8, corner: 'ld' }, { type: 'semi', x: 6, y: 8, r: 4, dir: 'g' }, { type: 'circle', x: 6, y: 4, d: 4, hole: true }],
+    'Kątownik L 100×10': [{ type: 'angle', x: 0, y: 0, size: '100x10', corner: 'ld' }],
+    'Dwa ceowniki UPN 200': [{ type: 'upn', x: 0, y: 0, size: '200', dir: 'l' }, { type: 'upn', x: 8.5, y: 0, size: '200', dir: 'p' }],
+    // trapez równoramienny: podstawy a = 12 i b = 6 cm, wysokość h = 8 cm (test porównuje ze wzorem na trapez)
+    'Wielokąt (trapez)': [{ type: 'poly', x: 0, y: 0, pts: [[0, 0], [12, 0], [9, 8], [3, 8]] }],
   };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   let currentPreset = 'Teownik';
@@ -944,6 +1294,8 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
   function drawOutline(f) {
     const o = E.outline(f, 72);
     if (o) return o;
+    // wielokąt z za małą liczbą wierzchołków: rysujemy to, co jest (punkt albo odcinek)
+    if (f.type === 'poly') { const q = (f.pts || []).map(([u, v]) => [f.x + u, f.y + v]); return q.length ? q : [[f.x, f.y]]; }
     const a = Math.sqrt(f.A > 0 ? f.A : 1) / 2;
     return [[f.x - a, f.y - a], [f.x + a, f.y - a], [f.x + a, f.y + a], [f.x - a, f.y + a]];
   }
@@ -957,10 +1309,12 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
   }
   // widok = skala [px/cm] i środek; podczas przeciągania zamrożony, żeby rysunek nie "pływał" pod kursorem
   let view = null;
-  function fitView() {
+  // top = dodatkowy pas u góry w px (na ostrzeżenie), żeby ramka ostrzeżenia nie zasłaniała podpisów osi
+  function fitView(top) {
     const b = bounds();
-    const sc = Math.min((W - 2 * MX) / Math.max(b.xmax - b.xmin, 1), (H - 2 * MY) / Math.max(b.ymax - b.ymin, 1));
-    return { sc, cx: (b.xmin + b.xmax) / 2, cy: (b.ymin + b.ymax) / 2 };
+    top = top || 0;
+    const sc = Math.min((W - 2 * MX) / Math.max(b.xmax - b.xmin, 1), (H - 2 * MY - top) / Math.max(b.ymax - b.ymin, 1));
+    return { sc, cx: (b.xmin + b.xmax) / 2, cy: (b.ymin + b.ymax) / 2 + top / 2 / sc };
   }
   const X = (x) => W / 2 + (x - view.cx) * view.sc;
   const Y = (y) => H / 2 - (y - view.cy) * view.sc; // y w górę, a w SVG w dół
@@ -976,8 +1330,15 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     esc(main) + (subTxt ? `<tspan dy="4" font-size="10">${esc(subTxt)}</tspan>` : ''));
 
   // ---------- rysunek ----------
-  function renderSvg(res) {
-    if (!drag) view = fitView();
+  // si = lista samoprzecięć wielokątów { no, i, j } (numer figury od 1, numery boków)
+  function renderSvg(res, ov, si) {
+    const warnTop = res.ok && ov.length + si.length > 0; // ramka ostrzeżenia u góry rysunku
+    if (!drag) view = fitView(warnTop ? 44 : 0);
+    const topLim = warnTop ? 52 : 20; // osie główne nie mogą wejść pod ramkę ostrzeżenia
+    // numery figur (od 0), które nachodzą na inne albo przecinają same siebie: obrysujemy je kolorem ostrzeżenia
+    const bad = new Set();
+    ov.forEach((o) => { bad.add(o.i - 1); bad.add(o.j - 1); });
+    si.forEach((s) => bad.add(s.no - 1));
     let g = '';
     // siatka co "ładny" krok, tak żeby linie nie były gęściej niż co ~28 px
     const stepCm = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((s) => s * view.sc >= 28) || 1000;
@@ -1006,7 +1367,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       const pts = drawOutline(f);
       if (pts.some(([x, y]) => !isFinite(x) || !isFinite(y))) continue;
       const d = 'M' + pts.map(([x, y]) => X(x).toFixed(1) + ' ' + Y(y).toFixed(1)).join('L') + 'Z';
-      const cls = f.hole ? 'sfig-hole' : f.type === 'custom' ? 'sfig sfig-custom' : 'sfig';
+      const cls = (f.hole ? 'sfig-hole' : f.type === 'custom' ? 'sfig sfig-custom' : 'sfig') + (bad.has(i) ? ' sfig-warn' : '');
       g += el('g', { 'data-fig': i }, el('path', { d, class: cls }));
     }
     // numery figur w ich środkach ciężkości
@@ -1021,7 +1382,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       const cx = X(res.xc), cy = Y(res.yc);
       const b = bounds();
       // osie środkowe: przez C, trochę dłuższe niż przekrój
-      const ax0 = Math.min(X(b.xmin), cx) - 46, ax1 = Math.max(X(b.xmax), cx) + 46, ay0 = Math.min(Y(b.ymax), cy) - 40, ay1 = Math.max(Y(b.ymin), cy) + 40;
+      // z liniami wymiarowymi (po prawej) oś x_c jest dłuższa, a jej podpis stoi za wymiarami
+      const withDims = !!res.bbox;
+      const ax0 = Math.min(X(b.xmin), cx) - 46, ax1 = Math.max(X(b.xmax), cx) + (withDims ? 64 : 46), ay0 = Math.min(Y(b.ymax), cy) - 40, ay1 = Math.max(Y(b.ymin), cy) + (withDims ? 44 : 40);
       // osie główne: obrócone o phi (w SVG oś y jest odwrócona, stąd minus przy sinusie).
       // Rysowane PRZED osiami środkowymi: gdy phi = 0, przerywana oś środkowa zostaje widoczna na tle osi głównej.
       if (!res.isotropic) {
@@ -1029,7 +1392,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
         [[res.phi, '1'], [res.phi + Math.PI / 2, '2']].forEach(([a, name]) => {
           const ux = Math.cos(a), uy = -Math.sin(a);
           // oś nie może wyjść poza rysunek, bo zniknąłby jej podpis
-          const len = Math.min(diag, Math.min(cx - 20, W - 20 - cx) / Math.max(Math.abs(ux), 1e-9), Math.min(cy - 20, H - 20 - cy) / Math.max(Math.abs(uy), 1e-9));
+          const len = Math.min(diag, Math.min(cx - 20, W - 20 - cx) / Math.max(Math.abs(ux), 1e-9), Math.min(cy - topLim, H - 20 - cy) / Math.max(Math.abs(uy), 1e-9));
           g += el('line', { x1: cx - ux * len, y1: cy - uy * len, x2: cx + ux * len, y2: cy + uy * len, class: 'pax' });
           // podpis na dodatnim końcu, odsunięty w bok od linii
           g += el('text', { x: cx + ux * (len - 4) - uy * 13, y: cy + uy * (len - 4) + ux * 13 + 4, class: 'pax-text', 'text-anchor': 'middle' }, name);
@@ -1042,7 +1405,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
         }
       }
       g += el('line', { x1: ax0, y1: cy, x2: ax1, y2: cy, class: 'cax' }) + el('line', { x1: cx, y1: ay0, x2: cx, y2: ay1, class: 'cax' });
-      g += axisLabel(ax1 - 4, cy + 16, 'x', 'c', 'cax-text', 'end') + axisLabel(cx - 8, ay0 + 10, 'y', 'c', 'cax-text', 'end');
+      g += (withDims ? axisLabel(ax1 + 3, cy + 5, 'x', 'c', 'cax-text', 'start') : axisLabel(ax1 - 4, cy + 16, 'x', 'c', 'cax-text', 'end'))
+        + axisLabel(cx - 8, ay0 + 10, 'y', 'c', 'cax-text', 'end');
+      if (withDims) g += dimensionsSvg(res);
       g += el('circle', { cx, cy, r: 5, class: 'cdot' });
       const lab = `C (${fmt(res.xc)}; ${fmt(res.yc)})`;
       g += cx > W - 190 ? pill(cx - 10, cy + 24, lab, 'end') : pill(cx + 10, cy + 24, lab, 'start');
@@ -1050,15 +1415,86 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       g += el('rect', { x: W / 2 - 300, y: 16, width: 600, height: 34, rx: 10, class: 'warnbox' })
         + el('text', { x: W / 2, y: 38, class: 'lbl warn', 'text-anchor': 'middle' }, esc(res.reason));
     }
+    // ostrzeżenie o nachodzących figurach (krótko; pełny opis jest w panelu „Wyniki”)
+    if (res.ok && ov.length + si.length) {
+      const o = ov[0];
+      let s = si.length ? `⚠ Wielokąt (figura ${si[0].no}) przecina sam siebie: boki ${si[0].i} i ${si[0].j}`
+        : o.inner ? `⚠ Figura ${o.inner} leży w figurze ${o.inner === o.i ? o.j : o.i}: liczy się dwa razy (może to otwór?)`
+          : `⚠ Figury ${o.i} i ${o.j} nachodzą na siebie: wspólna część liczy się dwa razy`;
+      if (ov.length + si.length > 1) s += ` (+${ov.length + si.length - 1})`;
+      g += el('rect', { x: W / 2 - 340, y: 10, width: 680, height: 32, rx: 10, class: 'warnbox' })
+        + el('text', { x: W / 2, y: 31, class: 'lbl warn', 'text-anchor': 'middle' }, esc(s));
+    }
     svg.innerHTML = g;
   }
 
+  // Linie wymiarowe: szerokość b i wysokość h całego przekroju oraz położenie środka ciężkości C
+  // od lewej i od dolnej krawędzi, w cm. Styl jak na stronie Belka: kreska ukośna na końcach, liczba nad linią.
+  // Wymiary poziome są pod przekrojem, pionowe po prawej; liniami pomocniczymi dla C są osie x_c, y_c.
+  function dimensionsSvg(res) {
+    const bb = res.bbox;
+    const pts = [];
+    state.figures.forEach((f) => { if (!f.hole) (E.outline(f, 360) || []).forEach((p) => pts.push(p)); });
+    const tol = 1e-6 * Math.max(1, bb.xmax - bb.xmin, bb.ymax - bb.ymin);
+    // skąd zacząć linię pomocniczą: najniższy punkt materiału na skrajnej pionowej krawędzi, najbardziej w prawo na poziomej
+    const lowAt = (x) => Math.min(...pts.filter((p) => Math.abs(p[0] - x) < tol).map((p) => p[1]));
+    const rightAt = (y) => Math.max(...pts.filter((p) => Math.abs(p[1] - y) < tol).map((p) => p[0]));
+    const xl = X(bb.xmin), xr = X(bb.xmax), xC = X(res.xc), yb = Y(bb.ymin), yt = Y(bb.ymax), yC = Y(res.yc);
+    const r1 = yb + 37, r2 = yb + 59;   // wiersze wymiarów poziomych: C od lewej, potem całkowita szerokość (pod liczbami siatki)
+    const c1 = xr + 24, c2 = xr + 48;   // kolumny wymiarów pionowych: C od dołu, potem całkowita wysokość
+    const tick = (x, y) => el('line', { x1: x - 4, y1: y + 4, x2: x + 4, y2: y - 4, class: 'dim' }); // kreska ukośna
+    const fmtCm = (v) => `${fmt(v)} cm`;
+    let g = '';
+    // linie pomocnicze od krawędzi przekroju
+    g += el('line', { x1: xl, y1: Y(lowAt(bb.xmin)) + 4, x2: xl, y2: r2 + 6, class: 'dim-ext' });
+    g += el('line', { x1: xr, y1: Y(lowAt(bb.xmax)) + 4, x2: xr, y2: r2 + 6, class: 'dim-ext' });
+    g += el('line', { x1: X(rightAt(bb.ymin)) + 4, y1: yb, x2: c2 + 6, y2: yb, class: 'dim-ext' });
+    g += el('line', { x1: X(rightAt(bb.ymax)) + 4, y1: yt, x2: c2 + 6, y2: yt, class: 'dim-ext' });
+    // wymiar poziomy od x1 do x2 na wysokości y; krótki odcinek: liczba obok, nie nad nim
+    const hDim = (x1, x2, y, label) => {
+      let s = el('line', { x1: x1 - 6, y1: y, x2: x2 + 6, y2: y, class: 'dim' }) + tick(x1, y) + tick(x2, y);
+      s += x2 - x1 >= 8 * label.length + 8 ? el('text', { x: (x1 + x2) / 2, y: y - 5, class: 'lbl dim', 'text-anchor': 'middle' }, esc(label))
+        : el('text', { x: x2 + 9, y: y - 5, class: 'lbl dim', 'text-anchor': 'start' }, esc(label));
+      return s;
+    };
+    // wymiar pionowy od y1 (dół, większe px) do y2 (góra); tekst obrócony, czytany od dołu
+    const vDim = (y1, y2, x, label) => {
+      let s = el('line', { x1: x, y1: y1 + 6, x2: x, y2: y2 - 6, class: 'dim' }) + tick(x, y1) + tick(x, y2);
+      const fits = y1 - y2 >= 8 * label.length + 8, ty = fits ? (y1 + y2) / 2 : y2 - 9;
+      s += el('text', { x: x - 5, y: ty, class: 'lbl dim', 'text-anchor': fits ? 'middle' : 'start', transform: `rotate(-90 ${(x - 5).toFixed(1)} ${ty.toFixed(1)})` }, esc(label));
+      return s;
+    };
+    g += hDim(xl, xC, r1, fmtCm(res.xc - bb.xmin)) + hDim(xl, xr, r2, `b = ${fmtCm(bb.xmax - bb.xmin)}`);
+    g += vDim(yb, yC, c1, fmtCm(res.yc - bb.ymin)) + vDim(yb, yt, c2, `h = ${fmtCm(bb.ymax - bb.ymin)}`);
+    return g;
+  }
+
   // ---------- wyniki i krok po kroku ----------
-  function renderResults(res) {
+  // pełny opis nachodzenia do panelu "Wyniki"
+  function overlapText(o) {
+    if (o.inner) {
+      const outer = o.inner === o.i ? o.j : o.i;
+      return `Figura ${o.inner} leży cała wewnątrz figury ${outer}, więc jej pole liczy się dwa razy. To zwykle pomyłka: jeśli to ma być otwór, zaznacz przy figurze ${o.inner} „otwór”.`;
+    }
+    return `Figury ${o.i} i ${o.j} nachodzą na siebie (wspólna część ok. ${fmt(o.area)} cm²). Ta część liczy się w polu i w momentach dwa razy: przesuń figury albo zmień wymiary tak, żeby tylko się stykały.`;
+  }
+  // Adres strony belki albo ramy biorę z paska nawigacji: w dist/ pliki mają inne nazwy (index.html -> statyka-lab.html),
+  // a build.js poprawia tylko linki zapisane w HTML, nie te składane w JavaScripcie.
+  const pageHref = (name, fallback) => {
+    const a = Array.from(document.querySelectorAll('nav.pages a')).find((x) => x.textContent.trim() === name);
+    return a ? a.getAttribute('href') : fallback;
+  };
+  // #I=…&W=…&A=… (cm⁴, cm³, cm²); zwykła kropka dziesiętna, 4 miejsca po przecinku wystarczą
+  const r4 = (v) => String(+v.toFixed(4));
+  const sectionHash = (res) => `#I=${r4(res.Ix)}${res.Wx > 0 ? `&W=${r4(res.Wx)}` : ''}&A=${r4(res.A)}`;
+
+  function renderResults(res, ov, si) {
     const box = document.getElementById('results'); if (!box) return;
     if (!res.ok) { box.innerHTML = `<div class="warntext">${esc(res.reason)}</div>`; return; }
     const row = (name, tip, val, unit) => `<tr title="${esc(tip)}"><td>${name}</td><td>${val} ${unit}</td></tr>`;
-    let h = '<table class="react">'
+    let h = si.map((s) => `<div class="warntext sec-overlap">⚠ Wielokąt (figura ${s.no}): boki ${s.i} i ${s.j} przecinają się. Obrys nie może przecinać sam siebie, bo wtedy część pola liczy się ze znakiem minus i wyniki są błędne. Podaj wierzchołki po kolei wzdłuż obrysu.</div>`).join('');
+    h += ov.map((o) => `<div class="warntext sec-overlap">⚠ ${esc(overlapText(o))}</div>`).join('');
+    h += '<table class="react">'
       + row('A', 'Pole przekroju (otwory odjęte).', fmt(res.A), 'cm²')
       + row('x<sub>c</sub>', 'Położenie środka ciężkości C w układzie x, y.', fmt(res.xc), 'cm')
       + row('y<sub>c</sub>', 'Położenie środka ciężkości C w układzie x, y.', fmt(res.yc), 'cm')
@@ -1074,18 +1510,43 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
         + row('W<sub>y</sub>', 'Wskaźnik wytrzymałości przy zginaniu względem osi y_c.', fmt(res.Wy), 'cm³');
     }
     h += '</table>';
-    h += `<div class="hint">${Math.abs(res.Ixy) < 1e-9 * Math.max(1, res.avg) ? 'I<sub>xcyc</sub> = 0: osie środkowe są jednocześnie osiami głównymi. ' : ''}I<sub>xc</sub> możesz wpisać na stronie Belka jako „Własne I”.</div>`;
+    if (Math.abs(res.Ixy) < 1e-9 * Math.max(1, res.avg)) h += '<div class="hint">I<sub>xcyc</sub> = 0: osie środkowe są jednocześnie osiami głównymi.</div>';
+    // przejście do belki albo ramy z tym przekrojem (strona docelowa ustawia „Własne I”, materiał stal S235)
+    const hs = sectionHash(res);
+    h += '<div class="adds" style="margin-top:8px">'
+      + `<a class="ghost" style="text-decoration:none" id="useBeam" href="${esc(pageHref('Belka', 'index.html') + hs)}" title="Otwiera stronę Belka z przekrojem „Własne I”: I = I_xc${res.Wx > 0 ? ', W = W_x' : ''}, A, materiał stal S235."><span>użyj I<sub>xc</sub> w belce →</span></a>`
+      + `<a class="ghost" style="text-decoration:none" id="useFrame" href="${esc(pageHref('Rama', 'rama.html') + hs)}" title="Otwiera stronę Rama z tym przekrojem dla wszystkich prętów.">użyj w ramie →</a>`
+      + '</div>'
+      + `<div class="hint">Przekazujemy I<sub>xc</sub> = ${fmt(res.Ix)} cm⁴${res.Wx > 0 ? `, W<sub>x</sub> = ${fmt(res.Wx)} cm³` : ''} i A = ${fmt(res.A)} cm², czyli zginanie względem poziomej osi x<sub>c</sub>. Materiał na tamtej stronie to stal S235, zmienisz go w oknie „Przekrój i materiał”.</div>`;
     box.innerHTML = h;
+  }
+  // samoprzecięcia wielokątów: { no, i, j } dla każdej takiej figury
+  function polyWarnings() {
+    const out = [];
+    state.figures.forEach((f, k) => {
+      if (f.type !== 'poly') return;
+      const s = E.selfIntersection(E.outline(f));
+      if (s) out.push({ no: k + 1, i: s.i, j: s.j });
+    });
+    return out;
   }
   function renderAll() {
     const res = E.sectionProps(state.figures);
-    renderSvg(res);
-    renderResults(res);
+    const ov = E.findOverlaps(state.figures);
+    const si = polyWarnings();
+    renderSvg(res, ov, si);
+    renderResults(res, ov, si);
     stepsEl.innerHTML = T.buildSectionStepsHtml(state.figures, res);
   }
 
   // ---------- panel ----------
-  const TYPE_NAMES = { rect: 'Prostokąt', tri: 'Trójkąt prostokątny', circle: 'Koło', semi: 'Półkole', quarter: 'Ćwierć koła', custom: 'Kształtownik z tablic' };
+  const TYPE_NAMES = { rect: 'Prostokąt', tri: 'Trójkąt prostokątny', circle: 'Koło', semi: 'Półkole', quarter: 'Ćwierć koła', upn: 'Ceownik UPN', angle: 'Kątownik L', poly: 'Wielokąt', custom: 'Kształtownik z tablic' };
+  // listy rozmiarów do wyboru: klucz katalogu → nazwa
+  const sizeNames = (type) => {
+    const cat = type === 'upn' ? E.UPN : E.ANGLES, out = {};
+    Object.keys(cat).forEach((k) => { out[k] = E.profileName({ type, size: k }); });
+    return out;
+  };
   // podpowiedzi do oznaczeń (po najechaniu na literkę); klucz: typ figury + pole
   const TIPS = {
     'rect.x': 'x lewego dolnego narożnika prostokąta, w cm.', 'rect.y': 'y lewego dolnego narożnika prostokąta, w cm.',
@@ -1099,16 +1560,21 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     'custom.A': 'A – pole przekroju kształtownika z tablic, w cm².',
     'custom.Ix': 'Moment bezwładności kształtownika względem jego własnej osi POZIOMEJ (w takim ułożeniu, w jakim leży w przekroju), w cm⁴.',
     'custom.Iy': 'Moment bezwładności kształtownika względem jego własnej osi PIONOWEJ, w cm⁴.',
-    'custom.Ixy': 'Moment dewiacyjny kształtownika względem jego własnych osi, w cm⁴. Zero dla dwuteownika i ceownika; dla kątownika różny od zera, znak zależy od ułożenia.',
+    'upn.x': 'x lewego dolnego narożnika obrysu ceownika, w cm.', 'upn.y': 'y lewego dolnego narożnika obrysu ceownika, w cm.',
+    'angle.x': 'x piętki kątownika (zewnętrznego naroża), w cm.', 'angle.y': 'y piętki kątownika (zewnętrznego naroża), w cm.',
+    'custom.Ixy':'Moment dewiacyjny kształtownika względem jego własnych osi, w cm⁴. Zero dla dwuteownika i ceownika; dla kątownika różny od zera, znak zależy od ułożenia.',
   };
-  const FIELDS = { rect: ['x', 'y', 'b', 'h'], tri: ['x', 'y', 'b', 'h'], circle: ['x', 'y', 'd'], semi: ['x', 'y', 'r'], quarter: ['x', 'y', 'r'], custom: ['x', 'y', 'A', 'Ix', 'Iy', 'Ixy'] };
+  TIPS['poly.x'] = 'x punktu, od którego liczone są wierzchołki wielokąta, w cm. Przeciąganie zmienia tylko ten punkt.';
+  TIPS['poly.y'] = 'y punktu, od którego liczone są wierzchołki wielokąta, w cm.';
+  const FIELDS = { rect: ['x', 'y', 'b', 'h'], tri: ['x', 'y', 'b', 'h'], circle: ['x', 'y', 'd'], semi: ['x', 'y', 'r'], quarter: ['x', 'y', 'r'], upn: ['x', 'y'], angle: ['x', 'y'], poly: ['x', 'y'], custom: ['x', 'y', 'A', 'Ix', 'Iy', 'Ixy'] };
   const UNITS = { A: 'cm²', Ix: 'cm⁴', Iy: 'cm⁴', Ixy: 'cm⁴' };
   const LABELS = { Ix: 'I<sub>x</sub>', Iy: 'I<sub>y</sub>', Ixy: 'I<sub>xy</sub>' };
   const field = (f, i, key) => {
     const free = key === 'x' || key === 'y' || key === 'Ixy'; // te mogą być ujemne
     return `<label class="field"><span title="${esc(TIPS[f.type + '.' + key] || '')}">${LABELS[key] || key}</span><input type="number" step="any"${free ? '' : ' min="0.001"'} data-fig="${i}" data-f="${key}" value="${num(f[key])}"><em>${UNITS[key] || 'cm'}</em></label>`;
   };
-  const select = (i, key, tip, names, value) => `<label class="field"><span title="${esc(tip)}">${key === 'corner' ? '∟' : '◠'}</span><select data-fig="${i}" data-f="${key}">`
+  const SELECT_LABELS = { corner: '∟', dir: '◠', size: 'profil' };
+  const select = (i, key, tip, names, value) => `<label class="field"><span title="${esc(tip)}">${SELECT_LABELS[key]}</span><select data-fig="${i}" data-f="${key}">`
     + Object.keys(names).map((k) => `<option value="${k}"${k === value ? ' selected' : ''}>${names[k]}</option>`).join('') + '</select></label>';
 
   function renderPanel() {
@@ -1119,12 +1585,22 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       if (f.type === 'tri') fields += select(i, 'corner', 'W którym narożu figury leży kąt prosty.', E.CORNER_NAMES, f.corner);
       if (f.type === 'quarter') fields += select(i, 'corner', 'W którym narożu figury leży środek koła.', E.CORNER_NAMES, f.corner);
       if (f.type === 'semi') fields += select(i, 'dir', 'W którą stronę zwrócona jest wypukłość półkola.', E.DIR_NAMES, f.dir);
+      if (f.type === 'upn' || f.type === 'angle') fields += select(i, 'size', 'Rozmiar z katalogu. Program liczy A i I z wymiarów, bez zaokrągleń (wynik różni się od tablic o kilka procent).', sizeNames(f.type), String(f.size));
+      if (f.type === 'upn') fields += select(i, 'dir', 'W którą stronę ceownik jest otwarty.', E.OPEN_NAMES, f.dir);
+      if (f.type === 'angle') fields += select(i, 'corner', 'W którym narożu leży piętka kątownika (zewnętrzne naroże).', E.CORNER_NAMES, f.corner);
       fields += FIELDS[f.type].map((key) => field(f, i, key)).join('');
+      if (f.type === 'poly') {
+        // lista wierzchołków w polu tekstowym: najprościej wkleić albo przepisać z zeszytu
+        const text = (f.pts || []).map(([u, v]) => `${num(u)}; ${num(v)}`).join('\n');
+        fields += `<label style="flex-basis:100%;display:block"><span class="hint" style="margin:0" title="Bok 1 łączy wierzchołek 1 z 2, bok 2 wierzchołek 2 z 3 itd., ostatni bok wraca do wierzchołka 1. Kierunek obiegu dowolny.">wierzchołki „x; y”, po jednym w linii, w cm, po kolei wzdłuż obrysu (liczone od punktu x, y)</span>`
+          + `<textarea data-fig="${i}" data-f="pts" rows="${Math.max(4, (f.pts || []).length + 1)}" spellcheck="false" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;margin-top:4px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)">${esc(text)}</textarea></label>`
+          + `<div class="warntext" data-polywarn="${i}" style="flex-basis:100%" hidden></div>`;
+      }
       fields += `<label class="chk" title="Otwór: figura jest odejmowana od przekroju (pole i momenty ze znakiem minus)."><input type="checkbox" data-fig="${i}" data-f="hole"${f.hole ? ' checked' : ''}>otwór</label>`;
       h += `<div class="item item-noico"><div class="fields">${fields}</div><button class="del" title="Usuń" data-del="${i}">×</button></div>`;
     });
     if (!state.figures.length) h += '<div class="empty">Brak figur. Dodaj pierwszą przyciskiem powyżej.</div>';
-    h += '<div class="hint">Układ x, y wybierasz dowolnie, zwykle przy lewym dolnym narożu przekroju. Figury pełne nie mogą na siebie nachodzić (wspólna część policzyłaby się podwójnie), a otwór musi leżeć w materiale. Kształtownik z tablic (ceownik, kątownik, dwuteownik) wpisujesz przez A, I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub> z tablic i położenie jego środka ciężkości; na rysunku jest kwadratem o tym samym polu.</div></div>';
+    h += '<div class="hint">Układ x, y wybierasz dowolnie, zwykle przy lewym dolnym narożu przekroju. Figury pełne nie mogą na siebie nachodzić (wspólna część policzyłaby się podwójnie; program to wykrywa i ostrzega), a otwór musi leżeć w materiale. Ceownik UPN i kątownik L wybierasz z katalogu: program liczy je z wymiarów, bez zaokrągleń (różnica od tablic kilka procent). Dowolny kształt z odcinków prostych wpisujesz jako wielokąt: listę wierzchołków po kolei wzdłuż obrysu. Inny kształtownik z tablic (np. dwuteownik) wpisujesz przez A, I<sub>x</sub>, I<sub>y</sub>, I<sub>xy</sub> z tablic i położenie jego środka ciężkości; na rysunku jest kwadratem o tym samym polu.</div></div>';
     h += '<div class="section"><div class="section-head"><h2>Wyniki</h2></div><div id="results"></div></div>';
     panel.innerHTML = h;
   }
@@ -1140,7 +1616,19 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     const t = e.target; if (t.dataset.fig === undefined) return;
     const f = state.figures[+t.dataset.fig], key = t.dataset.f;
     if (t.type === 'checkbox') f.hole = t.checked;
-    else if (t.type === 'number') { const v = parseFloat(t.value); if (!isFinite(v)) return; f[key] = v; }
+    else if (key === 'pts') {
+      // wierzchołki z pola tekstowego; linie, których nie da się odczytać, pomijamy i mówimy o tym pod polem
+      const r = E.parsePoints(t.value);
+      f.pts = r.pts;
+      const w = panel.querySelector(`[data-polywarn="${t.dataset.fig}"]`);
+      if (w) {
+        const msg = [];
+        if (r.bad.length) msg.push(`Pominięte linie: ${r.bad.join(', ')} (każda linia to dwie liczby „x; y”).`);
+        if (r.pts.length < 3) msg.push(`Wierzchołków: ${r.pts.length}, a potrzebne są co najmniej 3.`);
+        w.textContent = msg.join(' ');
+        w.hidden = !msg.length;
+      }
+    } else if (t.type === 'number') { const v = parseFloat(t.value); if (!isFinite(v)) return; f[key] = v; }
     else f[key] = t.value;
     modified();
     renderAll();
@@ -1153,6 +1641,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
     if (type === 'circle') return { type, x: x + 2, y: 2, d: 4 };
     if (type === 'semi') return { type, x: x + 3, y: 0, r: 3, dir: 'g' };
     if (type === 'quarter') return { type, x, y: 0, r: 4, corner: 'ld' };
+    if (type === 'upn') return { type, x, y: 0, size: '160', dir: 'p' };
+    if (type === 'angle') return { type, x, y: 0, size: '80x8', corner: 'ld' };
+    if (type === 'poly') return { type, x, y: 0, pts: [[0, 0], [6, 0], [4, 5], [0, 5]] };
     return { type, x: x + 3, y: 3, A: 13.5, Ix: 206, Iy: 29.3, Ixy: 0 }; // przykładowe wartości; student wpisuje swoje z tablic
   }
   panel.addEventListener('click', (e) => {

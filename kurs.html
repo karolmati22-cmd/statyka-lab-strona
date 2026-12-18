@@ -11,11 +11,15 @@
 /* ---------- kolory (jasny motyw) ---------- */
 :root {
   color-scheme: light;
-  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #8a94a6;
+  /* przegląd 2026-12-17: muted, accent, warn i ok przyciemnione, bo w jasnym motywie tekst miał kontrast poniżej 4,5:1
+     (np. szare podpisy 3,1:1, biały napis na niebieskim przycisku 4,4:1); kolory wykresów T/M/w/N bez zmian */
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #636b7c;
   --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
-  --accent: #2a78d6; --accent-bg: #e8f0fc;
+  --accent: #1f6bc7; --accent-bg: #e8f0fc;
   --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
-  --warn: #d03b3b; --warn-bg: #fdeaea; --ok: #0a8a0a; --ok-bg: #e6f5e6;
+  /* ciemniejsze odcienie kolorów wykresów tylko do NAPISÓW (wypełnienia i linie zostają w --T/--M/--w/--N) */
+  --T-text: #117a55; --M-text: #bd4a17; --w-text: #1f6bc7; --N-text: #8a5f00;
+  --warn: #b83030; --warn-bg: #fdeaea; --ok: #087a08; --ok-bg: #e6f5e6;
   --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
 }
 /* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
@@ -26,6 +30,7 @@
     --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
     --accent: #3987e5; --accent-bg: #1b2a40;
     --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
     --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
   }
@@ -37,6 +42,7 @@
   --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
   --accent: #3987e5; --accent-bg: #1b2a40;
   --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
   --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
   --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
 }
@@ -207,6 +213,13 @@ table.react td:first-child { color: var(--ink-2); }
 .pill-text-react { fill: #fff; }
 .pill-load { fill: var(--load); stroke: var(--load); }
 .pill-text-load { fill: var(--card); }
+/* układ podstawowy metody sił na dużym rysunku ramy: niewiadome X_i w kolorze wyróżnienia, usunięte więzy wyszarzone */
+.fmx { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.fmx-head { fill: var(--accent); }
+.pill-fmx { fill: var(--accent); stroke: var(--accent); }
+.pill-text-fmx { fill: #fff; }
+.hinge-fmx { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+.fm-gone { opacity: .28; }
 .lbl { font-size: 12.5px; fill: var(--ink); }
 .lbl.muted { fill: var(--muted); font-size: 11.5px; }
 .lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
@@ -284,7 +297,7 @@ table.react td:first-child { color: var(--ink-2); }
 .axis-head { fill: var(--muted); opacity: .7; }
 /* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
 .cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
-.cax-text { fill: var(--M); font-size: 13px; font-weight: 600; font-style: italic; }
+.cax-text { fill: var(--M-text); font-size: 13px; font-weight: 600; font-style: italic; }
 .cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
 .pax { stroke: var(--react); stroke-width: 1.8; }
 .pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
@@ -425,6 +438,9 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-tool { background: var(--accent-bg); color: var(--accent); }
 .ku-table { margin: 8px 0; }
 .ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+/* tabelka szersza niż telefon przewija się w bok we własnym pudełku, zamiast rozpychać całą stronę
+   (display: block robi z tabeli przewijany kontener; komórki dalej układają się jak w tabeli) */
+.ku-card table.calc { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
 .ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
 .ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
@@ -474,6 +490,51 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .ku-card p.ku-ok { background: var(--ok-bg); }
 .ku-card p.ku-bad { background: var(--warn-bg); }
 @media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+/* przekrój: nachodzące figury, linie pomocnicze wymiarów, koło Mohra */
+.sfig.sfig-warn { stroke: var(--warn); stroke-width: 2.4; }
+.sec-overlap { margin: 0 0 8px; }
+.dim-ext { stroke: var(--ink-2); stroke-width: .8; opacity: .6; }
+.mohr-svg { display: block; max-width: 100%; height: auto; margin: 8px 0; }
+.mohr-svg .m-ax { stroke: var(--muted); stroke-width: 1; }
+.mohr-svg .m-head { fill: var(--muted); }
+.mohr-svg .m-circle { fill: none; stroke: var(--react); stroke-width: 1.8; }
+.mohr-svg .m-dia { stroke: var(--react); stroke-width: 1.1; stroke-dasharray: 5 3; }
+.mohr-svg .m-pt { fill: var(--react); }
+.mohr-svg .m-xy { fill: var(--card); stroke: var(--react); stroke-width: 2; }
+.mohr-svg .m-c { fill: var(--M); }
+.mohr-svg .m-arc { fill: none; stroke: var(--M); stroke-width: 1.4; }
+.mohr-svg .m-txt { font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.mohr-svg .m-txt.muted { fill: var(--muted); font-weight: 400; font-size: 11px; }
+.mohr-svg .m-it { font-style: italic; }
+.mohr-svg .m-arc-text, .mohr-svg .m-c-text { fill: var(--M-text); }
+.mohr-svg .m-xy-text { fill: var(--react); }
+
+/* ---------- telefon: większe pola dotyku (przegląd 2026-12-17) ----------
+   Na ekranie dotykowym palec potrzebuje celu wysokiego na ok. 32 px i więcej; na komputerze nic się nie zmienia. */
+@media (max-width: 720px) {
+  /* mniejsze marginesy boczne, żeby pasek pięciu stron mieścił się na 375 px (wcześniej „Kurs” był ucięty) */
+  .head-inner { padding: 12px 14px; }
+  .presets-bar { padding: 10px 14px 0; }
+  main { padding: 12px 14px 24px; }
+  .pages { height: 36px; max-width: 100%; overflow-x: auto; }
+  .pages a { padding: 0 10px; flex: none; }
+  .chip { min-height: 34px; }
+  .ghost, .add, .linkbtn, .kr-play, .ku-btn { min-height: 34px; }
+  .seg, .field, .kr-check, .kr-loadbox select, .kr-ed-lbl select { height: 34px; }
+  .kr-ed-tools .seg button { height: 34px; }
+  .chk { height: 34px; }
+  .del { width: 34px; height: 34px; margin-top: 0; }
+  .item { grid-template-columns: 22px minmax(0, 1fr) 34px; }
+  .item.item-noico { grid-template-columns: minmax(0, 1fr) 34px; }
+  .step summary { padding: 8px 0; }
+  /* wiersz obliczeń zawija się zamiast chować koniec (np. „✓” kontroli) za paskiem przewijania */
+  .eq { white-space: normal; }
+  .step-body { padding-left: 8px; }
+  .ku-details summary { padding: 6px 0; }
+  .ku-lnav a { display: inline-block; padding: 6px 0; }
+  .ku-check input { min-height: 34px; }
+  input[type="range"] { height: 28px; }
+}
 </style>
 </head>
 <body>
@@ -483,7 +544,7 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       <div class="logo" aria-hidden="true">
         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
       </div>
-      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–2</p></div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–6</p></div>
     </div>
     <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
     <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
@@ -504,7 +565,8 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
   <section class="card ku-card">
     <h2>Dla kogo jest ten kurs</h2>
     <p>Dla studentów budownictwa Politechniki Bydgoskiej (studia inżynierskie). Lekcje idą w kolejności zajęć:
-      semestr 1 to <b>Mechanika teoretyczna</b>, semestr 2 to pierwsza część <b>Wytrzymałości materiałów I</b>.
+      semestr 1 to <b>Mechanika teoretyczna</b>, semestry 2 i 3 to <b>Wytrzymałość materiałów I</b> (w semestrze 3 także linie wpływu
+      z <b>Mechaniki budowli</b>), a semestr 6 to <b>Wytrzymałość materiałów II</b>.
       Zakres jest wzięty z kart przedmiotów (nabór 2026/27) i z projektów, które oddaje się na zaliczenie.</p>
     <p>Każda lekcja ma ten sam układ: po co to jest, teoria z rysunkami, model, którym możesz poruszać,
       przykład rozpisany jak w zeszycie, typowe błędy, zadanie ze sprawdzaniem odpowiedzi i sprawdzenie w narzędziu ze Statyka Lab.</p>
@@ -560,9 +622,66 @@ main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
       <li><b><a href="kurs-2-8.html">2.8 Stan naprężenia i odkształcenia.</a></b> Naprężenia główne, obrót układu, koło Mohra.
         <span class="ku-badge ku-done">gotowa</span></li>
     </ol>
+
+    <h3>Semestr 3 · Wytrzymałość materiałów I (część druga)</h3>
+    <p class="ku-small">Według karty przedmiotu: obliczanie przemieszczeń belek, naprężenia normalne i styczne w belce zginanej,
+      rozciąganie mimośrodowe i rdzeń przekroju, ćwiczenia laboratoryjne (próba rozciągania stali, wyboczenie pręta).</p>
+    <ol class="ku-plan">
+      <li><b><a href="kurs-3-1.html">3.1 Naprężenia styczne w belce zginanej.</a></b> Wzór Żurawskiego, rozkład τ w prostokącie i dwuteowniku.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b><a href="kurs-3-2.html">3.2 Linia ugięcia belki.</a></b> Równanie różniczkowe, warunki brzegowe, kąt obrotu i ugięcie.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b><a href="kurs-3-3.html">3.3 Projekt: ugięcie metodą Clebscha.</a></b> Jedno równanie dla całej belki, zasady Clebscha, w_max.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b><a href="kurs-3-4.html">3.4 Zginanie ukośne.</a></b> Moment w dwóch płaszczyznach, oś obojętna, najbardziej wytężony narożnik.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-3-5.html">3.5 Rozciąganie i ściskanie mimośrodowe.</a></b> Siła poza środkiem ciężkości, oś obojętna w odcinkach.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-3-6.html">3.6 Projekt: rdzeń przekroju.</a></b> Gdzie przyłożyć siłę ściskającą, żeby nigdzie nie było rozciągania.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="przekroj.html">Przekrój</a></span></li>
+      <li><b><a href="kurs-3-7.html">3.7 Statyczna próba rozciągania stali.</a></b> Wykres σ–ε, granica plastyczności, wytrzymałość, moduł E.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-3-8.html">3.8 Wyboczenie pręta ściskanego.</a></b> Siła krytyczna Eulera, długość wyboczeniowa, smukłość.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-3-9.html">3.9 Linie wpływu w belce.</a></b> Linie wpływu reakcji, T i M, wartość od sił i od obciążenia ciągłego, najniekorzystniejsze ustawienie
+        (z karty Mechaniki budowli, ten sam semestr).
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b><a href="kurs-3-10.html">3.10 Przemieszczenia metodą pracy wirtualnej.</a></b> Wzór Maxwella–Mohra, reguła Wereszczagina i wzór Simpsona, ugięcie i kąt obrotu
+        (Mechanika budowli).
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+      <li><b><a href="kurs-3-11.html">3.11 Metoda sił: rama i belka.</a></b> Układ podstawowy, równania kanoniczne, δ<sub>ik</sub> i Δ<sub>iP</sub>, wykres końcowy, kontrola kinematyczna.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="rama.html">Rama</a></span></li>
+      <li><b><a href="kurs-3-12.html">3.12 Metoda sił: kratownica.</a></b> Pręt nadliczbowy jako X<sub>1</sub>, δ<sub>11</sub> i Δ<sub>1P</sub> z sumy po prętach, N = N<sub>P</sub> + X<sub>1</sub>·N<sub>1</sub>.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-3-13.html">3.13 Linie wpływu w kratownicy i obwiednia.</a></b> Linia wpływu siły w pręcie, jazda górą i dołem, obwiednia M i T od obciążenia ruchomego.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-3-14.html">3.14 Linie wpływu w układach statycznie niewyznaczalnych.</a></b> Linia wpływu nadliczbowej z metody sił i twierdzenia Maxwella,
+        superpozycja η⁰ + η<sub>X</sub>·η<sub>1</sub>, krzywe linie w belce ciągłej, zasada Müllera-Breslaua.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+    </ol>
+
+    <h3>Semestr 4 · Mechanika budowli</h3>
+    <p class="ku-small">Według karty przedmiotu: metoda przemieszczeń (ujęcie klasyczne), ruszty statycznie wyznaczalne i niewyznaczalne, dynamika.</p>
+    <ol class="ku-plan">
+      <li><b><a href="kurs-4-1.html">4.1 Metoda przemieszczeń: ujęcie klasyczne.</a></b> Obroty węzłów i przesuwy, wzory transformacyjne, momenty utwierdzenia, równania równowagi.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="rama.html">Rama</a></span></li>
+      <li><b><a href="kurs-4-2.html">4.2 Ruszty.</a></b> Dwie krzyżujące się belki, siła wzajemnego oddziaływania z równości ugięć.
+        <span class="ku-badge ku-done">gotowa</span></li>
+      <li><b><a href="kurs-4-3.html">4.3 Dynamika: drgania układu o jednym i dwóch stopniach swobody.</a></b> Masa na belce, k = 1/δ₁₁, częstość własna, tłumienie,
+        współczynnik dynamiczny i rezonans, dwie masy: równanie częstości i postacie drgań.
+        <span class="ku-badge ku-done">gotowa</span> <span class="ku-badge ku-tool">narzędzie: <a href="statyka-lab.html">Belka</a></span></li>
+    </ol>
+
+    <h3>Semestr 6 · Wytrzymałość materiałów II</h3>
+    <p class="ku-small">15 godzin wykładu i 15 godzin projektu, egzamin pisemny. Według karty przedmiotu: plastyczność, hipotezy wytężeniowe, nośność graniczna,
+      wyboczenie sprężyste i niesprężyste.</p>
+    <ol class="ku-plan">
+      <li><b><a href="kurs-6-1.html">6.1 Hipotezy wytężeniowe.</a></b> Naprężenie zastępcze według HMH, Treski i największego naprężenia normalnego, warunek σ<sub>red</sub> ≤ R<sub>e</sub>.
+        <span class="ku-badge ku-done">gotowa</span></li>
+    </ol>
   </section>
 
-  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna i Wytrzymałość materiałów I, kierunek budownictwo,
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna, Wytrzymałość materiałów I i II oraz Mechanika budowli, kierunek budownictwo,
     studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
 </main>
 

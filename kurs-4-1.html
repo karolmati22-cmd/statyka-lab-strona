@@ -1,0 +1,1421 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 4.1: metoda przemieszczeń, ujęcie klasyczne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  /* przegląd 2026-12-17: muted, accent, warn i ok przyciemnione, bo w jasnym motywie tekst miał kontrast poniżej 4,5:1
+     (np. szare podpisy 3,1:1, biały napis na niebieskim przycisku 4,4:1); kolory wykresów T/M/w/N bez zmian */
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #636b7c;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #1f6bc7; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  /* ciemniejsze odcienie kolorów wykresów tylko do NAPISÓW (wypełnienia i linie zostają w --T/--M/--w/--N) */
+  --T-text: #117a55; --M-text: #bd4a17; --w-text: #1f6bc7; --N-text: #8a5f00;
+  --warn: #b83030; --warn-bg: #fdeaea; --ok: #087a08; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+/* układ podstawowy metody sił na dużym rysunku ramy: niewiadome X_i w kolorze wyróżnienia, usunięte więzy wyszarzone */
+.fmx { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.fmx-head { fill: var(--accent); }
+.pill-fmx { fill: var(--accent); stroke: var(--accent); }
+.pill-text-fmx { fill: #fff; }
+.hinge-fmx { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+.fm-gone { opacity: .28; }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M-text); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+/* tabelka szersza niż telefon przewija się w bok we własnym pudełku, zamiast rozpychać całą stronę
+   (display: block robi z tabeli przewijany kontener; komórki dalej układają się jak w tabeli) */
+.ku-card table.calc { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+/* przekrój: nachodzące figury, linie pomocnicze wymiarów, koło Mohra */
+.sfig.sfig-warn { stroke: var(--warn); stroke-width: 2.4; }
+.sec-overlap { margin: 0 0 8px; }
+.dim-ext { stroke: var(--ink-2); stroke-width: .8; opacity: .6; }
+.mohr-svg { display: block; max-width: 100%; height: auto; margin: 8px 0; }
+.mohr-svg .m-ax { stroke: var(--muted); stroke-width: 1; }
+.mohr-svg .m-head { fill: var(--muted); }
+.mohr-svg .m-circle { fill: none; stroke: var(--react); stroke-width: 1.8; }
+.mohr-svg .m-dia { stroke: var(--react); stroke-width: 1.1; stroke-dasharray: 5 3; }
+.mohr-svg .m-pt { fill: var(--react); }
+.mohr-svg .m-xy { fill: var(--card); stroke: var(--react); stroke-width: 2; }
+.mohr-svg .m-c { fill: var(--M); }
+.mohr-svg .m-arc { fill: none; stroke: var(--M); stroke-width: 1.4; }
+.mohr-svg .m-txt { font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.mohr-svg .m-txt.muted { fill: var(--muted); font-weight: 400; font-size: 11px; }
+.mohr-svg .m-it { font-style: italic; }
+.mohr-svg .m-arc-text, .mohr-svg .m-c-text { fill: var(--M-text); }
+.mohr-svg .m-xy-text { fill: var(--react); }
+
+/* ---------- telefon: większe pola dotyku (przegląd 2026-12-17) ----------
+   Na ekranie dotykowym palec potrzebuje celu wysokiego na ok. 32 px i więcej; na komputerze nic się nie zmienia. */
+@media (max-width: 720px) {
+  /* mniejsze marginesy boczne, żeby pasek pięciu stron mieścił się na 375 px (wcześniej „Kurs” był ucięty) */
+  .head-inner { padding: 12px 14px; }
+  .presets-bar { padding: 10px 14px 0; }
+  main { padding: 12px 14px 24px; }
+  .pages { height: 36px; max-width: 100%; overflow-x: auto; }
+  .pages a { padding: 0 10px; flex: none; }
+  .chip { min-height: 34px; }
+  .ghost, .add, .linkbtn, .kr-play, .ku-btn { min-height: 34px; }
+  .seg, .field, .kr-check, .kr-loadbox select, .kr-ed-lbl select { height: 34px; }
+  .kr-ed-tools .seg button { height: 34px; }
+  .chk { height: 34px; }
+  .del { width: 34px; height: 34px; margin-top: 0; }
+  .item { grid-template-columns: 22px minmax(0, 1fr) 34px; }
+  .item.item-noico { grid-template-columns: minmax(0, 1fr) 34px; }
+  .step summary { padding: 8px 0; }
+  /* wiersz obliczeń zawija się zamiast chować koniec (np. „✓” kontroli) za paskiem przewijania */
+  .eq { white-space: normal; }
+  .step-body { padding-left: 8px; }
+  .ku-details summary { padding: 6px 0; }
+  .ku-lnav a { display: inline-block; padding: 6px 0; }
+  .ku-check input { min-height: 34px; }
+  input[type="range"] { height: 28px; }
+}
+</style>
+<style>
+/* style tylko tej lekcji: blokada obrotu, osie nieodkształcone, wykres M, łuki momentów */
+.ku-dm-lock { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.ku-dm-axis { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; fill: none; }
+.ku-dm-chord { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+.ku-dm-arc { stroke: var(--accent); stroke-width: 2; fill: none; }
+.ku-dm-hinge { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-dm-M { fill: var(--M); fill-opacity: .18; stroke: var(--M); stroke-width: 2; stroke-linejoin: round; }
+.ku-dm-txt-M { fill: var(--M-text); font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–6</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-3-14.html">← 3.14 Linie wpływu w układach statycznie niewyznaczalnych</a><a href="kurs.html">Plan kursu</a><a href="kurs-4-2.html">4.2 Ruszty →</a></nav>
+  <!-- ====================== lekcja 4.1 ====================== -->
+  <section class="card ku-card" id="lekcja-4-1">
+    <div class="ku-kicker">Semestr 4 · lekcja 4.1</div>
+    <h2>Metoda przemieszczeń: ujęcie klasyczne</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>W metodzie sił niewiadomymi były siły w usuniętych więzach. W <b>metodzie przemieszczeń</b> jest odwrotnie: niewiadome to obroty węzłów i przesuwy rygli,
+      a momenty w prętach liczysz z gotowych wzorów, gdy te ruchy są już znane. Dla ram wielokrotnie niewyznaczalnych niewiadomych jest zwykle mniej niż w metodzie sił,
+      a układ równań zawsze wygląda tak samo. Na Mechanice budowli w semestrze 4 liczysz tą metodą ramę w projekcie i zadania na laboratorium; tu poznajesz cały
+      tok obliczeń na ramie z jednym obrotem i jednym przesuwem.</p>
+
+    <h3>Animacja: blokujemy węzły i po kolei je zwalniamy</h3>
+    <p>Naciśnij przycisk. Najpierw unieruchamiamy węzeł (układ podstawowy), potem pozwalamy mu się obrócić, potem przesunąć. Ugięcia są mocno powiększone.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 340" role="img" aria-label="Animacja: rama ze słupem utwierdzonym i ryglem na podporze przesuwnej. W węźle 2 pojawia się blokada obrotu, a przy węźle 3 pręt blokujący przesuw. Najpierw węzeł 2 obraca się, potem rygiel przesuwa się w prawo, na końcu pojawia się wykres momentów 34, 10 i 49,1 kNm">
+        <!-- osie nieodkształcone: węzeł 1 (140, 300), węzeł 2 (140, 60), węzeł 3 (500, 60), 60 px na 1 m -->
+        <line x1="140" y1="300" x2="140" y2="60" class="ku-dm-axis"/>
+        <line x1="140" y1="60" x2="500" y2="60" class="ku-dm-axis"/>
+        <line x1="108" y1="300" x2="172" y2="300" class="ku-fig-sup"/>
+        <line x1="116" y1="300" x2="106" y2="312" class="ku-fig-sup"/>
+        <line x1="132" y1="300" x2="122" y2="312" class="ku-fig-sup"/>
+        <line x1="148" y1="300" x2="138" y2="312" class="ku-fig-sup"/>
+        <line x1="164" y1="300" x2="154" y2="312" class="ku-fig-sup"/>
+        <text x="152" y="292" class="ku-fig-txt">1</text>
+        <text x="124" y="90" text-anchor="end" class="ku-fig-txt">2</text>
+        <!-- wykres M (ostatni krok) -->
+        <g id="ku-a-mdiag" opacity="0">
+          <path d="M140 300L99.2 300L128.0 60L140 60Z" class="ku-dm-M"/>
+          <path d="M140 60L140.0 48.0L155.0 58.9L170.0 68.8L185.0 77.8L200.0 86.0L215.0 93.3L230.0 99.6L245.0 105.0L260.0 109.6L275.0 113.3L290.0 116.0L305.0 117.8L320.0 118.8L335.0 118.8L350.0 118.0L365.0 116.3L380.0 113.6L395.0 110.0L410.0 105.6L425.0 100.2L440.0 94.0L455.0 86.8L470.0 78.8L485.0 69.8L500.0 60.0L500.0 60Z" class="ku-dm-M"/>
+          <text x="92" y="305" text-anchor="end" class="ku-dm-txt-M">34</text>
+          <text x="122" y="44" text-anchor="end" class="ku-dm-txt-M">10</text>
+          <text x="328" y="142" text-anchor="middle" class="ku-dm-txt-M">49,1</text>
+          <text x="600" y="330" text-anchor="end" class="ku-fig-txt-d">wykres M [kNm]</text>
+        </g>
+        <!-- rama odkształcona (liczona w kurs-4-1.js) -->
+        <path id="ku-a-col" d="M140 300L140 60" class="ku-fig-beam ku-fig-nofill"/>
+        <path id="ku-a-beam" d="M140 60L500 60" class="ku-fig-beam ku-fig-nofill"/>
+        <g id="ku-a-roller">
+          <path d="M500 60L488 82L512 82Z" class="ku-fig-sup"/>
+          <line x1="484" y1="88" x2="516" y2="88" class="ku-fig-sup"/>
+          <text x="522" y="86" class="ku-fig-txt">3</text>
+        </g>
+        <g id="ku-a-loads">
+          <line x1="140" y1="20" x2="500" y2="20" class="ku-fig-load"/>
+          <line x1="140" y1="20" x2="140" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="185" y1="20" x2="185" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="230" y1="20" x2="230" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="275" y1="20" x2="275" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="320" y1="20" x2="320" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="365" y1="20" x2="365" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="410" y1="20" x2="410" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="455" y1="20" x2="455" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <line x1="500" y1="20" x2="500" y2="52" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <text x="510" y="16" class="ku-fig-txt">q = 12 kN/m</text>
+        </g>
+        <g id="ku-a-F">
+          <line x1="40" y1="60" x2="130" y2="60" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+          <text x="40" y="48" class="ku-fig-txt">F = 6 kN</text>
+        </g>
+        <g id="ku-a-lock" opacity="0">
+          <rect x="128" y="48" width="24" height="24" class="ku-dm-lock"/>
+          <text x="162" y="100" class="ku-fig-txt-a">Z₁</text>
+        </g>
+        <g id="ku-a-bar" opacity="0">
+          <line x1="506" y1="60" x2="560" y2="60" class="ku-fig-acc"/>
+          <line x1="560" y1="46" x2="560" y2="74" class="ku-fig-acc"/>
+          <line x1="560" y1="50" x2="568" y2="42" class="ku-fig-acc"/>
+          <line x1="560" y1="62" x2="568" y2="54" class="ku-fig-acc"/>
+          <line x1="560" y1="74" x2="568" y2="66" class="ku-fig-acc"/>
+          <text x="530" y="112" class="ku-fig-txt-a">Z₂</text>
+        </g>
+        <g id="ku-a-phi" opacity="0">
+          <path d="M165.4 71.8A28 28 0 0 1 151.8 85.4" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+          <text x="172" y="104" class="ku-fig-txt-a">φ₂</text>
+        </g>
+        <g id="ku-a-delta" opacity="0">
+          <line x1="290" y1="170" x2="350" y2="170" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+          <text x="300" y="160" class="ku-fig-txt-a">Δ</text>
+        </g>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 1 z 5</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Założenia.</b> Pręty nie zmieniają długości (siła podłużna ich nie skraca), a ugięcia są małe. Węzeł sztywny obraca się jak całość: wszystkie pręty
+      połączone w nim sztywno obracają się o ten sam kąt φ. Niewiadome mnożymy przez EI: Z = EI · φ albo Z = EI · Δ, dzięki temu liczby nie zależą od materiału.</p>
+
+    <p><b>Stopień geometrycznej niewyznaczalności.</b> To liczba niezależnych ruchów węzłów: n = n<sub>φ</sub> + n<sub>Δ</sub>.
+      n<sub>φ</sub> to liczba węzłów sztywnych, które mogą się obracać (bez utwierdzenia). Węzeł na końcu pręta oparty na podporze przegubowej nie dostaje niewiadomej:
+      taki pręt liczymy wzorem z przegubem. n<sub>Δ</sub> odczytujesz ze <b>schematu przegubowego</b>: wszystkie węzły i utwierdzenia zamieniasz na przeguby
+      i liczysz, ile stopni swobody ma powstały mechanizm. Dla płaskiej ramy pomaga wzór (w = węzły, p = pręty, r = pręty podporowe):</p>
+    <div class="eq">n<sub>Δ</sub> = 2w − p − r &nbsp;&nbsp;&nbsp; (o ile schemat nie ma części sztywnych z nadmiarem prętów; w razie wątpliwości narysuj mechanizm)</div>
+    <svg class="ku-fig" viewBox="0 0 640 300" role="img" aria-label="Po lewej rama z przykładu jako układ podstawowy: kwadrat na węźle 2 blokuje obrót (Z1), pręt przy węźle 3 blokuje przesuw (Z2). Po prawej schemat przegubowy tej ramy: słup może się pochylić, a rygiel przesunąć w prawo o delta, więc ma jeden stopień swobody">
+      <text x="30" y="34" class="ku-fig-txt">układ podstawowy</text>
+      <line x1="60" y1="250" x2="60" y2="106" class="ku-fig-beam"/>
+      <line x1="60" y1="106" x2="276" y2="106" class="ku-fig-beam"/>
+      <line x1="34" y1="250" x2="86" y2="250" class="ku-fig-sup"/>
+      <line x1="42" y1="250" x2="32" y2="262" class="ku-fig-sup"/>
+      <line x1="58" y1="250" x2="48" y2="262" class="ku-fig-sup"/>
+      <line x1="74" y1="250" x2="64" y2="262" class="ku-fig-sup"/>
+      <path d="M276 106L264 128L288 128Z" class="ku-fig-sup"/>
+      <line x1="260" y1="134" x2="292" y2="134" class="ku-fig-sup"/>
+      <rect x="50" y="96" width="20" height="20" class="ku-dm-lock"/>
+      <text x="76" y="140" class="ku-fig-txt-a">Z₁ = EI·φ₂</text>
+      <line x1="282" y1="106" x2="316" y2="106" class="ku-fig-acc"/>
+      <line x1="316" y1="94" x2="316" y2="118" class="ku-fig-acc"/>
+      <text x="236" y="90" class="ku-fig-txt-a">Z₂ = EI·Δ</text>
+      <text x="44" y="246" text-anchor="end" class="ku-fig-txt">1</text>
+      <text x="44" y="112" text-anchor="end" class="ku-fig-txt">2</text>
+      <text x="262" y="156" class="ku-fig-txt">3</text>
+      <text x="30" y="292" class="ku-fig-txt-d">n<tspan dy="4" font-size="12">φ</tspan><tspan dy="-4"> = 1, n</tspan><tspan dy="4" font-size="12">Δ</tspan><tspan dy="-4"> = 1, razem n = 2</tspan></text>
+      <text x="370" y="34" class="ku-fig-txt">schemat przegubowy</text>
+      <line x1="380" y1="250" x2="380" y2="106" class="ku-fig-beam"/>
+      <line x1="380" y1="106" x2="596" y2="106" class="ku-fig-beam"/>
+      <line x1="380" y1="250" x2="410" y2="106" class="ku-dm-chord"/>
+      <path d="M380 250L368 272L392 272Z" class="ku-fig-sup"/>
+      <circle cx="380" cy="106" r="5" class="ku-dm-hinge"/>
+      <path d="M596 106L584 128L608 128Z" class="ku-fig-sup"/>
+      <line x1="580" y1="134" x2="612" y2="134" class="ku-fig-sup"/>
+      <line x1="430" y1="76" x2="490" y2="76" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="498" y="82" class="ku-fig-txt-a">δ = 1</text>
+      <path d="M380 190A60 60 0 0 1 392.3 191.3" class="ku-dm-arc"/>
+      <text x="404" y="200" class="ku-fig-txt-a">ψ</text>
+      <text x="364" y="246" text-anchor="end" class="ku-fig-txt">1</text>
+      <text x="364" y="112" text-anchor="end" class="ku-fig-txt">2</text>
+      <text x="582" y="156" class="ku-fig-txt">3</text>
+      <text x="370" y="292" class="ku-fig-txt-d">2w − p − r = 2 · 3 − 2 − 3 = 1</text>
+    </svg>
+
+    <p><b>Wzory transformacyjne.</b> Dają moment na końcu pręta, gdy znasz obroty jego końców φ<sub>i</sub>, φ<sub>k</sub> i obrót cięciwy ψ = Δ / l
+      (Δ to przesunięcie jednego końca względem drugiego w poprzek pręta). W ujęciu klasycznym <b>moment przywęzłowy M<sub>ik</sub> (na końcu i pręta i–k),
+      obroty φ i ψ są dodatnie zgodnie z ruchem wskazówek zegara</b>. To inna umowa niż w równaniach równowagi z semestru 1, uważaj na nią.</p>
+    <div class="eq">M<sub>ik</sub> = 2EI / l · (2φ<sub>i</sub> + φ<sub>k</sub> − 3ψ) + M<sup>0</sup><sub>ik</sub> &nbsp;&nbsp;&nbsp; M<sub>ki</sub> = 2EI / l · (φ<sub>i</sub> + 2φ<sub>k</sub> − 3ψ) + M<sup>0</sup><sub>ki</sub></div>
+    <div class="eq">pręt z przegubem na końcu k: &nbsp; M<sub>ik</sub> = 3EI / l · (φ<sub>i</sub> − ψ) + M'<sup>0</sup><sub>ik</sub>, &nbsp; M<sub>ki</sub> = 0</div>
+    <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Pręt i–k przed i po odkształceniu: koniec k przesunięty w dół o delta, cięciwa obrócona o kąt psi, styczna w i obrócona o phi i; na obu końcach momenty przywęzłowe zgodne z ruchem wskazówek zegara">
+      <line x1="120" y1="110" x2="520" y2="110" class="ku-dm-axis"/>
+      <line x1="120" y1="110" x2="520" y2="170" class="ku-dm-chord"/>
+      <line x1="120" y1="110" x2="200" y2="158" class="ku-dm-chord"/>
+      <path d="M120 110C253 190 387 163 520 170" class="ku-fig-beam ku-fig-nofill"/>
+      <path d="M190 110A70 70 0 0 1 180.0 146.0" class="ku-dm-arc"/>
+      <text x="112" y="176" class="ku-fig-txt-a">φ<tspan dy="4" font-size="12">i</tspan></text>
+      <path d="M320 110A200 200 0 0 1 317.8 139.7" class="ku-dm-arc"/>
+      <text x="328" y="132" class="ku-fig-txt-a">ψ</text>
+      <path d="M95.6 118.9A26 26 0 0 1 139.9 93.3" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <text x="88" y="92" text-anchor="end" class="ku-fig-txt-a">M<tspan dy="4" font-size="12">ik</tspan></text>
+      <path d="M495.6 178.9A26 26 0 0 1 539.9 153.3" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <text x="548" y="148" class="ku-fig-txt-a">M<tspan dy="4" font-size="12">ki</tspan></text>
+      <line x1="600" y1="110" x2="600" y2="170" class="ku-fig-dim"/>
+      <line x1="592" y1="110" x2="608" y2="110" class="ku-fig-dim"/>
+      <line x1="592" y1="170" x2="608" y2="170" class="ku-fig-dim"/>
+      <text x="612" y="146" class="ku-fig-txt-d">Δ</text>
+      <text x="320" y="98" text-anchor="middle" class="ku-fig-txt-d">l, EI</text>
+      <text x="126" y="212" class="ku-fig-txt">i</text>
+      <text x="514" y="212" class="ku-fig-txt">k</text>
+      <text x="340" y="222" class="ku-fig-txt-d">ψ = Δ / l</text>
+    </svg>
+    <p class="ku-small">Skąd te liczby: 4EI / l to moment potrzebny, by obrócić koniec pręta utwierdzonego na drugim końcu o kąt 1, a 2EI / l to moment, który wtedy powstaje
+      na drugim końcu. Przy przegubie na drugim końcu ten sam obrót wymaga tylko 3EI / l, bo pręt jest „miększy”. Te liczby to <b>sztywności</b> pręta.</p>
+
+    <p><b>Momenty utwierdzenia.</b> M<sup>0</sup> to momenty w pręcie z zablokowanymi końcami od obciążenia przęsła (ten sam znak: zgodnie z zegarem dodatnio).
+      Bierzesz je z tablic:</p>
+    <svg class="ku-fig" viewBox="0 0 640 220" role="img" aria-label="Momenty utwierdzenia od obciążenia równomiernego: pręt obustronnie utwierdzony ma na lewym końcu minus ql kwadrat przez 12, na prawym plus ql kwadrat przez 12; pręt utwierdzony z lewej i podparty przegubowo z prawej ma na lewym końcu minus ql kwadrat przez 8">
+      <line x1="70" y1="90" x2="290" y2="90" class="ku-fig-beam"/>
+      <line x1="70" y1="64" x2="70" y2="116" class="ku-fig-sup"/>
+      <line x1="70" y1="70" x2="60" y2="80" class="ku-fig-sup"/>
+      <line x1="70" y1="86" x2="60" y2="96" class="ku-fig-sup"/>
+      <line x1="70" y1="102" x2="60" y2="112" class="ku-fig-sup"/>
+      <line x1="290" y1="64" x2="290" y2="116" class="ku-fig-sup"/>
+      <line x1="290" y1="70" x2="300" y2="60" class="ku-fig-sup"/>
+      <line x1="290" y1="86" x2="300" y2="76" class="ku-fig-sup"/>
+      <line x1="290" y1="102" x2="300" y2="92" class="ku-fig-sup"/>
+      <line x1="70" y1="34" x2="290" y2="34" class="ku-fig-load"/>
+      <line x1="110" y1="34" x2="110" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="145" y1="34" x2="145" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="180" y1="34" x2="180" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="215" y1="34" x2="215" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="250" y1="34" x2="250" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="164" y="26" class="ku-fig-txt">q</text>
+      <path d="M84.0 114.2A28 28 0 0 0 84.0 65.8" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <path d="M276.0 114.2A28 28 0 0 1 276.0 65.8" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <text x="60" y="148" class="ku-fig-txt-a">M⁰<tspan dy="4" font-size="12">ik</tspan><tspan dy="-4"> = −ql²/12</tspan></text>
+      <text x="300" y="176" text-anchor="end" class="ku-fig-txt-a">M⁰<tspan dy="4" font-size="12">ki</tspan><tspan dy="-4"> = +ql²/12</tspan></text>
+      <text x="180" y="210" text-anchor="middle" class="ku-fig-txt-d">utwierdzenie – utwierdzenie</text>
+      <line x1="370" y1="90" x2="590" y2="90" class="ku-fig-beam"/>
+      <line x1="370" y1="64" x2="370" y2="116" class="ku-fig-sup"/>
+      <line x1="370" y1="70" x2="360" y2="80" class="ku-fig-sup"/>
+      <line x1="370" y1="86" x2="360" y2="96" class="ku-fig-sup"/>
+      <line x1="370" y1="102" x2="360" y2="112" class="ku-fig-sup"/>
+      <path d="M590 90L578 112L602 112Z" class="ku-fig-sup"/>
+      <line x1="370" y1="34" x2="590" y2="34" class="ku-fig-load"/>
+      <line x1="410" y1="34" x2="410" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="450" y1="34" x2="450" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="490" y1="34" x2="490" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="530" y1="34" x2="530" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="570" y1="34" x2="570" y2="80" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="464" y="26" class="ku-fig-txt">q</text>
+      <path d="M384.0 114.2A28 28 0 0 0 384.0 65.8" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <text x="360" y="148" class="ku-fig-txt-a">M'⁰<tspan dy="4" font-size="12">ik</tspan><tspan dy="-4"> = −ql²/8</tspan></text>
+      <text x="600" y="176" text-anchor="end" class="ku-fig-txt-a">M<tspan dy="4" font-size="12">ki</tspan><tspan dy="-4"> = 0</tspan></text>
+      <text x="480" y="210" text-anchor="middle" class="ku-fig-txt-d">utwierdzenie – przegub</text>
+    </svg>
+    <table class="calc ku-table">
+      <tr><th>obciążenie przęsła</th><th>M<sup>0</sup><sub>ik</sub></th><th>M<sup>0</sup><sub>ki</sub></th><th>M'<sup>0</sup><sub>ik</sub> (przegub w k)</th></tr>
+      <tr><td>q na całej długości</td><td>−ql² / 12</td><td>+ql² / 12</td><td>−ql² / 8</td></tr>
+      <tr><td>P w środku</td><td>−Pl / 8</td><td>+Pl / 8</td><td>−3Pl / 16</td></tr>
+      <tr><td>P w odległości a od i (b = l − a)</td><td>−Pab² / l²</td><td>+Pa²b / l²</td><td>−Pab(l + b) / (2l²)</td></tr>
+    </table>
+
+    <p><b>Równania.</b> Na każdą niewiadomą jest jedno równanie. Dla obrotu węzła: <b>równowaga momentów w węźle</b>. Na węzeł działają momenty przywęzłowe
+      ze zmienionym zwrotem, więc warunek brzmi: suma momentów przywęzłowych prętów zbiegających się w węźle równa się momentowi zewnętrznemu przyłożonemu w węźle
+      (zgodnie z zegarem). Dla przesuwu: <b>zasada prac wirtualnych</b> na schemacie przegubowym. Dajesz mechanizmowi przesuw δ = 1, odczytujesz obroty cięciw ψ
+      i piszesz, że praca momentów przywęzłowych i obciążeń jest zero:</p>
+    <div class="eq">obrót węzła i: &nbsp; Σ M<sub>ik</sub> = M<sub>i, zewn</sub> &nbsp;&nbsp;&nbsp; przesuw: &nbsp; Σ (M<sub>ik</sub> + M<sub>ki</sub>) · ψ<sub>ik</sub> + Σ F · δ<sub>F</sub> = 0</div>
+    <svg class="ku-fig" viewBox="0 0 640 304" role="img" aria-label="Po lewej węzeł 2 wycięty z ramy z momentami przywęzłowymi M21 na słupie i M23 na ryglu. Po prawej schemat przegubowy z przesuwem delta równym 1: słup obraca się o psi równe 1 przez h, siła F wykonuje pracę F razy 1">
+      <text x="30" y="34" class="ku-fig-txt">równowaga węzła 2</text>
+      <line x1="150" y1="110" x2="270" y2="110" class="ku-fig-beam"/>
+      <line x1="150" y1="110" x2="150" y2="230" class="ku-fig-beam"/>
+      <circle cx="150" cy="110" r="6" class="ku-fig-dot"/>
+      <line x1="256" y1="96" x2="268" y2="124" class="ku-fig-dim"/>
+      <line x1="136" y1="222" x2="164" y2="234" class="ku-fig-dim"/>
+      <path d="M181.1 116.2A18 18 0 0 1 211.8 98.4" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <text x="216" y="92" class="ku-fig-txt-a">M<tspan dy="4" font-size="12">23</tspan></text>
+      <path d="M133.1 156.2A18 18 0 0 1 163.8 138.4" class="ku-dm-arc" marker-end="url(#ku-arr-a)"/>
+      <text x="166" y="170" class="ku-fig-txt-a">M<tspan dy="4" font-size="12">21</tspan></text>
+      <text x="30" y="266" class="ku-fig-txt-d">M₂₁ + M₂₃ = 0 (brak momentu zewnętrznego)</text>
+      <text x="370" y="34" class="ku-fig-txt">przesuw δ = 1</text>
+      <line x1="400" y1="240" x2="400" y2="100" class="ku-fig-beam"/>
+      <line x1="400" y1="100" x2="590" y2="100" class="ku-fig-beam"/>
+      <line x1="400" y1="240" x2="440" y2="100" class="ku-dm-chord"/>
+      <path d="M400 240L388 262L412 262Z" class="ku-fig-sup"/>
+      <circle cx="400" cy="100" r="5" class="ku-dm-hinge"/>
+      <path d="M590 100L578 122L602 122Z" class="ku-fig-sup"/>
+      <line x1="574" y1="128" x2="606" y2="128" class="ku-fig-sup"/>
+      <line x1="320" y1="100" x2="392" y2="100" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="330" y="90" class="ku-fig-txt">F</text>
+      <line x1="440" y1="70" x2="500" y2="70" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="508" y="76" class="ku-fig-txt-a">δ = 1</text>
+      <path d="M400 180A60 60 0 0 1 416.5 182.3" class="ku-dm-arc"/>
+      <text x="424" y="196" class="ku-fig-txt-a">ψ₁₂ = 1 / h</text>
+      <text x="456" y="160" class="ku-fig-txt-d">rygiel: ψ₂₃ = 0</text>
+      <text x="370" y="294" class="ku-fig-txt-d">(M₁₂ + M₂₁) / h + F · 1 = 0</text>
+    </svg>
+    <p>Po rozwiązaniu równań wstawiasz Z do wzorów transformacyjnych i masz <b>momenty końcowe</b>. Wykres M rysujesz po stronie włókien rozciąganych: na początku
+      pręta (patrząc od i do k) moment M<sub>ik</sub> dodatni odkładasz po prawej stronie pręta, na końcu odkładasz −M<sub>ki</sub>; w przęśle z obciążeniem dochodzi
+      parabola belki swobodnie podpartej. <b>Kontrola:</b> każde równanie spełnione po podstawieniu i równowaga całej ramy (reakcje).</p>
+    <p class="ku-small">W zapisie macierzowym równania mają postać r · Z + R = 0. r<sub>ik</sub> to reakcja w i-tej dodanej więzi od Z<sub>k</sub> = 1, R<sub>iP</sub> to reakcja
+      od obciążenia. Równanie przesuwu mnożymy przez −1, żeby wyszło r<sub>ik</sub> = r<sub>ki</sub> (macierz symetryczna); tak liczy też narzędzie.</p>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Rama nieprzesuwna: słup utwierdzony u dołu, rygiel oparty na podporze przegubowej nieprzesuwnej, q na ryglu. Jest tylko jedna niewiadoma, obrót węzła 2.
+      Zmieniaj wymiary i sztywność rygla suwakami albo przeciągnij podporę rygla po rysunku. Po prawej wykres M (skala dobierana do największej wartości).</p>
+    <div class="ku-widget">
+      <svg id="ku-m-svg" class="ku-fig ku-w-svg" viewBox="0 0 640 345" role="img" aria-label="Model: rama nieprzesuwna z obciążeniem q na ryglu; po lewej schemat, po prawej wykres momentów zginających zmieniający się z suwakami">
+        <!-- schemat: węzeł 2 w (50, 90), 30 px na 1 m -->
+        <g id="ku-m-qarr"><line x1="50" y1="42" x2="230" y2="42" class="ku-fig-load"/></g>
+        <text id="ku-m-qtxt" x="60" y="32" class="ku-fig-txt">q = 10 kN/m</text>
+        <line id="ku-m-col" x1="50" y1="90" x2="50" y2="210" class="ku-fig-beam"/>
+        <line id="ku-m-beam" x1="50" y1="90" x2="230" y2="90" class="ku-fig-beam"/>
+        <g id="ku-m-fix" transform="translate(0 210)">
+          <line x1="26" y1="0" x2="74" y2="0" class="ku-fig-sup"/>
+          <line x1="34" y1="0" x2="24" y2="12" class="ku-fig-sup"/>
+          <line x1="50" y1="0" x2="40" y2="12" class="ku-fig-sup"/>
+          <line x1="66" y1="0" x2="56" y2="12" class="ku-fig-sup"/>
+        </g>
+        <g id="ku-m-pin" transform="translate(230 0)">
+          <path d="M0 90L-12 112L12 112Z" class="ku-fig-sup"/>
+          <line x1="-16" y1="118" x2="16" y2="118" class="ku-fig-sup"/>
+          <text x="16" y="136" class="ku-fig-txt">3</text>
+        </g>
+        <text x="40" y="112" text-anchor="end" class="ku-fig-txt">2</text>
+        <text id="ku-m-n1" x="40" y="210" text-anchor="end" class="ku-fig-txt">1</text>
+        <text id="ku-m-dims" x="30" y="336" class="ku-fig-txt-d">h = 4,0 m, l = 6,0 m, rygiel EI</text>
+        <!-- wykres M: węzeł 2 w (380, 90) -->
+        <line id="ku-m-acol" x1="380" y1="90" x2="380" y2="210" class="ku-dm-axis"/>
+        <line id="ku-m-abeam" x1="380" y1="90" x2="560" y2="90" class="ku-dm-axis"/>
+        <path id="ku-m-mcol" d="M380 210L380 90Z" class="ku-dm-M"/>
+        <path id="ku-m-mbeam" d="M380 90L560 90Z" class="ku-dm-M"/>
+        <text id="ku-m-t1" x="388" y="204" class="ku-dm-txt-M">15,0</text>
+        <text id="ku-m-t2" x="386" y="36" class="ku-dm-txt-M">30,0</text>
+        <text id="ku-m-t3" x="485" y="170" text-anchor="middle" class="ku-dm-txt-M">31,3</text>
+        <text x="620" y="336" text-anchor="end" class="ku-fig-txt-d">wykres M [kNm]</text>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Wysokość słupa h <b id="ku-m-hout">4,0 m</b><input id="ku-m-h" type="range" min="3" max="6" step="0.5" value="4"></label>
+        <label>Rozpiętość rygla l <b id="ku-m-lout">6,0 m</b><input id="ku-m-l" type="range" min="3" max="8" step="0.5" value="6"></label>
+        <label>Sztywność rygla <b id="ku-m-kout">1,0 · EI</b><input id="ku-m-k" type="range" min="0.5" max="3" step="0.5" value="1"></label>
+        <label>Obciążenie q <b id="ku-m-qout">10 kN/m</b><input id="ku-m-q" type="range" min="2" max="20" step="1" value="10"></label>
+      </div>
+      <div class="eq" id="ku-m-eq1"></div>
+      <div class="eq" id="ku-m-eq2"></div>
+      <div class="eq" id="ku-m-eq3"></div>
+      <div class="eq" id="ku-m-eq4"></div>
+      <p class="ku-w-hint" id="ku-m-hint"></p>
+    </div>
+
+    <h3>Przykład krok po kroku</h3>
+    <p>Rama jak w animacji: słup 1–2 o wysokości 4 m utwierdzony w węźle 1, rygiel 2–3 o długości 6 m oparty w węźle 3 na podporze przesuwnej (przesuw poziomy wolny).
+      Oba pręty mają tę samą sztywność EI. Obciążenie: q = 12 kN/m na ryglu i siła pozioma F = 6 kN w węźle 2. Wyznacz momenty metodą przemieszczeń i narysuj wykres M.</p>
+    <svg class="ku-fig" viewBox="0 0 640 330" role="img" aria-label="Przykład: słup 4 m utwierdzony u dołu, rygiel 6 m na podporze przesuwnej, q = 12 kN/m na ryglu, siła F = 6 kN w prawo w węźle 2">
+      <line x1="150" y1="290" x2="150" y2="90" class="ku-fig-beam"/>
+      <line x1="150" y1="90" x2="450" y2="90" class="ku-fig-beam"/>
+      <line x1="118" y1="290" x2="182" y2="290" class="ku-fig-sup"/>
+      <line x1="126" y1="290" x2="116" y2="302" class="ku-fig-sup"/>
+      <line x1="142" y1="290" x2="132" y2="302" class="ku-fig-sup"/>
+      <line x1="158" y1="290" x2="148" y2="302" class="ku-fig-sup"/>
+      <line x1="174" y1="290" x2="164" y2="302" class="ku-fig-sup"/>
+      <path d="M450 90L438 112L462 112Z" class="ku-fig-sup"/>
+      <line x1="434" y1="118" x2="466" y2="118" class="ku-fig-sup"/>
+      <line x1="150" y1="46" x2="450" y2="46" class="ku-fig-load"/>
+      <line x1="150" y1="46" x2="150" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="187.5" y1="46" x2="187.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="225" y1="46" x2="225" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="262.5" y1="46" x2="262.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="300" y1="46" x2="300" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="337.5" y1="46" x2="337.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="375" y1="46" x2="375" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="412.5" y1="46" x2="412.5" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="450" y1="46" x2="450" y2="84" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="160" y="36" class="ku-fig-txt">q = 12 kN/m</text>
+      <line x1="60" y1="90" x2="142" y2="90" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="56" y="78" class="ku-fig-txt">F = 6 kN</text>
+      <text x="162" y="284" class="ku-fig-txt">1</text>
+      <text x="138" y="114" text-anchor="end" class="ku-fig-txt">2</text>
+      <text x="472" y="108" class="ku-fig-txt">3</text>
+      <text x="162" y="200" class="ku-fig-txt-d">EI</text>
+      <text x="300" y="112" text-anchor="middle" class="ku-fig-txt-d">EI</text>
+      <line x1="60" y1="90" x2="60" y2="290" class="ku-fig-dim"/>
+      <line x1="52" y1="290" x2="68" y2="290" class="ku-fig-dim"/>
+      <line x1="52" y1="100" x2="68" y2="100" class="ku-fig-dim"/>
+      <text x="70" y="200" class="ku-fig-txt-d">4 m</text>
+      <line x1="150" y1="320" x2="450" y2="320" class="ku-fig-dim"/>
+      <line x1="150" y1="312" x2="150" y2="328" class="ku-fig-dim"/>
+      <line x1="450" y1="312" x2="450" y2="328" class="ku-fig-dim"/>
+      <text x="300" y="312" text-anchor="middle" class="ku-fig-txt-d">6 m</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Stopień geometrycznej niewyznaczalności i układ podstawowy</div>
+      <p>Po co: tyle będzie niewiadomych i równań. Węzeł 2 jest sztywny i nie jest utwierdzony, więc może się obracać. Węzeł 3 leży na przegubie: rygiel liczymy
+        wzorem z przegubem, bez niewiadomej. Przesuwy odczytujemy ze schematu przegubowego (rysunek w teorii).</p>
+      <div class="eq">n<sub>φ</sub> = 1 (węzeł 2), &nbsp; n<sub>Δ</sub> = 2w − p − r = 2 · 3 − 2 − 3 = 1 (przesuw poziomy rygla) &nbsp; ⇒ &nbsp; <b>n = 2</b>: &nbsp; Z<sub>1</sub> = EI · φ<sub>2</sub>, &nbsp; Z<sub>2</sub> = EI · Δ</div>
+      <p class="ku-small">Dla porównania: statycznie rama jest 1 raz niewyznaczalna (4 reakcje − 3 równania), więc metoda sił miałaby tu jedną niewiadomą. Metoda przemieszczeń
+        wygrywa przy ramach wielokrotnie niewyznaczalnych, ale tok obliczeń najłatwiej zobaczyć na małej ramie.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Obroty cięciw od przesuwu Δ</div>
+      <p>Po co: we wzorach transformacyjnych potrzebne jest ψ każdego pręta. Rygiel przesuwa się w prawo o Δ. Górny koniec słupa idzie w prawo, dolny stoi, więc słup
+        obraca się zgodnie z zegarem. Rygiel przesuwa się wzdłuż swojej osi, więc jego cięciwa się nie obraca.</p>
+      <div class="eq">ψ<sub>12</sub> = Δ / h = Δ / 4, &nbsp;&nbsp; ψ<sub>23</sub> = 0</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Momenty utwierdzenia</div>
+      <p>Po co: to momenty od obciążenia w układzie podstawowym (wszystko zablokowane). Słup nie ma obciążenia przęsła. Rygiel jest utwierdzony w węźle 2 (blokada)
+        i oparty przegubowo w węźle 3, więc bierzemy wzór z przegubem.</p>
+      <div class="eq">M<sup>0</sup><sub>12</sub> = M<sup>0</sup><sub>21</sub> = 0, &nbsp;&nbsp; M'<sup>0</sup><sub>23</sub> = −q · l² / 8 = −12 · 6² / 8 = −12 · 36 / 8 = −432 / 8 = <b>−54 kNm</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Wzory transformacyjne</div>
+      <p>Po co: momenty przywęzłowe zapisane przez niewiadome. φ<sub>1</sub> = 0 (utwierdzenie), EI · φ<sub>2</sub> = Z<sub>1</sub>, EI · ψ<sub>12</sub> = Z<sub>2</sub> / 4.</p>
+      <div class="eq">M<sub>12</sub> = EI / 4 · (2φ<sub>2</sub> − 6ψ<sub>12</sub>) = 2Z<sub>1</sub> / 4 − 6Z<sub>2</sub> / 16 = <b>0,5Z<sub>1</sub> − 0,375Z<sub>2</sub></b></div>
+      <div class="eq">M<sub>21</sub> = EI / 4 · (4φ<sub>2</sub> − 6ψ<sub>12</sub>) = 4Z<sub>1</sub> / 4 − 6Z<sub>2</sub> / 16 = <b>Z<sub>1</sub> − 0,375Z<sub>2</sub></b></div>
+      <div class="eq">M<sub>23</sub> = 3EI / 6 · φ<sub>2</sub> + M'<sup>0</sup><sub>23</sub> = 3Z<sub>1</sub> / 6 − 54 = <b>0,5Z<sub>1</sub> − 54</b>, &nbsp;&nbsp; M<sub>32</sub> = 0</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Równanie równowagi węzła 2</div>
+      <p>Po co: to równanie odpowiada niewiadomej Z<sub>1</sub>. W węźle 2 nie ma momentu zewnętrznego (siła F przechodzi przez węzeł).</p>
+      <div class="eq">M<sub>21</sub> + M<sub>23</sub> = 0: &nbsp; (Z<sub>1</sub> − 0,375Z<sub>2</sub>) + (0,5Z<sub>1</sub> − 54) = 0 &nbsp; ⇒ &nbsp; <b>1,5Z<sub>1</sub> − 0,375Z<sub>2</sub> − 54 = 0</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 6. Równanie pracy wirtualnej dla przesuwu</div>
+      <p>Po co: to równanie odpowiada niewiadomej Z<sub>2</sub>. Schemat przegubowy dostaje przesuw δ = 1 w prawo: ψ<sub>12</sub> = 1 / 4, ψ<sub>23</sub> = 0. Pracę wykonują
+        momenty na końcach słupa i siła F (przesuwa się o 1 w swoim kierunku). Obciążenie q jest pionowe, a rygiel przesuwa się poziomo, więc q pracy nie wykonuje.</p>
+      <div class="eq">(M<sub>12</sub> + M<sub>21</sub>) · ψ<sub>12</sub> + F · 1 = 0: &nbsp; (1,5Z<sub>1</sub> − 0,75Z<sub>2</sub>) · ¼ + 6 = 0 &nbsp; ⇒ &nbsp; 0,375Z<sub>1</sub> − 0,1875Z<sub>2</sub> + 6 = 0</div>
+      <div class="eq">po pomnożeniu przez −1: &nbsp; <b>−0,375Z<sub>1</sub> + 0,1875Z<sub>2</sub> − 6 = 0</b> &nbsp; (teraz r<sub>12</sub> = r<sub>21</sub> = −0,375)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 7. Układ równań i jego rozwiązanie</div>
+      <p>Po co: dwa równania, dwie niewiadome. Zapisujemy współczynniki w tabelce (r · Z + R = 0) i liczymy wzorami Cramera.</p>
+      <table class="calc ku-table">
+        <tr><th>równanie</th><th>przy Z<sub>1</sub></th><th>przy Z<sub>2</sub></th><th>wyraz wolny R<sub>iP</sub></th></tr>
+        <tr><td>węzeł 2</td><td>r<sub>11</sub> = 1,5</td><td>r<sub>12</sub> = −0,375</td><td>R<sub>1P</sub> = −54</td></tr>
+        <tr><td>przesuw</td><td>r<sub>21</sub> = −0,375</td><td>r<sub>22</sub> = 0,1875</td><td>R<sub>2P</sub> = −6</td></tr>
+      </table>
+      <div class="eq">W = r<sub>11</sub> · r<sub>22</sub> − r<sub>12</sub>² = 1,5 · 0,1875 − 0,375² = 0,28125 − 0,140625 = 0,140625</div>
+      <div class="eq">Z<sub>1</sub> = (54 · 0,1875 + 0,375 · 6) / W = (10,125 + 2,25) / 0,140625 = 12,375 / 0,140625 = <b>88</b> &nbsp; (kNm², czyli φ<sub>2</sub> = 88 / EI)</div>
+      <div class="eq">Z<sub>2</sub> = (1,5 · 6 + 0,375 · 54) / W = (9 + 20,25) / 0,140625 = 29,25 / 0,140625 = <b>208</b> &nbsp; (kNm³, czyli Δ = 208 / EI)</div>
+      <p>Obie wartości dodatnie: węzeł 2 obraca się zgodnie z zegarem, rygiel przesuwa się w prawo (tak jak założyliśmy).</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 8. Momenty końcowe</div>
+      <p>Po co: to wynik metody. Wstawiamy Z<sub>1</sub> = 88 i Z<sub>2</sub> = 208 do wzorów z kroku 4.</p>
+      <div class="eq">M<sub>12</sub> = 0,5 · 88 − 0,375 · 208 = 44 − 78 = <b>−34 kNm</b></div>
+      <div class="eq">M<sub>21</sub> = 88 − 0,375 · 208 = 88 − 78 = <b>10 kNm</b></div>
+      <div class="eq">M<sub>23</sub> = 0,5 · 88 − 54 = 44 − 54 = <b>−10 kNm</b>, &nbsp;&nbsp; M<sub>32</sub> = 0</div>
+      <p>Na wykres (po stronie włókien rozciąganych): słup ma przy dole M = M<sub>12</sub> = −34, przy górze M = −M<sub>21</sub> = −10, czyli oba po lewej (zewnętrznej) stronie.
+        Rygiel ma przy węźle 2 M = M<sub>23</sub> = −10 (góra rozciągana), w przęśle dochodzi parabola od q.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 9. Kontrola, reakcje i największy moment w ryglu</div>
+      <p>Po co: każde równanie musi się zgadzać po podstawieniu, a cała rama musi być w równowadze.</p>
+      <div class="eq">węzeł 2: &nbsp; M<sub>21</sub> + M<sub>23</sub> = 10 + (−10) = 0 ✓ &nbsp;&nbsp;&nbsp; przesuw: &nbsp; (M<sub>12</sub> + M<sub>21</sub>) / 4 + F = (−34 + 10) / 4 + 6 = −6 + 6 = 0 ✓</div>
+      <div class="eq">rygiel, ΣM względem węzła 2: &nbsp; V<sub>3</sub> = (q · l² / 2 + M<sub>23</sub>) / l = (12 · 36 / 2 − 10) / 6 = (216 − 10) / 6 = 206 / 6 = <b>34,33 kN</b></div>
+      <div class="eq">ΣY: V<sub>1</sub> = 12 · 6 − 34,33 = <b>37,67 kN</b>, &nbsp; ΣX: H<sub>1</sub> = <b>6 kN</b> w lewo, &nbsp; moment utwierdzenia M<sub>A</sub> = −M<sub>12</sub> = <b>34 kNm</b> (działa na ramę przeciwnie do zegara)</div>
+      <div class="eq">ΣM względem węzła 1: &nbsp; 72 · 3 + 6 · 4 − 34,33 · 6 − 34 = 216 + 24 − 206 − 34 = 0 ✓</div>
+      <div class="eq">rygiel: M(x) = −10 + 37,67 · x − 6x², &nbsp; T = 0 dla x = 37,67 / 12 = 3,14 m, &nbsp; M<sub>max</sub> = −10 + 37,67 · 3,14 − 6 · 3,14² = <b>49,12 kNm</b></div>
+    </div>
+    <svg class="ku-fig" viewBox="0 0 640 300" role="img" aria-label="Wykres momentów zginających ramy z przykładu: na słupie po lewej stronie od 34 kNm u dołu do 10 kNm u góry, na ryglu 10 kNm nad węzłem 2 (góra rozciągana) i 49,1 kNm w przęśle (dół rozciągany)">
+      <line x1="150" y1="270" x2="150" y2="70" class="ku-dm-axis"/>
+      <line x1="150" y1="70" x2="450" y2="70" class="ku-dm-axis"/>
+      <path d="M150 270L109.2 270L138.0 70L150 70Z" class="ku-dm-M"/>
+      <path d="M150 70L150.0 58.0L162.5 68.8L175.0 78.8L187.5 87.8L200.0 96.0L212.5 103.3L225.0 109.6L237.5 115.0L250.0 119.6L262.5 123.3L275.0 126.0L287.5 127.8L300.0 128.8L312.5 128.8L325.0 128.0L337.5 126.3L350.0 123.6L362.5 120.0L375.0 115.6L387.5 110.2L400.0 104.0L412.5 96.8L425.0 88.8L437.5 79.8L450.0 70.0L450.0 70Z" class="ku-dm-M"/>
+      <text x="100" y="275" text-anchor="end" class="ku-dm-txt-M">34</text>
+      <text x="130" y="52" text-anchor="end" class="ku-dm-txt-M">10</text>
+      <text x="307" y="152" text-anchor="middle" class="ku-dm-txt-M">49,1</text>
+      <text x="162" y="264" class="ku-fig-txt">1</text>
+      <text x="162" y="92" class="ku-fig-txt">2</text>
+      <text x="458" y="92" class="ku-fig-txt">3</text>
+      <text x="600" y="290" text-anchor="end" class="ku-fig-txt-d">wykres M [kNm]</text>
+    </svg>
+
+    <p class="ku-answer"><b>Wynik:</b> Z<sub>1</sub> = EI · φ<sub>2</sub> = 88 kNm², Z<sub>2</sub> = EI · Δ = 208 kNm³; momenty przywęzłowe M<sub>12</sub> = −34 kNm, M<sub>21</sub> = 10 kNm,
+      M<sub>23</sub> = −10 kNm; reakcje V<sub>1</sub> = 37,67 kN, H<sub>1</sub> = 6 kN w lewo, M<sub>A</sub> = 34 kNm, V<sub>3</sub> = 34,33 kN; największy moment w ryglu 49,12 kNm.</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Pomieszane znaki.</b> W ujęciu klasycznym M<sub>ik</sub>, φ i ψ są dodatnie zgodnie z zegarem. Moment przywęzłowy to nie jest jeszcze rzędna wykresu: na wykres
+        przy końcu pręta idzie −M<sub>ki</sub>.</li>
+      <li><b>Pręt z przegubem liczony jak obustronnie utwierdzony.</b> Gdy na drugim końcu jest przegub, bierzesz 3EI / l i M'<sup>0</sup> = −ql² / 8, a nie 4EI / l, 2EI / l i −ql² / 12.</li>
+      <li><b>Źle policzone n<sub>Δ</sub>.</b> Przesuwy liczysz na schemacie przegubowym, nie na prawdziwej ramie, i sprawdzasz rysunkiem mechanizmu. Pręt, który przesuwa się
+        wzdłuż swojej osi (rygiel przy przesuwie poziomym), ma ψ = 0.</li>
+      <li><b>Zgubiona siła w równaniu pracy wirtualnej.</b> Siły węzłowe i obciążenia słupów wykonują pracę na przesuwie; obciążenie prostopadłe do kierunku przesuwu nie wykonuje.</li>
+      <li><b>EI pręta pominięte we wzorze.</b> Pręt o sztywności 2EI ma dwa razy większe współczynniki: 2 · 4EI / l, 2 · 3EI / l itd. Niewiadome dalej mnożymy przez jedno, wspólne EI.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p><b>Rama z modelu.</b> Otwórz stronę <a href="rama.html">Rama</a> i wybierz schemat „Rama nieprzesuwna (2× SN)”. To ta sama rama co w modelu przy ustawieniu h = 4 m,
+      l = 6 m, rygiel EI, q = 10 kN/m. Niżej, w obliczeniach krok po kroku, rozwiń krok „2b. Metoda przemieszczeń”: n<sub>φ</sub> = 1, n<sub>Δ</sub> = 0, Z<sub>1</sub> = 30,
+      M<sub>21</sub> = 30 kNm, M<sub>23</sub> = −30 kNm, M<sub>12</sub> = 15 kNm, tak jak w modelu. Zaznacz nad rysunkiem ramy „układ podstawowy metody przemieszczeń”:
+      na węźle 2 pojawi się kwadrat blokady z Z<sub>1</sub>.</p>
+    <p><b>Przykład z lekcji.</b> W tym samym schemacie zmień podporę węzła 3 na „przesuwna (przesuw poziomy)”, obciążenie rygla na 12 kN/m i dodaj w węźle 2 siłę poziomą
+      F<sub>x</sub> = 6 kN. Możesz też od razu otworzyć <a href="rama.html#model=eyJFSSI6MjAwMDAsIm5vZGVzIjpbeyJ4IjowLCJ5IjowfSx7IngiOjAsInkiOjR9LHsieCI6NiwieSI6NH1dLCJtZW1iZXJzIjpbeyJpIjowLCJqIjoxfSx7ImkiOjEsImoiOjJ9XSwic3VwcG9ydHMiOlt7Im5vZGUiOjAsInR5cGUiOiJmaXhlZCJ9LHsibm9kZSI6MiwidHlwZSI6InJvbGxlclgifV0sIm5vZGVMb2FkcyI6W3sibm9kZSI6MSwiRngiOjYsIkZ5IjowLCJNIjowfV0sIm1lbWJlckxvYWRzIjpbeyJtZW1iZXIiOjEsInR5cGUiOiJxIiwiZGlyIjoiZ3kiLCJhIjowLCJ2MSI6MTIsInYyIjoxMn1dfQ">gotową ramę z przykładu</a>
+      (strona nazwie ją „Z AutoCAD-a”, bo tak oznacza każdą ramę przekazaną w adresie). W kroku 2b zobaczysz n<sub>φ</sub> = 1, n<sub>Δ</sub> = 1, Z<sub>1</sub> = 88, Z<sub>2</sub> = 208
+      i momenty −34, 10, −10 kNm, a układ podstawowy na rysunku dostanie kwadrat Z<sub>1</sub> i pręt podporowy Z<sub>2</sub>. Narzędzie pisze równanie przesuwu już pomnożone przez −1.</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Rama tego samego typu: słup 1–2 o wysokości 3 m (EI) utwierdzony w węźle 1, rygiel 2–3 o długości 4 m i sztywności 2EI na podporze przesuwnej w węźle 3.
+      Obciążenie: q = 12 kN/m na ryglu, F = 6 kN w prawo w węźle 2. Policz Z<sub>1</sub> = EI · φ<sub>2</sub>, Z<sub>2</sub> = EI · Δ oraz momenty przywęzłowe M<sub>12</sub> i M<sub>23</sub>.</p>
+    <svg class="ku-fig" viewBox="0 0 640 290" role="img" aria-label="Zadanie: słup 3 m utwierdzony u dołu, rygiel 4 m o sztywności 2EI na podporze przesuwnej, q = 12 kN/m na ryglu, siła F = 6 kN w prawo w węźle 2">
+      <line x1="150" y1="250" x2="150" y2="100" class="ku-fig-beam"/>
+      <line x1="150" y1="100" x2="350" y2="100" class="ku-fig-beam"/>
+      <line x1="118" y1="250" x2="182" y2="250" class="ku-fig-sup"/>
+      <line x1="126" y1="250" x2="116" y2="262" class="ku-fig-sup"/>
+      <line x1="142" y1="250" x2="132" y2="262" class="ku-fig-sup"/>
+      <line x1="158" y1="250" x2="148" y2="262" class="ku-fig-sup"/>
+      <line x1="174" y1="250" x2="164" y2="262" class="ku-fig-sup"/>
+      <path d="M350 100L338 122L362 122Z" class="ku-fig-sup"/>
+      <line x1="334" y1="128" x2="366" y2="128" class="ku-fig-sup"/>
+      <line x1="150" y1="56" x2="350" y2="56" class="ku-fig-load"/>
+      <line x1="150" y1="56" x2="150" y2="94" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="200" y1="56" x2="200" y2="94" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="250" y1="56" x2="250" y2="94" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="300" y1="56" x2="300" y2="94" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <line x1="350" y1="56" x2="350" y2="94" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="160" y="46" class="ku-fig-txt">q = 12 kN/m</text>
+      <line x1="60" y1="100" x2="142" y2="100" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="56" y="88" class="ku-fig-txt">F = 6 kN</text>
+      <text x="162" y="244" class="ku-fig-txt">1</text>
+      <text x="138" y="124" text-anchor="end" class="ku-fig-txt">2</text>
+      <text x="372" y="118" class="ku-fig-txt">3</text>
+      <text x="162" y="180" class="ku-fig-txt-d">EI</text>
+      <text x="250" y="122" text-anchor="middle" class="ku-fig-txt-d">2EI</text>
+      <line x1="60" y1="100" x2="60" y2="250" class="ku-fig-dim"/>
+      <line x1="52" y1="250" x2="68" y2="250" class="ku-fig-dim"/>
+      <line x1="52" y1="110" x2="68" y2="110" class="ku-fig-dim"/>
+      <text x="70" y="180" class="ku-fig-txt-d">3 m</text>
+      <line x1="150" y1="280" x2="350" y2="280" class="ku-fig-dim"/>
+      <line x1="150" y1="272" x2="150" y2="288" class="ku-fig-dim"/>
+      <line x1="350" y1="272" x2="350" y2="288" class="ku-fig-dim"/>
+      <text x="250" y="272" text-anchor="middle" class="ku-fig-txt-d">4 m</text>
+    </svg>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Sprawdź: ψ₁₂ = Δ / 3, rygiel 2EI z przegubem daje 3 · 2EI / 4 = 1,5EI, moment utwierdzenia −ql² / 8 = −24 kNm, a w równaniu przesuwu siła F daje +6. Potem zajrzyj do rozwiązania.">
+      <label>Z<sub>1</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="18" data-tol="0.1" data-name="Z_1" aria-label="Twoja wartość Z1 = EI razy fi2 w kNm2"> kNm²</label>
+      <label>Z<sub>2</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="40.5" data-tol="0.1" data-name="Z_2" aria-label="Twoja wartość Z2 = EI razy delta w kNm3"> kNm³</label>
+      <label>M<sub>12</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="-15" data-tol="0.1" data-name="M_12" aria-label="Twój moment przywęzłowy M12 w kNm"> kNm</label>
+      <label>M<sub>23</sub> = <input type="text" inputmode="decimal" autocomplete="off" data-expected="3" data-tol="0.1" data-name="M_23" aria-label="Twój moment przywęzłowy M23 w kNm"> kNm</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">n<sub>φ</sub> = 1, n<sub>Δ</sub> = 1; &nbsp; ψ<sub>12</sub> = Δ / 3, ψ<sub>23</sub> = 0; &nbsp; M'<sup>0</sup><sub>23</sub> = −12 · 4² / 8 = −24 kNm</div>
+      <div class="eq">M<sub>12</sub> = EI / 3 · (2φ<sub>2</sub> − 6Δ / 3) = 2Z<sub>1</sub> / 3 − 2Z<sub>2</sub> / 3, &nbsp; M<sub>21</sub> = 4Z<sub>1</sub> / 3 − 2Z<sub>2</sub> / 3, &nbsp; M<sub>23</sub> = 3 · 2EI / 4 · φ<sub>2</sub> − 24 = 1,5Z<sub>1</sub> − 24</div>
+      <div class="eq">węzeł 2: &nbsp; M<sub>21</sub> + M<sub>23</sub> = 0 &nbsp; ⇒ &nbsp; (4/3 + 1,5)Z<sub>1</sub> − 2/3 · Z<sub>2</sub> − 24 = 0 &nbsp; ⇒ &nbsp; 17/6 · Z<sub>1</sub> − 2/3 · Z<sub>2</sub> = 24</div>
+      <div class="eq">przesuw: &nbsp; (M<sub>12</sub> + M<sub>21</sub>) / 3 + 6 = 0 &nbsp; ⇒ &nbsp; (2Z<sub>1</sub> − 4/3 · Z<sub>2</sub>) / 3 + 6 = 0 &nbsp; ⇒ &nbsp; −2/3 · Z<sub>1</sub> + 4/9 · Z<sub>2</sub> = 6 (po pomnożeniu przez −1)</div>
+      <div class="eq">W = 17/6 · 4/9 − (2/3)² = 68/54 − 24/54 = 44/54 = 22/27</div>
+      <div class="eq">Z<sub>1</sub> = (24 · 4/9 + 2/3 · 6) / W = (32/3 + 4) · 27/22 = 44/3 · 27/22 &nbsp; ⇒ &nbsp; <b>Z<sub>1</sub> = 18 kNm²</b></div>
+      <div class="eq">Z<sub>2</sub> = (17/6 · 6 + 2/3 · 24) / W = (17 + 16) · 27/22 = 33 · 27/22 &nbsp; ⇒ &nbsp; <b>Z<sub>2</sub> = 40,5 kNm³</b></div>
+      <div class="eq">M<sub>12</sub> = 2 · 18 / 3 − 2 · 40,5 / 3 = 12 − 27 &nbsp; ⇒ &nbsp; <b>M<sub>12</sub> = −15 kNm</b>; &nbsp; M<sub>21</sub> = 24 − 27 = −3 kNm; &nbsp; <b>M<sub>23</sub> = 1,5 · 18 − 24 = 3 kNm</b></div>
+      <div class="eq">Kontrola: węzeł −3 + 3 = 0 ✓; &nbsp; przesuw (−15 − 3) / 3 + 6 = 0 ✓. Tu M<sub>21</sub> wyszło ujemne: sztywny rygiel i duży przesuw odwracają znak momentu w węźle.</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Według karty przedmiotu Mechanika budowli (semestr 4) metoda przemieszczeń jest na wykładzie „Analiza geometrycznie niewyznaczalnych układów prętowych metodą
+      przemieszczeń” (egzamin pisemny), na ćwiczeniach laboratoryjnych „Obliczenia płaskich układów prętowych geometrycznie niewyznaczalnych metodą przemieszczeń
+      (ujęcie klasyczne)” (zaliczenie pisemne) i w projekcie „Obliczenie ramy płaskiej metodą przemieszczeń (ujęcie klasyczne)” (oddanie i obrona).</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-3-14.html">← 3.14 Linie wpływu w układach statycznie niewyznaczalnych</a><a href="kurs.html">Plan kursu</a><a href="kurs-4-2.html">4.2 Ruszty →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna, Wytrzymałość materiałów I i II oraz Mechanika budowli, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-4-1.js — lekcja 4.1 „Metoda przemieszczeń: ujęcie klasyczne”.
+// Rama z przykładu: słup 1–2 utwierdzony u dołu (węzeł 1), rygiel 2–3 oparty w węźle 3 na podporze przesuwnej
+// (przesuw poziomy wolny), siła pozioma F w węźle 2 i obciążenie q na ryglu. Niewiadome: Z₁ = EI·φ₂ (obrót węzła 2)
+// i Z₂ = EI·Δ (przesuw poziomy rygla). Model do ruszania: ta sama rama bez przesuwu (węzeł 3 na podporze
+// przegubowej nieprzesuwnej), czyli schemat „Rama nieprzesuwna (2× SN)” ze strony Rama.
+// Wczytywany po kurs.js (korzysta ze StatykaKurs). Czyste funkcje na górze są testowane w tests/kurs-4-1.test.js.
+// Znaki (ujęcie klasyczne): moment przywęzłowy M_ik, obrót węzła φ i obrót cięciwy ψ dodatnie ZGODNIE z zegarem.
+// Na wykres M (po stronie włókien rozciąganych): przy początku pręta M = M_ik, przy końcu M = −M_ki
+// (dodatni po prawej stronie pręta, patrząc od początku do końca: dla rygla 2→3 to dół).
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+
+  // ---------- czyste funkcje ----------
+  // Rama przesuwna z przykładu. g = { h, l, k, q, F }: wysokość słupa, rozpiętość rygla, mnożnik EI rygla
+  // (słup ma EI), q na ryglu [kN/m] w dół, F w węźle 2 [kN] w prawo. Wszystko liczone „razy EI”.
+  function sway(g) {
+    const { h, l, k, q, F } = g;
+    // wzory transformacyjne, współczynniki przy Z₁ i Z₂ (ψ₁₂ = Δ / h, ψ₂₃ = 0)
+    const c12 = [2 / h, -6 / (h * h)];          // M₁₂ = EI/h·(2φ₂ − 6ψ)
+    const c21 = [4 / h, -6 / (h * h)];          // M₂₁ = EI/h·(4φ₂ − 6ψ)
+    const c23 = [3 * k / l, 0];                 // M₂₃ = 3kEI/l·φ₂ + M'⁰₂₃
+    const M0 = -q * l * l / 8;                  // moment utwierdzenia pręta utwierdzonego z jednej strony
+    // równanie węzła 2: M₂₁ + M₂₃ = 0;  równanie przesuwu (praca wirtualna, ×(−1)): −(M₁₂ + M₂₁)/h − F = 0
+    const r = [[c21[0] + c23[0], c21[1] + c23[1]], [-(c12[0] + c21[0]) / h, -(c12[1] + c21[1]) / h]];
+    const R = [M0, -F];
+    const det = r[0][0] * r[1][1] - r[0][1] * r[1][0];
+    const Z1 = (-R[0] * r[1][1] + r[0][1] * R[1]) / det;
+    const Z2 = (-r[0][0] * R[1] + r[1][0] * R[0]) / det;
+    const M12 = c12[0] * Z1 + c12[1] * Z2, M21 = c21[0] * Z1 + c21[1] * Z2, M23 = c23[0] * Z1 + M0;
+    // reakcje: V₃ z równowagi rygla względem węzła 2, reszta z ramy
+    const V3 = (q * l * l / 2 + M23) / l, V1 = q * l - V3, H1 = -F, MA = -M12;
+    // wykres M rygla (od węzła 2, dodatni = dół): M(x) = M₂₃ + (q·l − V₃)·x − q·x²/2
+    const T0 = q * l - V3, xMax = T0 / q, Mmax = M23 + T0 * xMax - q * xMax * xMax / 2;
+    return { r, R, det, Z: [Z1, Z2], M0, c12, c21, c23, M12, M21, M23, V1, V3, H1, MA, T0, xMax, Mmax };
+  }
+
+  // Rama nieprzesuwna (model): słup h z EI, rygiel l z k·EI na podporze przegubowej, q na ryglu. Jedna niewiadoma Z₁.
+  function noSway(g) {
+    const { h, l, k, q } = g;
+    const sCol = 4 / h, sBeam = 3 * k / l;      // sztywności węzłowe (współczynniki przy Z₁)
+    const r11 = sCol + sBeam, R1 = -q * l * l / 8, Z1 = -R1 / r11;
+    const M12 = 2 * Z1 / h, M21 = 4 * Z1 / h, M23 = sBeam * Z1 + R1;
+    const V3 = (q * l * l / 2 + M23) / l, T0 = q * l - V3, xMax = T0 / q, Mmax = M23 + T0 * xMax - q * xMax * xMax / 2;
+    return { sCol, sBeam, r11, R1, Z1, M12, M21, M23, V3, T0, xMax, Mmax, share: sCol / r11 };
+  }
+  // moment w ryglu w odległości x od węzła 2 (dodatni = dół)
+  const beamM = (s, q, x) => s.M23 + s.T0 * x - q * x * x / 2;
+
+  // Linia ugięcia (do animacji; wszystko w metrach, EIa = umowna sztywność, żeby ugięcia były widoczne).
+  // Słup: u(s) w prawo, u(0) = u'(0) = 0, u(h) = Δ, u'(h) = φ (obrót zgodnie z zegarem pochyla górę w prawo).
+  function colU(s, h, D, phi) { const x = s / h; return D * (3 * x * x - 2 * x * x * x) + phi * h * (x * x * x - x * x); }
+  // Rygiel: v(x) w dół, v(0) = 0, v'(0) = φ, v(l) = 0, v''(l) = 0 (przegub), EI·v'''' = q.
+  function beamV(x, l, phi, qEI) {
+    const A = -5 * qEI * l / 48 + phi / (2 * l * l), B = qEI * l * l / 16 - 3 * phi / (2 * l);
+    return qEI * x ** 4 / 24 + A * x ** 3 + B * x * x + phi * x;
+  }
+
+  // Dane przykładu, zadania i modelu (model startuje od schematu „Rama nieprzesuwna (2× SN)” ze strony Rama)
+  const EX = { h: 4, l: 6, k: 1, q: 12, F: 6 };
+  const TASK = { h: 3, l: 4, k: 2, q: 12, F: 6 };
+  const MODEL0 = { h: 4, l: 6, k: 1, q: 10 };
+
+  // Animacja: rysunek 60 px na 1 m, węzeł 1 w (140, 300), węzeł 2 w (140, 60), węzeł 3 w (500, 60).
+  const A = { x0: 140, yb: 300, yt: 60, s: 60 };
+  const EIA = 416;                 // umowne EI: przesuw 208 / 416 = 0,5 m = 30 px
+  const ANIM_END = 13;
+  const MSC = 1.2;                 // wykres M w animacji: 1,2 px na 1 kNm
+  function animState(t) {
+    const c = (v) => Math.max(0, Math.min(1, v));
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const ex = sway(EX);
+    const fq = c((t - 2) / 1.5), fp = c((t - 3.8) / 2.2), fd = c((t - 6.8) / 2.2);
+    return {
+      fq, fp, fd,
+      phi: fp * ex.Z[0] / EIA, D: fd * ex.Z[1] / EIA, qEI: fq * EX.q / EIA,
+      lockOp: c((t - 1.5) / 0.5) * (1 - c((t - 3.5) / 0.4)),
+      barOp: c((t - 1.5) / 0.5) * (1 - c((t - 6.5) / 0.4)),
+      phiOp: c((t - 4) / 0.5) * (1 - c((t - 9.6) / 0.4)),
+      dOp: c((t - 7) / 0.5) * (1 - c((t - 9.6) / 0.4)),
+      loadOp: 1 - c((t - 9.6) / 0.5),
+      defOp: 1 - 0.7 * c((t - 9.6) / 0.5),
+      mOp: c((t - 9.8) / 0.6),
+      stage: t < 1.5 ? 0 : t < 3.8 ? 1 : t < 6.8 ? 2 : t < 9.6 ? 3 : 4,
+    };
+  }
+  // ścieżki odkształconej ramy (px) dla stanu animacji
+  function framePaths(st) {
+    const h = EX.h, l = EX.l, n = 24;
+    const col = [], beam = [];
+    for (let i = 0; i <= n; i++) {
+      const s = h * i / n;
+      col.push((A.x0 + A.s * colU(s, h, st.D, st.phi)).toFixed(1) + ' ' + (A.yb - A.s * s).toFixed(1));
+      const x = l * i / n;
+      beam.push((A.x0 + A.s * (x + st.D)).toFixed(1) + ' ' + (A.yt + A.s * beamV(x, l, st.phi, st.qEI)).toFixed(1));
+    }
+    return { col: 'M' + col.join('L'), beam: 'M' + beam.join('L') };
+  }
+  // Wykres M ramy przykładu na osiach nieodkształconych (px): słup (dodatni w prawo), rygiel (dodatni w dół)
+  function mPaths(s, g, x0, yb, yt, sc, msc) {
+    const col = 'M' + x0 + ' ' + yb + 'L' + (x0 + msc * s.M12).toFixed(1) + ' ' + yb + 'L' + (x0 - msc * s.M21).toFixed(1) + ' ' + yt + 'L' + x0 + ' ' + yt + 'Z';
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const x = g.l * i / 24; pts.push((x0 + sc * x).toFixed(1) + ' ' + (yt + msc * beamM(s, g.q, x)).toFixed(1)); }
+    const beam = 'M' + x0 + ' ' + yt + 'L' + pts.join('L') + 'L' + (x0 + sc * g.l).toFixed(1) + ' ' + yt + 'Z';
+    return { col, beam };
+  }
+
+  // Model: schemat po lewej (słup w x0), wykres M po prawej (słup w dx), rygiel na wysokości yt, s px na 1 m
+  const MPX = { x0: 50, dx: 380, yt: 90, s: 30 };
+
+  globalThis.StatykaKurs41 = { sway, noSway, beamM, colU, beamV, EX, TASK, MODEL0, A, EIA, ANIM_END, MSC, MPX, animState, framePaths, mPaths };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+
+  // ---------- animacja ----------
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: 2.6, stills: [1, 3, 6.5, 9.4, ANIM_END],
+    captions: [
+      'Rama z przykładu: słup utwierdzony u dołu, rygiel oparty na podporze przesuwnej. Obciążenie: q = 12 kN/m na ryglu i siła F = 6 kN w węźle 2. W metodzie przemieszczeń szukamy ruchów węzłów, a nie sił.',
+      'Układ podstawowy: w węźle 2 dokładamy blokadę obrotu (kwadrat, niewiadoma Z₁ = EI·φ₂), a rygiel trzymamy prętem podporowym (niewiadoma Z₂ = EI·Δ). Rygiel ugina się jak belka utwierdzona z jednej strony: tak powstają momenty utwierdzenia.',
+      'Zwalniamy obrót: węzeł 2 obraca się zgodnie z zegarem o kąt φ₂. Słup i rygiel wyginają się razem, a kąt prosty w węźle sztywnym zostaje prosty.',
+      'Zwalniamy przesuw: siła F przesuwa rygiel w prawo o Δ, słup pochyla się o kąt ψ = Δ / h. Rygiel przesuwa się tylko poziomo, więc jego cięciwa się nie obraca (ψ = 0).',
+      'Wynik: Z₁ = EI·φ₂ = 88 i Z₂ = EI·Δ = 208, a z nich wykres M po stronie włókien rozciąganych: 34 kNm w utwierdzeniu, 10 kNm w węźle 2, 49,1 kNm w przęśle rygla.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const st = animState(t), p = framePaths(st), dx = (A.s * st.D).toFixed(1);
+      set(el('ku-a-col'), { d: p.col, opacity: st.defOp });
+      set(el('ku-a-beam'), { d: p.beam, opacity: st.defOp });
+      set(el('ku-a-loads'), { transform: 'translate(' + dx + ' 0)', opacity: st.loadOp });
+      set(el('ku-a-F'), { transform: 'translate(' + dx + ' 0)', opacity: st.loadOp });
+      set(el('ku-a-roller'), { transform: 'translate(' + dx + ' 0)' });
+      set(el('ku-a-lock'), { opacity: st.lockOp });
+      set(el('ku-a-bar'), { opacity: st.barOp });
+      set(el('ku-a-phi'), { opacity: st.phiOp });
+      set(el('ku-a-delta'), { opacity: st.dOp });
+      set(el('ku-a-mdiag'), { opacity: st.mOp });
+    },
+  });
+
+  // ---------- model: rama nieprzesuwna ----------
+  // Rysunek w dwóch częściach, 30 px na 1 m: po lewej schemat (węzeł 2 w (50, 90)), po prawej wykres M na osiach
+  // ramy (węzeł 2 w (380, 90)); skala wykresu dobierana tak, by największa rzędna miała 60 px.
+  const sH = el('ku-m-h'), sL = el('ku-m-l'), sK = el('ku-m-k'), sQ = el('ku-m-q');
+  K.drag(el('ku-m-svg'), (x) => {
+    if (x > MPX.dx - 40) return;                 // przeciągamy tylko po schemacie (lewa część)
+    const v = Math.max(3, Math.min(8, Math.round((x - MPX.x0) / MPX.s * 2) / 2));
+    sL.value = v; drawModel();
+  });
+  function drawModel() {
+    const g = { h: parseFloat(sH.value), l: parseFloat(sL.value), k: parseFloat(sK.value), q: parseFloat(sQ.value) };
+    const s = noSway(g), { x0, dx, yt, s: sc } = MPX, yb = yt + sc * g.h, xe = x0 + sc * g.l;
+    // rama i podpory
+    set(el('ku-m-col'), { y2: yb });
+    set(el('ku-m-beam'), { x2: xe });
+    set(el('ku-m-fix'), { transform: 'translate(0 ' + yb + ')' });
+    set(el('ku-m-pin'), { transform: 'translate(' + xe + ' 0)' });
+    set(el('ku-m-n1'), { y: yb });
+    // obciążenie q: strzałka co ok. 1 m
+    const n = Math.max(2, Math.round(g.l)), arr = [];
+    for (let i = 0; i <= n; i++) { const x = (x0 + (xe - x0) * i / n).toFixed(1); arr.push('<line x1="' + x + '" y1="42" x2="' + x + '" y2="82" class="ku-fig-load" marker-end="url(#ku-arr)"/>'); }
+    el('ku-m-qarr').innerHTML = '<line x1="' + x0 + '" y1="42" x2="' + xe + '" y2="42" class="ku-fig-load"/>' + arr.join('');
+    el('ku-m-qtxt').textContent = 'q = ' + fmt(g.q, 0) + ' kN/m';
+    el('ku-m-dims').textContent = 'h = ' + fmt(g.h, 1) + ' m, l = ' + fmt(g.l, 1) + ' m, rygiel ' + (g.k === 1 ? 'EI' : fmt(g.k, 1) + 'EI');
+    // osie ramy pod wykresem
+    set(el('ku-m-acol'), { y2: yb });
+    set(el('ku-m-abeam'), { x2: dx + sc * g.l });
+    // wykres M
+    const mmax = Math.max(Math.abs(s.M12), Math.abs(s.M21), Math.abs(s.Mmax)), msc = 60 / mmax;
+    const mp = mPaths(s, g, dx, yb, yt, sc, msc);
+    el('ku-m-mcol').setAttribute('d', mp.col);
+    el('ku-m-mbeam').setAttribute('d', mp.beam);
+    set(el('ku-m-t1'), { x: (dx + msc * s.M12 + 8).toFixed(1), y: (yb - 6).toFixed(1) });
+    el('ku-m-t1').textContent = fmt(s.M12, 1);
+    set(el('ku-m-t2'), { x: (dx + 6).toFixed(1), y: (yt + msc * s.M23 - 8).toFixed(1) });
+    el('ku-m-t2').textContent = fmt(s.M21, 1);
+    set(el('ku-m-t3'), { x: (dx + sc * s.xMax).toFixed(1), y: (yt + msc * s.Mmax + 20).toFixed(1) });
+    el('ku-m-t3').textContent = fmt(s.Mmax, 1);
+    // suwaki i równania
+    el('ku-m-hout').textContent = fmt(g.h, 1) + ' m';
+    el('ku-m-lout').textContent = fmt(g.l, 1) + ' m';
+    el('ku-m-kout').textContent = fmt(g.k, 1) + ' · EI';
+    el('ku-m-qout').textContent = fmt(g.q, 0) + ' kN/m';
+    el('ku-m-eq1').innerHTML = 'r<sub>11</sub> = 4EI / h + 3·' + fmt(g.k, 1) + 'EI / l = 4 / ' + fmt(g.h, 1) + ' + 3 · ' + fmt(g.k, 1) + ' / ' + fmt(g.l, 1)
+      + ' = ' + fmt(s.sCol, 3) + ' + ' + fmt(s.sBeam, 3) + ' = <b>' + fmt(s.r11, 3) + '</b> (razy EI)';
+    el('ku-m-eq2').innerHTML = 'R<sub>1P</sub> = M\'<sup>0</sup><sub>23</sub> = −q · l² / 8 = −' + fmt(g.q, 0) + ' · ' + fmt(g.l, 1) + '² / 8 = <b>' + fmt(s.R1, 2) + ' kNm</b>';
+    el('ku-m-eq3').innerHTML = 'Z<sub>1</sub> = EI·φ<sub>2</sub> = −R<sub>1P</sub> / r<sub>11</sub> = ' + fmt(-s.R1, 2) + ' / ' + fmt(s.r11, 3) + ' = <b>' + fmt(s.Z1, 2) + ' kNm²</b>';
+    el('ku-m-eq4').innerHTML = 'M<sub>21</sub> = 4Z<sub>1</sub> / h = <b>' + fmt(s.M21, 2) + '</b>, &nbsp; M<sub>23</sub> = ' + fmt(s.sBeam, 3) + ' · Z<sub>1</sub> − ' + fmt(-s.R1, 2)
+      + ' = <b>' + fmt(s.M23, 2) + '</b>, &nbsp; M<sub>12</sub> = 2Z<sub>1</sub> / h = <b>' + fmt(s.M12, 2) + ' kNm</b> &nbsp; (kontrola: M<sub>21</sub> + M<sub>23</sub> = ' + fmt(s.M21 + s.M23, 2) + ')';
+    const pc = Math.round(s.share * 100);
+    el('ku-m-hint').textContent = 'Węzeł 2 obraca się tak, aż moment ' + fmt(-s.R1, 1) + ' kNm z rygla rozdzieli się na pręty w stosunku ich sztywności: słup bierze '
+      + pc + '%, rygiel ' + (100 - pc) + '%. ' + (pc > 55 ? 'Słup jest tu sztywniejszy, więc to on bierze większość momentu, a węzeł obraca się mało.'
+        : pc < 45 ? 'Rygiel jest tu sztywniejszy (krótki albo o dużym EI), więc moment w węźle jest bliski −ql²/8, jak przy utwierdzeniu.'
+          : 'Sztywności są podobne, więc moment rozkłada się mniej więcej po połowie.');
+  }
+  [sH, sL, sK, sQ].forEach((inp) => inp.addEventListener('input', drawModel));
+  drawModel();
+})();
+
+</script>
+</body>
+</html>

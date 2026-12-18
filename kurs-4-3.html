@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statyka Lab — kurs 4.3: dynamika, drgania układu o jednym i dwóch stopniach swobody</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- kolory (jasny motyw) ---------- */
+:root {
+  color-scheme: light;
+  /* przegląd 2026-12-17: muted, accent, warn i ok przyciemnione, bo w jasnym motywie tekst miał kontrast poniżej 4,5:1
+     (np. szare podpisy 3,1:1, biały napis na niebieskim przycisku 4,4:1); kolory wykresów T/M/w/N bez zmian */
+  --bg: #f3f4f6; --card: #ffffff; --card-2: #f7f8fa; --ink: #111827; --ink-2: #4b5563; --muted: #636b7c;
+  --line: #e3e7ee; --line-2: #edf0f4; --beam: #1f2937;
+  --accent: #1f6bc7; --accent-bg: #e8f0fc;
+  --T: #1baf7a; --M: #eb6834; --w: #2a78d6; --N: #eda100; --load: #111827; --react: #4a3aa7;
+  /* ciemniejsze odcienie kolorów wykresów tylko do NAPISÓW (wypełnienia i linie zostają w --T/--M/--w/--N) */
+  --T-text: #117a55; --M-text: #bd4a17; --w-text: #1f6bc7; --N-text: #8a5f00;
+  --warn: #b83030; --warn-bg: #fdeaea; --ok: #087a08; --ok-bg: #e6f5e6;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 28px -14px rgba(16,24,40,.22);
+}
+/* ---------- ciemny motyw: z systemu (o ile nie wymuszono jasnego) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+    --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+    --accent: #3987e5; --accent-bg: #1b2a40;
+    --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+    --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
+    --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+  }
+}
+/* ---------- ciemny motyw: z przełącznika ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101112; --card: #1a1a19; --card-2: #212221; --ink: #f3f4f6; --ink-2: #c3c2b7; --muted: #8b909a;
+  --line: #2d2f33; --line-2: #25272a; --beam: #d9dce2;
+  --accent: #3987e5; --accent-bg: #1b2a40;
+  --T: #199e70; --M: #d95926; --w: #3987e5; --N: #c98500; --load: #f3f4f6; --react: #9085e9;
+  --T-text: var(--T); --M-text: var(--M); --w-text: var(--w); --N-text: var(--N);
+  --warn: #e66767; --warn-bg: #3a2222; --ok: #4cc04c; --ok-bg: #1e3320;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+
+* { box-sizing: border-box; }
+/* atrybut hidden musi wygrywać z regułami typu .field { display: inline-flex } */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- nagłówek ---------- */
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+.head-inner { max-width: 1440px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-bg); display: grid; place-items: center; color: var(--accent); }
+.brand h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.ghost:hover { background: var(--card-2); color: var(--ink); }
+
+.presets-bar { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.presets-bar .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--ink-2); transition: background .12s, border-color .12s; }
+.chip:hover { border-color: var(--accent); color: var(--ink); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- układ ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 14px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.canvas { padding: 10px 10px 6px; }
+.canvas-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.canvas svg { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+/* na telefonie rysunek nie ściska się do nieczytelności, tylko przewija w bok */
+@media (max-width: 720px) { .canvas svg { min-width: 680px; } }
+.canvas-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line-2); margin-top: 4px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+/* ---------- krok po kroku ---------- */
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.steps { padding: 14px 18px 12px; }
+.steps .section-head { margin-bottom: 6px; flex-wrap: wrap; }
+.steps .section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.step { border-top: 1px solid var(--line-2); padding: 8px 0 6px; }
+.step summary { cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px 0; list-style: none; display: flex; gap: 8px; align-items: baseline; }
+.step summary::-webkit-details-marker { display: none; }
+.step summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+.step[open] summary::before { content: "▾"; }
+.step-body { padding: 4px 0 4px 18px; }
+.eq { font-size: 13.5px; padding: 3px 0; color: var(--ink-2); overflow-x: auto; white-space: nowrap; }
+.eq b { color: var(--ink); }
+.eq-title { color: var(--accent); font-weight: 600; }
+.eq-result { color: var(--ink); }
+.interval { background: var(--card-2); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.iv-head { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+/* tabelka zbiorcza w "krok po kroku" (jak w zeszycie); na wąskim ekranie przewija się w bok */
+.calc-wrap { overflow-x: auto; margin: 8px 0; }
+table.calc { border-collapse: collapse; font-size: 13px; }
+table.calc th, table.calc td { padding: 4px 12px; border: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.calc th { background: var(--card-2); color: var(--ink-2); font-weight: 600; }
+table.calc td:first-child, table.calc th:first-child { text-align: left; color: var(--ink-2); }
+table.calc tr.calc-sum td { font-weight: 600; color: var(--ink); background: var(--card-2); }
+
+/* ---------- panel ---------- */
+.panel { display: flex; flex-direction: column; gap: 12px; }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px 12px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0; font-weight: 600; }
+.add { border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 4px 9px; font-size: 12px; cursor: pointer; color: var(--accent); font-weight: 600; }
+.add:hover { background: var(--accent-bg); border-color: var(--accent); }
+.adds { display: flex; gap: 6px; flex-wrap: wrap; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.item:first-of-type { border-top: 0; }
+.item .ico { color: var(--ink-2); padding-top: 5px; }
+.item .ico svg { display: block; }
+.fields { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.field { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--card); overflow: hidden; height: 30px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.field > span { padding: 0 7px 0 9px; font-size: 12px; color: var(--muted); border-right: 1px solid var(--line-2); height: 100%; display: flex; align-items: center; }
+/* oznaczenie z podpowiedzią: kropkowane podkreślenie i kursor "?" sygnalizują, że po najechaniu jest wyjaśnienie */
+.field > span[title], .props div[title] > span { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.field input { border: 0; outline: 0; background: transparent; width: 58px; padding: 0 6px; height: 100%; text-align: right; }
+.field input::-webkit-outer-spin-button, .field input::-webkit-inner-spin-button { margin: 0; }
+.field em { font-style: normal; font-size: 11px; color: var(--muted); padding: 0 8px 0 0; }
+/* lista rozwijana: jawne tło i kolor, bo przy przezroczystym tle Windows rysował jasne litery na białej liście */
+.field select { border: 0; outline: 0; background: var(--card); color: var(--ink); height: 100%; padding: 0 6px; }
+.field select option { background: var(--card); color: var(--ink); }
+.del { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; width: 26px; height: 26px; margin-top: 2px; }
+.del:hover { background: var(--warn-bg); color: var(--warn); }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.4; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------- przełącznik segmentowy + okno EI ---------- */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 30px; }
+.seg button { border: 0; background: transparent; padding: 0 11px; cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; }
+.linkbtn:hover { text-decoration: underline; }
+dialog { border: 0; border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 0; width: min(500px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg { padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.dlg h3 { margin: 0; font-size: 16px; }
+.dlg p { margin: 0; }
+.dlg .field input { width: 84px; text-align: left; }
+.dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dlg .field.wide select { min-width: 190px; max-width: 100%; }
+.dlg .field select { background: var(--card); color: var(--ink); }
+.dlg .field select option, .dlg .field select optgroup { background: var(--card); color: var(--ink); }
+/* rysunek przekroju + tabelka charakterystyk */
+.dlg-vis { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+.sec-draw { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 4px; display: grid; place-items: center; }
+.sec-svg .shape { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.sec-svg .caxis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 3; }
+.sec-svg .dimline, .sec-svg .leader { stroke: var(--ink-2); stroke-width: 1; }
+.sec-svg .dimtxt { font-size: 11px; fill: var(--ink); }
+.sec-svg .dimtxt.muted { fill: var(--muted); font-style: italic; }
+.props { flex: 1 1 150px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 6px; background: var(--card-2); border-radius: 10px; padding: 10px 12px; align-content: center; }
+.sec-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
+.sec-thumb { flex: 0 0 auto; background: var(--card-2); border-radius: 10px; padding: 2px; }
+.sec-info { font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.sec-info .sec-name { font-weight: 600; color: var(--ink); }
+.sec-info b { color: var(--ink); }
+.props div { font-size: 11px; color: var(--muted); }
+.props div b { display: block; font-size: 13px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ei-result { font-size: 15px; }
+.ei-result b { font-size: 18px; }
+.dlg menu { display: flex; justify-content: flex-end; gap: 8px; margin: 4px 0 0; padding: 0; }
+.dlg menu button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.dlg menu button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- wyniki ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-bg); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.formula { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tile { background: var(--card-2); border-radius: 10px; padding: 8px 10px; border-left: 3px solid var(--c); }
+.tile .k { font-size: 11px; color: var(--muted); }
+.tile .v { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+table.react { border-collapse: collapse; width: 100%; }
+table.react td { padding: 5px 4px; border-top: 1px solid var(--line-2); }
+table.react td:last-child { text-align: right; font-weight: 600; }
+table.react td:first-child { color: var(--ink-2); }
+.warntext { color: var(--warn); font-size: 12px; margin-top: 8px; }
+
+/* ---------- SVG ---------- */
+.beam { fill: var(--beam); }
+.support { fill: var(--card); stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.hatch { stroke: var(--beam); stroke-width: 1.2; opacity: .8; }
+.hinge { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+.load { stroke: var(--load); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.load-head { fill: var(--load); }
+.load-fill { fill: var(--load); opacity: .07; }
+.react { stroke: var(--react); stroke-width: 2; fill: none; stroke-linecap: round; }
+.react-head { fill: var(--react); }
+/* pigułki: zwykłe (białe) dla wartości wykresów, pełne kolorowe dla obciążeń i reakcji */
+.pill { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.pill-text { font-size: 12.5px; font-weight: 600; fill: var(--ink); stroke: none; }
+.pill-react { fill: var(--react); stroke: var(--react); }
+.pill-text-react { fill: #fff; }
+.pill-load { fill: var(--load); stroke: var(--load); }
+.pill-text-load { fill: var(--card); }
+/* układ podstawowy metody sił na dużym rysunku ramy: niewiadome X_i w kolorze wyróżnienia, usunięte więzy wyszarzone */
+.fmx { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.fmx-head { fill: var(--accent); }
+.pill-fmx { fill: var(--accent); stroke: var(--accent); }
+.pill-text-fmx { fill: #fff; }
+.hinge-fmx { fill: var(--card); stroke: var(--accent); stroke-width: 2.5; }
+.fm-gone { opacity: .28; }
+.lbl { font-size: 12.5px; fill: var(--ink); }
+.lbl.muted { fill: var(--muted); font-size: 11.5px; }
+.lbl.letter { font-weight: 700; fill: var(--ink-2); font-size: 13px; }
+.axis { stroke: var(--muted); stroke-width: 1; opacity: .7; }
+.dim { stroke: var(--ink-2); stroke-width: 1; }
+.lbl.dim { fill: var(--ink-2); font-size: 11.5px; }
+.sep { stroke: var(--line-2); stroke-width: 1; }
+.grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+.chip-T { fill: var(--T); } .chip-M { fill: var(--M); } .chip-w { fill: var(--w); }
+.chip-text { fill: #fff; font-size: 11px; font-weight: 700; }
+.diag-T { fill: var(--T); stroke: var(--T); } .diag-M { fill: var(--M); stroke: var(--M); } .diag-w { fill: var(--w); stroke: var(--w); }
+.diag-T, .diag-M, .diag-w { fill-opacity: .16; stroke-width: 2; stroke-linejoin: round; }
+.deformed { stroke: var(--w); stroke-width: 2; fill: none; stroke-dasharray: 5 4; opacity: .9; }
+.cross { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .8; }
+.dot { stroke: var(--card); stroke-width: 2; }
+.dot-T { fill: var(--T); } .dot-M { fill: var(--M); } .dot-w { fill: var(--w); }
+.tip { fill: var(--card); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,.15)); }
+.tip.pinned { stroke: var(--accent); stroke-width: 1.5; }
+.tip-text { font-size: 11.5px; fill: var(--ink); }
+.tip-text.k { fill: var(--muted); }
+.tip-text.title { fill: var(--accent); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+.tip-close { fill: var(--muted); font-size: 13px; font-weight: 600; }
+[data-unpin] { cursor: pointer; }
+[data-unpin]:hover .tip-close { fill: var(--warn); }
+.hit, .diag-T, .diag-M, .diag-w { cursor: crosshair; }
+.handle { fill: var(--card); stroke: var(--load); stroke-width: 2; cursor: ew-resize; }
+[data-drag] { cursor: grab; }
+[data-drag]:hover .load, [data-drag]:hover .support, [data-drag]:hover .hinge { filter: drop-shadow(0 0 3px var(--accent)); }
+.warnbox { fill: var(--warn-bg); stroke: var(--warn); }
+.lbl.warn { fill: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* ---------- nawigacja między stronami ---------- */
+.pages { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; height: 32px; }
+.pages a { display: flex; align-items: center; padding: 0 14px; font-size: 13px; color: var(--ink-2); text-decoration: none; }
+.pages a + a { border-left: 1px solid var(--line); }
+.pages a:hover { background: var(--card-2); color: var(--ink); }
+.pages a.on { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ---------- rama płaska ---------- */
+.modebar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 6px 10px; }
+.member { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; cursor: crosshair; }
+.fnode { fill: var(--card); stroke: var(--beam); stroke-width: 2.5; }
+[data-node] { cursor: grab; }
+[data-node]:hover .fnode { stroke: var(--accent); filter: drop-shadow(0 0 3px var(--accent)); }
+.fgrid { stroke: var(--line-2); stroke-width: 1; }
+.mtag { fill: var(--card); stroke: var(--line); stroke-width: 1; }
+.mtag-text { font-size: 10.5px; font-weight: 700; fill: var(--ink-2); }
+.diag-N { fill: var(--N); stroke: var(--N); fill-opacity: .18; stroke-width: 2; stroke-linejoin: round; }
+.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); cursor: pointer; height: 30px; }
+.item.item-noico { grid-template-columns: minmax(0, 1fr) 26px; }
+.tag { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: var(--card-2); font-size: 12px; color: var(--ink-2); }
+
+/* ---------- metoda sił (force-method.js) ---------- */
+.fm-group { margin: 6px 0; }
+.fm-gh { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 6px 0 2px; }
+.fm-opt { display: flex; height: auto; padding: 3px 0; align-items: flex-start; line-height: 1.35; }
+.fm-opt input { margin-top: 2px; flex: none; }
+.fm-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fm-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.fm-fig { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: 340px; max-width: 100%; }
+.fm-fig figcaption { font-size: 12px; color: var(--ink-2); padding: 2px 6px 4px; }
+.fm-svg { display: block; width: 100%; height: auto; }
+.fm-svg .pill-text { font-size: 11px; }
+.fm-member { stroke: var(--beam); stroke-width: 3; stroke-linecap: round; }
+.fm-coef { margin: 10px 0; }
+.eq.wrap { white-space: normal; line-height: 1.45; }
+.step.fm-sub { margin-top: 8px; }
+
+/* ---------- przekrój złożony ---------- */
+.sfig { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+.sfig-custom { stroke-dasharray: 2 3; }
+.sfig-hole { fill: var(--card); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; stroke-linejoin: round; }
+[data-fig] { cursor: grab; }
+[data-fig]:hover .sfig, [data-fig]:hover .sfig-hole { filter: drop-shadow(0 0 3px var(--accent)); }
+.axis-head { fill: var(--muted); opacity: .7; }
+/* osie środkowe (pomarańczowe, przerywane) i główne (fioletowe); podpisy mają osobne klasy, żeby obrys linii nie zamalował liter */
+.cax { stroke: var(--M); stroke-width: 1.4; stroke-dasharray: 8 4; }
+.cax-text { fill: var(--M-text); font-size: 13px; font-weight: 600; font-style: italic; }
+.cdot { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.pax { stroke: var(--react); stroke-width: 1.8; }
+.pax-arc { stroke: var(--react); stroke-width: 1.2; fill: none; }
+.pax-text { fill: var(--react); font-size: 14px; font-weight: 700; }
+.pax-text.small { font-size: 12px; font-weight: 600; }
+.fig-name { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-right: 2px; flex-basis: calc(100% - 34px); }
+
+/* ---------- strona „Kratownica” (kratownica.html, truss-app.js); klasy z przedrostkiem kr- ---------- */
+:root { --kr-balsa: #d8b483; --kr-paper: #fbfbf8; --kr-thread: #2c3e50; --kr-stage-a: #f7f9fb; --kr-stage-b: #dde3e9; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+}
+:root[data-theme="dark"] { --kr-balsa: #d1ab78; --kr-paper: #e9e9e2; --kr-thread: #c9d4dc; --kr-stage-a: #23272b; --kr-stage-b: #0f1113; }
+main.kr-main { grid-template-columns: minmax(0, 1fr); }
+.kr-spec { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: 8px; font-size: 12.5px; color: var(--muted); }
+.kr-spec b { color: var(--ink); font-weight: 600; }
+.kr-stage { position: relative; height: clamp(380px, 62vh, 700px); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 25%, var(--kr-stage-a), var(--kr-stage-b)); }
+.kr-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.kr-bar { position: absolute; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.kr-tl { top: 12px; left: 12px; }
+.kr-tr { top: 12px; right: 12px; justify-content: end; }
+.kr-bl { left: 12px; bottom: 12px; right: 12px; align-items: end; justify-content: space-between; }
+.kr-seg { background: var(--card); }
+.kr-check, .kr-slider, .kr-loadbox, .kr-legend { background: var(--card); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kr-check { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.kr-check input, .kr-slider input, .kr-loadbox input { accent-color: var(--accent); margin: 0; }
+.kr-rcol { display: flex; flex-direction: column; align-items: end; gap: 6px; margin-left: auto; max-width: 100%; }
+.kr-loadbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 4px 12px 4px 4px; max-width: 100%; }
+.kr-loadbox label, .kr-slider label { font-weight: 600; white-space: nowrap; }
+.kr-loadbox input { width: clamp(110px, 20vw, 200px); }
+.kr-loadbox output { min-width: 8.5em; }
+.kr-loadbox select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-slider { display: flex; align-items: center; gap: 10px; padding: 6px 12px; max-width: 100%; }
+.kr-slider input { width: clamp(110px, 22vw, 220px); }
+.kr-slider output { min-width: 6.5em; text-align: right; }
+.kr-play { border: 0; border-radius: 6px; padding: 7px 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.kr-play:disabled { opacity: .55; cursor: progress; }
+.kr-legend { padding: 8px 12px; display: grid; gap: 4px; font-size: 12.5px; }
+.kr-ramp { height: 8px; width: 210px; max-width: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--M), var(--muted) 50%, var(--w)); }
+.kr-ramp.util { background: linear-gradient(90deg, var(--ok), var(--N) 50%, var(--warn)); }
+.kr-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+.kr-sub { color: var(--muted); font-size: 11.5px; max-width: 260px; line-height: 1.35; }
+.kr-alarm { position: absolute; z-index: 2; top: 54px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px);
+  background: var(--warn); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.kr-tip { position: absolute; z-index: 3; pointer-events: none; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow); max-width: 270px; }
+.kr-tip .n { font-weight: 600; }
+.kr-tip .k { color: var(--muted); }
+.kr-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: 106px; font-size: 12px; color: var(--muted); z-index: 1;
+  pointer-events: none; text-align: center; white-space: nowrap; }
+.kr-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kr-fig { padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.kr-fig + .kr-fig { border-left: 1px solid var(--line-2); }
+.kr-fig .l { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.kr-fig .v { font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; }
+.kr-fig .v.c { color: var(--M); }
+.kr-fig .s { font-size: 12.5px; color: var(--ink-2); }
+.kr-lower { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.kr-tablewrap { overflow-x: auto; }
+table.kr-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.kr-table th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+.kr-table td { border-bottom: 1px solid var(--line-2); padding: 7px 8px 7px 0; vertical-align: top; }
+.kr-table td.num { white-space: nowrap; }
+.kr-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+.kr-ubar { display: inline-block; width: 70px; height: 8px; border-radius: 2px; background: var(--line); position: relative; margin-right: 8px; overflow: hidden; }
+.kr-ubar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+.kr-notes p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.kr-notes .kr-small { font-size: 12.5px; color: var(--muted); }
+/* edytor własnej kratownicy (truss-editor.js); rysunek w mm, więc grubości i czcionki są w jednostkach rysunku */
+.kr-editor { padding: 14px 16px 12px; display: grid; gap: 8px; }
+.kr-ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.kr-ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kr-ed-tools .seg { height: auto; flex-wrap: wrap; }
+.kr-ed-tools .seg button { height: 30px; }
+.kr-ed-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kr-ed-lbl select { height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 0 6px; }
+.kr-ed-hint { font-size: 12.5px; color: var(--ink-2); }
+.kr-ed-canvas { overflow-x: auto; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card-2); }
+.kr-ed-canvas svg { display: block; width: 100%; height: auto; min-width: 640px; touch-action: none; user-select: none; cursor: crosshair; }
+.kr-ed-canvas svg[data-tool="move"] { cursor: grab; }
+.kr-ed-canvas svg[data-tool="del"], .kr-ed-canvas svg[data-tool="size"] { cursor: pointer; }
+.kr-ed-grid { stroke: var(--line); stroke-width: 0.6; }
+.kr-ed-grid.major { stroke-width: 1.4; }
+.kr-ed-grid.axis { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 4; }
+.kr-ed-bar { stroke-linecap: round; }
+.kr-ed-bar.none { stroke: var(--ink-2); }
+.kr-ed-bar.comp { stroke: var(--M); }
+.kr-ed-bar.tens { stroke: var(--w); }
+.kr-ed-bar.zero { stroke: var(--muted); }
+.kr-ed-n { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--card-2); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.kr-ed-node { fill: var(--card); stroke: var(--ink); stroke-width: 2.5; }
+.kr-ed-node.sel, .kr-ed-node.drag { fill: var(--accent); stroke: var(--accent); }
+.kr-ed-lab { font-size: 15px; fill: var(--muted); text-anchor: end; pointer-events: none; }
+.kr-ed-sup, .kr-ed-sup-line { fill: none; stroke: var(--react); stroke-width: 2.5; }
+.kr-ed-tag { font-size: 17px; font-weight: 700; fill: var(--react); pointer-events: none; }
+.kr-ed-tag.load { fill: var(--load); }
+.kr-ed-load { stroke: var(--load); stroke-width: 2.5; }
+.kr-ed-load-head { fill: var(--load); }
+.kr-ed-msg { font-size: 13px; border-radius: 10px; padding: 8px 12px; line-height: 1.45; }
+.kr-ed-msg.bad { background: var(--warn-bg); color: var(--ink); }
+.kr-ed-msg.bad b { color: var(--warn); }
+.kr-ed-msg.ok { background: var(--card-2); color: var(--ink-2); }
+.kr-ed-msg ul { margin: 4px 0; padding-left: 18px; }
+.kr-ed-key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; background: var(--c); }
+.kr-ed-key.comp { --c: var(--M); }
+.kr-ed-key.tens { --c: var(--w); }
+.kr-ed-key.zero { --c: var(--muted); }
+@media (max-width: 760px) {
+  .kr-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kr-fig:nth-child(odd) { border-left: 0; }
+  .kr-fig:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .kr-fig:last-child { grid-column: 1 / -1; }
+  .kr-lower { grid-template-columns: minmax(0, 1fr); }
+  .kr-hint { display: none; }
+  .kr-tr { top: 84px; left: 12px; right: auto; justify-content: start; }   /* pod przyciskami trybów, nie na suwakach */
+  .kr-alarm { top: 126px; }
+  .kr-spec { margin-left: 0; flex-basis: 100%; }
+}
+
+/* ---------- kurs (kurs.html): jedna kolumna tekstu, klasy z przedrostkiem ku- ---------- */
+main.ku-main { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ku-card { padding: 18px 22px 20px; }
+.ku-card h2 { font-size: 19px; margin: 0 0 10px; letter-spacing: -.01em; }
+.ku-card h3 { font-size: 15px; margin: 20px 0 6px; color: var(--ink); }
+.ku-card p { margin: 6px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-card p b, .ku-card li b { color: var(--ink); }
+.ku-card a { color: var(--accent); }
+.ku-small { font-size: 13px !important; color: var(--muted) !important; }
+.ku-foot { padding: 0 6px; margin: 0; }
+.ku-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+.ku-plan { margin: 6px 0 0; padding: 0; list-style: none; }
+.ku-plan li { padding: 8px 0; border-top: 1px solid var(--line-2); font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.ku-badge { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; margin-left: 4px; white-space: nowrap; }
+.ku-done { background: var(--ok-bg); color: var(--ok); }
+.ku-todo { background: var(--card-2); color: var(--muted); border: 1px solid var(--line); }
+.ku-tool { background: var(--accent-bg); color: var(--accent); }
+.ku-table { margin: 8px 0; }
+.ku-card table.calc td, .ku-card table.calc th { white-space: normal; text-align: left; }
+/* tabelka szersza niż telefon przewija się w bok we własnym pudełku, zamiast rozpychać całą stronę
+   (display: block robi z tabeli przewijany kontener; komórki dalej układają się jak w tabeli) */
+.ku-card table.calc { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ku-step { border-top: 1px solid var(--line-2); padding: 10px 0 6px; }
+.ku-card .eq { white-space: normal; line-height: 1.6; font-size: 14.5px; }
+.ku-answer { background: var(--ok-bg); border-radius: 10px; padding: 10px 14px; margin-top: 10px !important; color: var(--ink) !important; }
+.ku-list { margin: 6px 0; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+.ku-list li { margin: 4px 0; }
+.ku-details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin-top: 8px; }
+.ku-details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+/* rysunek w lekcji: osobne klasy dla linii i dla tekstu, żeby obrys strzałek nie zamalował liter */
+.ku-fig { width: 100%; max-width: 640px; height: auto; display: block; margin: 10px 0; }
+.ku-fig-beam { stroke: var(--beam); stroke-width: 5; stroke-linecap: round; }
+.ku-fig-sup { stroke: var(--beam); stroke-width: 2; fill: var(--card); }
+.ku-fig-load { stroke: var(--load); stroke-width: 2; }
+.ku-fig-head { fill: var(--load); }
+.ku-fig-react { stroke: var(--react); stroke-width: 2; }
+.ku-fig-head-r { fill: var(--react); }
+.ku-fig-dim { stroke: var(--muted); stroke-width: 1; }
+/* litery na rysunkach są większe niż tekst strony, bo na telefonie cały rysunek zmniejsza się o połowę */
+.ku-fig-txt { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-r { fill: var(--react); font-size: 16px; font-weight: 600; }
+.ku-fig-txt-d { fill: var(--muted); font-size: 15px; }
+.ku-fig-nofill { fill: none; }
+.ku-fig-dot { fill: var(--beam); }
+.ku-fig-acc { stroke: var(--accent); stroke-width: 2; }
+.ku-fig-head-a { fill: var(--accent); }
+.ku-fig-txt-a { fill: var(--accent); font-size: 16px; font-weight: 600; }
+/* interaktywna belka: pan-y zostawia przewijanie strony w pionie, a ruch w poziomie przesuwa siłę */
+.ku-widget { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; background: var(--card-2); margin-top: 8px; }
+.ku-w-svg { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ku-w-handle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.ku-w-ctrl { display: flex; gap: 18px; flex-wrap: wrap; margin: 4px 0 8px; }
+.ku-w-ctrl label { flex: 1 1 220px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.ku-w-ctrl label b { color: var(--ink); }
+.ku-w-ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+.ku-card p.ku-w-hint { font-size: 13.5px; color: var(--ink); background: var(--accent-bg); border-radius: 8px; padding: 8px 12px; margin-top: 8px; }
+/* nawigacja między lekcjami (na górze i na dole strony lekcji) */
+.ku-lnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 6px; font-size: 13.5px; }
+.ku-lnav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ku-lnav a:hover { text-decoration: underline; }
+/* animacja w lekcji: przycisk i licznik kroków */
+.ku-a-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.ku-a-step { font-size: 13px; color: var(--muted); font-weight: 600; }
+/* sprawdzanie odpowiedzi do zadania */
+.ku-check { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0 4px; font-size: 14.5px; color: var(--ink); }
+.ku-check input { width: 84px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: right; }
+.ku-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.ku-card p.ku-check-out { border-radius: 8px; padding: 8px 12px; color: var(--ink); }
+.ku-card p.ku-ok { background: var(--ok-bg); }
+.ku-card p.ku-bad { background: var(--warn-bg); }
+@media (max-width: 700px) { .ku-card { padding: 14px 14px 16px; } }
+/* przekrój: nachodzące figury, linie pomocnicze wymiarów, koło Mohra */
+.sfig.sfig-warn { stroke: var(--warn); stroke-width: 2.4; }
+.sec-overlap { margin: 0 0 8px; }
+.dim-ext { stroke: var(--ink-2); stroke-width: .8; opacity: .6; }
+.mohr-svg { display: block; max-width: 100%; height: auto; margin: 8px 0; }
+.mohr-svg .m-ax { stroke: var(--muted); stroke-width: 1; }
+.mohr-svg .m-head { fill: var(--muted); }
+.mohr-svg .m-circle { fill: none; stroke: var(--react); stroke-width: 1.8; }
+.mohr-svg .m-dia { stroke: var(--react); stroke-width: 1.1; stroke-dasharray: 5 3; }
+.mohr-svg .m-pt { fill: var(--react); }
+.mohr-svg .m-xy { fill: var(--card); stroke: var(--react); stroke-width: 2; }
+.mohr-svg .m-c { fill: var(--M); }
+.mohr-svg .m-arc { fill: none; stroke: var(--M); stroke-width: 1.4; }
+.mohr-svg .m-txt { font-size: 12.5px; fill: var(--ink); font-weight: 600; }
+.mohr-svg .m-txt.muted { fill: var(--muted); font-weight: 400; font-size: 11px; }
+.mohr-svg .m-it { font-style: italic; }
+.mohr-svg .m-arc-text, .mohr-svg .m-c-text { fill: var(--M-text); }
+.mohr-svg .m-xy-text { fill: var(--react); }
+
+/* ---------- telefon: większe pola dotyku (przegląd 2026-12-17) ----------
+   Na ekranie dotykowym palec potrzebuje celu wysokiego na ok. 32 px i więcej; na komputerze nic się nie zmienia. */
+@media (max-width: 720px) {
+  /* mniejsze marginesy boczne, żeby pasek pięciu stron mieścił się na 375 px (wcześniej „Kurs” był ucięty) */
+  .head-inner { padding: 12px 14px; }
+  .presets-bar { padding: 10px 14px 0; }
+  main { padding: 12px 14px 24px; }
+  .pages { height: 36px; max-width: 100%; overflow-x: auto; }
+  .pages a { padding: 0 10px; flex: none; }
+  .chip { min-height: 34px; }
+  .ghost, .add, .linkbtn, .kr-play, .ku-btn { min-height: 34px; }
+  .seg, .field, .kr-check, .kr-loadbox select, .kr-ed-lbl select { height: 34px; }
+  .kr-ed-tools .seg button { height: 34px; }
+  .chk { height: 34px; }
+  .del { width: 34px; height: 34px; margin-top: 0; }
+  .item { grid-template-columns: 22px minmax(0, 1fr) 34px; }
+  .item.item-noico { grid-template-columns: minmax(0, 1fr) 34px; }
+  .step summary { padding: 8px 0; }
+  /* wiersz obliczeń zawija się zamiast chować koniec (np. „✓” kontroli) za paskiem przewijania */
+  .eq { white-space: normal; }
+  .step-body { padding-left: 8px; }
+  .ku-details summary { padding: 6px 0; }
+  .ku-lnav a { display: inline-block; padding: 6px 0; }
+  .ku-check input { min-height: 34px; }
+  input[type="range"] { height: 28px; }
+}
+</style>
+<style>
+/* style tylko tej lekcji: masa, sprężyna, wykresy w(t) i μ(θ/ω), wykresy m̄, postacie drgań */
+.ku-dy-axis { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; fill: none; }
+.ku-dy-guide { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+.ku-dy-mass { fill: var(--card-2); stroke: var(--beam); stroke-width: 2; }
+.ku-dy-spring { fill: none; stroke: var(--beam); stroke-width: 2; stroke-linejoin: round; }
+.ku-dy-rot { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.ku-dy-rdot { fill: var(--M); }
+.ku-dy-w { fill: none; stroke: var(--w); stroke-width: 2.2; stroke-linejoin: round; }
+.ku-dy-pdot { fill: var(--w); stroke: var(--card); stroke-width: 2; }
+.ku-dy-mu0 { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 4; }
+.ku-dy-mu { fill: none; stroke: var(--M); stroke-width: 2.5; stroke-linejoin: round; }
+.ku-dy-mu2 { fill: none; stroke: var(--T); stroke-width: 2.5; stroke-linejoin: round; }
+.ku-dy-pt { fill: var(--M); stroke: var(--card); stroke-width: 2; }
+.ku-dy-mbar { fill: var(--T); fill-opacity: .18; stroke: var(--T); stroke-width: 2; stroke-linejoin: round; }
+.ku-dy-txt-T { fill: var(--T-text); font-size: 15px; font-weight: 600; }
+.ku-dy-txt-M { fill: var(--M-text); font-size: 15px; font-weight: 600; }
+.ku-dy-txt-w { fill: var(--w-text); font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h18"/><path d="M5 8l-3 5h6z"/><path d="M17 8l-3 5h6z"/><path d="M11 2v5"/><path d="M8.5 4.5L11 7l2.5-2.5"/></svg>
+      </div>
+      <div><h1>Statyka Lab</h1><p>Kurs: mechanika i wytrzymałość dla budownictwa, semestry 1–6</p></div>
+    </div>
+    <nav class="pages"><a href="statyka-lab.html">Belka</a><a href="rama.html">Rama</a><a href="przekroj.html">Przekrój</a><a href="kratownica.html">Kratownica</a><a href="kurs.html" class="on">Kurs</a></nav>
+    <button class="ghost" id="theme" type="button" title="Przełącz motyw">☾ <span>Ciemny</span></button>
+  </div>
+</header>
+
+<main class="ku-main">
+  <!-- groty strzałek wspólne dla wszystkich rysunków na stronie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <marker id="ku-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head"/></marker>
+      <marker id="ku-arr-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-r"/></marker>
+      <marker id="ku-arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ku-fig-head-a"/></marker>
+    </defs>
+  </svg>
+
+  <nav class="ku-lnav"><a href="kurs-4-2.html">← 4.2 Ruszty</a><a href="kurs.html">Plan kursu</a><a href="kurs-6-1.html">6.1 Hipotezy wytężeniowe →</a></nav>
+  <!-- ====================== lekcja 4.3 ====================== -->
+  <section class="card ku-card" id="lekcja-4-3">
+    <div class="ku-kicker">Semestr 4 · lekcja 4.3</div>
+    <h2>Dynamika: drgania układu o jednym i dwóch stopniach swobody</h2>
+
+    <h3>Po co ta lekcja</h3>
+    <p>Do tej pory obciążenie było stałe w czasie. Silnik, pompa, wentylator albo maszyna wirująca na stropie działają siłą, która zmienia się okresowo, i wtedy
+      konstrukcja <b>drga</b>. Gdy częstość siły zbliży się do częstości drgań własnych, drgania gwałtownie rosną: to <b>rezonans</b>. Na wykładzie z Mechaniki budowli
+      w semestrze 4 jest „dynamika układów o skończonej liczbie stopni swobody”. Tu policzysz najprostsze takie układy: jedną i dwie masy na belce. Potrzebne ugięcia
+      liczysz tak jak w lekcji 3.10 (praca wirtualna, reguła Wereszczagina).</p>
+
+    <h3>Animacja: masa na belce drga, a potem zbliża się rezonans</h3>
+    <p>Naciśnij przycisk. Silnik stoi w środku belki. Po lewej widzisz belkę, po prawej wykres ugięcia w(t) w czasie. Ruch jest mocno zwolniony, a ugięcia powiększone.</p>
+    <div class="ku-widget">
+      <svg id="ku-a-svg" class="ku-fig" viewBox="0 0 640 300" role="img" aria-label="Animacja: masa w środku belki swobodnie podpartej ugina ją statycznie, po odciągnięciu drga swobodnie z malejącą amplitudą, potem niewyważony wirnik wymusza drgania; gdy częstość wymuszenia zbliża się do częstości własnej, amplituda rośnie. Obok wykres ugięcia w czasie">
+        <!-- belka: A (40, 130) – B (280, 130), masa w środku (x = 160); wykres w(t): oś czasu od x = 330, położenie równowagi na y = 150 -->
+        <line x1="40" y1="130" x2="280" y2="130" class="ku-dy-axis"/>
+        <path d="M40 130L30 148L50 148Z" class="ku-fig-sup"/>
+        <path d="M280 130L270 148L290 148Z" class="ku-fig-sup"/>
+        <line x1="266" y1="154" x2="294" y2="154" class="ku-fig-sup"/>
+        <path id="ku-a-beam" d="M40 130L280 130" class="ku-fig-beam ku-fig-nofill"/>
+        <rect id="ku-a-mass" x="136" y="114" width="48" height="32" rx="3" class="ku-dy-mass"/>
+        <circle id="ku-a-rot" cx="160" cy="130" r="9" class="ku-dy-rot"/>
+        <circle id="ku-a-rdot" cx="169" cy="130" r="3" class="ku-dy-rdot"/>
+        <text id="ku-a-mlab" x="160" y="106" text-anchor="middle" class="ku-fig-txt">m</text>
+        <text x="40" y="240" class="ku-fig-txt-d">belka EI, silnik w środku</text>
+        <!-- wykres w(t) -->
+        <line x1="330" y1="70" x2="330" y2="232" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+        <text x="318" y="230" text-anchor="end" class="ku-fig-txt">w</text>
+        <line x1="330" y1="150" x2="628" y2="150" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+        <text x="630" y="172" text-anchor="end" class="ku-fig-txt">t</text>
+        <text x="322" y="146" text-anchor="end" class="ku-fig-txt-d">w<tspan dy="4" font-size="11">st</tspan></text>
+        <line x1="374.6" y1="70" x2="374.6" y2="226" class="ku-dy-guide"/>
+        <line x1="463.8" y1="70" x2="463.8" y2="226" class="ku-dy-guide"/>
+        <text x="419" y="64" text-anchor="middle" class="ku-fig-txt-d">swobodne</text>
+        <text x="546" y="64" text-anchor="middle" class="ku-fig-txt-d">wymuszone</text>
+        <path id="ku-a-plot" d="M330 126.6" class="ku-dy-w"/>
+        <circle id="ku-a-pdot" cx="330" cy="126.6" r="4.5" class="ku-dy-pdot"/>
+        <text id="ku-a-info" x="40" y="284" class="ku-fig-txt-a">drgania wymuszone</text>
+      </svg>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-a-play">▶ Odtwórz animację</button>
+        <span class="ku-a-step" id="ku-a-step">Krok 4 z 4</span>
+      </div>
+      <p class="ku-w-hint" id="ku-a-cap" aria-live="polite"></p>
+    </div>
+
+    <h3>Teoria w pigułce</h3>
+    <p><b>Stopień swobody i model.</b> Liczba stopni swobody układu dynamicznego to liczba niezależnych przemieszczeń mas. Gdy masa belki jest mała w porównaniu z masą
+      skupioną (silnik na stalowej belce), pomijamy ją i zostaje <b>jedna masa m</b>, która porusza się tylko w pionie: jeden stopień swobody. Belka działa wtedy na masę
+      jak sprężyna o sztywności k.</p>
+    <svg class="ku-fig" viewBox="0 0 640 180" role="img" aria-label="Model: masa m w środku belki o sztywności EI jest równoważna masie m zawieszonej na sprężynie o sztywności k równej odwrotności ugięcia delta 11; przemieszczenie masy w w dół">
+      <line x1="40" y1="110" x2="300" y2="110" class="ku-fig-beam"/>
+      <path d="M40 110L30 128L50 128Z" class="ku-fig-sup"/>
+      <path d="M300 110L290 128L310 128Z" class="ku-fig-sup"/>
+      <line x1="286" y1="134" x2="314" y2="134" class="ku-fig-sup"/>
+      <rect x="146" y="76" width="48" height="32" rx="3" class="ku-dy-mass"/>
+      <text x="138" y="98" text-anchor="end" class="ku-fig-txt">m</text>
+      <text x="40" y="164" class="ku-fig-txt-d">belka EI, masa m</text>
+      <text x="366" y="100" text-anchor="middle" class="ku-fig-txt-a">⇔</text>
+      <line x1="440" y1="30" x2="540" y2="30" class="ku-fig-sup"/>
+      <line x1="450" y1="30" x2="440" y2="20" class="ku-fig-sup"/>
+      <line x1="470" y1="30" x2="460" y2="20" class="ku-fig-sup"/>
+      <line x1="490" y1="30" x2="480" y2="20" class="ku-fig-sup"/>
+      <line x1="510" y1="30" x2="500" y2="20" class="ku-fig-sup"/>
+      <line x1="530" y1="30" x2="520" y2="20" class="ku-fig-sup"/>
+      <path d="M490 30L490 40L478 46L502 56L478 66L502 76L478 86L490 92L490 100" class="ku-dy-spring"/>
+      <rect x="466" y="100" width="48" height="32" rx="3" class="ku-dy-mass"/>
+      <text x="458" y="122" text-anchor="end" class="ku-fig-txt">m</text>
+      <text x="510" y="66" class="ku-fig-txt-a">k = 1 / δ₁₁</text>
+      <line x1="548" y1="104" x2="548" y2="144" class="ku-fig-acc" marker-end="url(#ku-arr-a)"/>
+      <text x="556" y="134" class="ku-fig-txt-a">w</text>
+      <text x="420" y="164" class="ku-fig-txt-d">masa na sprężynie</text>
+    </svg>
+
+    <p><b>Sztywność z ugięcia.</b> Przyłóż w miejscu masy siłę 1 kN w kierunku ruchu masy. Ugięcie w tym miejscu to <b>δ<sub>11</sub></b> (podatność, w m/kN), liczone
+      dokładnie jak w lekcji 3.10: δ<sub>11</sub> = ∫ m̄² dx / EI, np. regułą Wereszczagina. Sztywność to siła potrzebna do ugięcia o 1 m:</p>
+    <div class="eq">δ<sub>11</sub> = ∫ m̄<sub>1</sub>² dx / EI &nbsp; [m/kN], &nbsp;&nbsp; k = 1 / δ<sub>11</sub> &nbsp; [kN/m]</div>
+    <svg class="ku-fig" viewBox="0 0 640 140" role="img" aria-label="Belka swobodnie podparta z siłą 1 kN w miejscu masy ugina się w tym miejscu o delta 11">
+      <line x1="80" y1="60" x2="400" y2="60" class="ku-dy-axis"/>
+      <path d="M80.0 60.0L93.3 65.0L106.7 69.9L120.0 74.7L133.3 79.3L146.7 83.6L160.0 87.5L173.3 91.0L186.7 94.1L200.0 96.6L213.3 98.4L226.7 99.6L240.0 100.0L253.3 99.6L266.7 98.4L280.0 96.6L293.3 94.1L306.7 91.0L320.0 87.5L333.3 83.6L346.7 79.3L360.0 74.7L373.3 69.9L386.7 65.0L400.0 60.0" class="ku-fig-beam ku-fig-nofill"/>
+      <path d="M80 60L70 78L90 78Z" class="ku-fig-sup"/>
+      <path d="M400 60L390 78L410 78Z" class="ku-fig-sup"/>
+      <line x1="386" y1="84" x2="414" y2="84" class="ku-fig-sup"/>
+      <line x1="240" y1="12" x2="240" y2="92" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="248" y="26" class="ku-fig-txt">1 kN</text>
+      <line x1="262" y1="60" x2="262" y2="100" class="ku-fig-dim"/>
+      <line x1="256" y1="60" x2="268" y2="60" class="ku-fig-dim"/>
+      <line x1="256" y1="100" x2="268" y2="100" class="ku-fig-dim"/>
+      <text x="272" y="86" class="ku-fig-txt-d">δ₁₁</text>
+      <text x="430" y="52" class="ku-fig-txt-d">δ₁₁: ugięcie od 1 kN</text>
+      <text x="430" y="76" class="ku-fig-txt-d">w miejscu masy [m/kN]</text>
+      <text x="430" y="108" class="ku-fig-txt-a">k = 1 / δ₁₁ [kN/m]</text>
+    </svg>
+
+    <p><b>Drgania swobodne.</b> Odchylona i puszczona masa drga wokół położenia równowagi (ugięcia statycznego od ciężaru). Równanie ruchu i jego rozwiązanie:</p>
+    <div class="eq">m · ẅ + k · w = 0 &nbsp; ⇒ &nbsp; w(t) = A · sin(ωt + φ), &nbsp;&nbsp; ω = √(k / m) = 1 / √(m · δ<sub>11</sub>)</div>
+    <div class="eq">f = ω / (2π) &nbsp; [Hz], &nbsp;&nbsp; T = 1 / f = 2π / ω &nbsp; [s]</div>
+    <p><b>Jednostki.</b> ω to <b>częstość kołowa</b> w rad/s, f to częstotliwość w Hz (drgań na sekundę), T to okres w sekundach. Gdy k jest w kN/m, masę wpisz w tonach:
+      1 kN/m = 1000 N/m i 1 t = 1000 kg, więc k / m wychodzi od razu w 1/s². Kontrola: ω = √(g / w<sub>st</sub>), gdzie w<sub>st</sub> = m · g · δ<sub>11</sub> to ugięcie
+      statyczne od ciężaru masy.</p>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Wykres drgań swobodnych bez tłumienia: sinusoida o amplitudzie A i okresie T">
+      <line x1="70" y1="160" x2="70" y2="24" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+      <line x1="70" y1="90" x2="612" y2="90" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+      <text x="58" y="36" text-anchor="end" class="ku-fig-txt">w</text>
+      <text x="612" y="112" text-anchor="end" class="ku-fig-txt">t</text>
+      <path d="M80.0 90.0L87.5 70.9L95.0 54.6L102.5 43.8L110.0 40.0L117.5 43.8L125.0 54.6L132.5 70.9L140.0 90.0L147.5 109.1L155.0 125.4L162.5 136.2L170.0 140.0L177.5 136.2L185.0 125.4L192.5 109.1L200.0 90.0L207.5 70.9L215.0 54.6L222.5 43.8L230.0 40.0L237.5 43.8L245.0 54.6L252.5 70.9L260.0 90.0L267.5 109.1L275.0 125.4L282.5 136.2L290.0 140.0L297.5 136.2L305.0 125.4L312.5 109.1L320.0 90.0L327.5 70.9L335.0 54.6L342.5 43.8L350.0 40.0L357.5 43.8L365.0 54.6L372.5 70.9L380.0 90.0L387.5 109.1L395.0 125.4L402.5 136.2L410.0 140.0L417.5 136.2L425.0 125.4L432.5 109.1L440.0 90.0L447.5 70.9L455.0 54.6L462.5 43.8L470.0 40.0L477.5 43.8L485.0 54.6L492.5 70.9L500.0 90.0L507.5 109.1L515.0 125.4L522.5 136.2L530.0 140.0L537.5 136.2L545.0 125.4L552.5 109.1L560.0 90.0" class="ku-dy-w"/>
+      <line x1="110" y1="22" x2="230" y2="22" class="ku-fig-dim"/>
+      <line x1="110" y1="16" x2="110" y2="38" class="ku-fig-dim"/>
+      <line x1="230" y1="16" x2="230" y2="38" class="ku-fig-dim"/>
+      <text x="170" y="16" text-anchor="middle" class="ku-fig-txt-d">T = 2π / ω</text>
+      <line x1="476" y1="40" x2="596" y2="40" class="ku-dy-guide"/>
+      <line x1="590" y1="40" x2="590" y2="90" class="ku-fig-dim"/>
+      <text x="598" y="72" class="ku-fig-txt-d">A</text>
+    </svg>
+
+    <p><b>Tłumienie.</b> Prawdziwe drgania gasną, bo energia ucieka na tarcie w materiale i połączeniach. Opisuje to bezwymiarowy współczynnik tłumienia ξ (ułamek tłumienia
+      krytycznego; dla konstrukcji stalowych i żelbetowych zwykle kilka procent). Amplitudy dwóch kolejnych wychyleń w tę samą stronę mają stały stosunek, a jego logarytm to
+      <b>dekrement logarytmiczny</b> Λ (w wielu książkach oznaczany δ; tu Λ, żeby nie mylić z δ<sub>11</sub>):</p>
+    <div class="eq">m · ẅ + c · ẇ + k · w = 0, &nbsp; ξ = c / (2mω), &nbsp; w(t) = A · e<sup>−ξωt</sup> · sin(ω<sub>d</sub>t + φ), &nbsp; ω<sub>d</sub> = ω · √(1 − ξ²) ≈ ω</div>
+    <div class="eq">Λ = ln(A<sub>n</sub> / A<sub>n+1</sub>) = 2πξ / √(1 − ξ²) ≈ 2πξ</div>
+    <p>Przykład: zmierzone amplitudy 10 mm i 7,3 mm dają Λ = ln(10 / 7,3) = ln 1,370 = 0,3147, więc ξ ≈ 0,3147 / (2π) = <b>0,050</b>, czyli 5%.</p>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Wykres drgań tłumionych: amplituda maleje wykładniczo, kolejne wychylenia A n i A n plus 1, linia obwiedni">
+      <line x1="70" y1="160" x2="70" y2="14" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+      <line x1="70" y1="90" x2="612" y2="90" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+      <text x="58" y="26" text-anchor="end" class="ku-fig-txt">w</text>
+      <text x="612" y="112" text-anchor="end" class="ku-fig-txt">t</text>
+      <path d="M80.0 30.0L100.0 33.1L120.0 36.0L140.0 38.7L160.0 41.4L180.0 43.8L200.0 46.2L220.0 48.4L240.0 50.6L260.0 52.6L280.0 54.5L300.0 56.3L320.0 58.0L340.0 59.6L360.0 61.2L380.0 62.7L400.0 64.1L420.0 65.4L440.0 66.6L460.0 67.8L480.0 69.0L500.0 70.0L520.0 71.1L540.0 72.0L560.0 73.0" class="ku-dy-guide"/>
+      <path d="M80.0 30.0L85.0 32.8L90.0 39.4L95.0 49.2L100.0 61.5L105.0 75.5L110.0 90.0L115.0 104.2L120.0 117.0L125.0 127.7L130.0 135.6L135.0 140.2L140.0 141.3L145.0 138.9L150.0 133.3L155.0 124.9L160.0 114.3L165.0 102.4L170.0 90.0L175.0 77.9L180.0 66.9L185.0 57.8L190.0 51.1L195.0 47.1L200.0 46.2L205.0 48.2L210.0 53.0L215.0 60.2L220.0 69.2L225.0 79.4L230.0 90.0L235.0 100.3L240.0 109.7L245.0 117.5L250.0 123.3L255.0 126.6L260.0 127.4L265.0 125.7L270.0 121.6L275.0 115.4L280.0 107.8L285.0 99.1L290.0 90.0L295.0 81.2L300.0 73.1L305.0 66.5L310.0 61.6L315.0 58.7L320.0 58.0L325.0 59.5L330.0 63.0L335.0 68.3L340.0 74.8L345.0 82.2L350.0 90.0L355.0 97.6L360.0 104.4L365.0 110.1L370.0 114.3L375.0 116.7L380.0 117.3L385.0 116.1L390.0 113.1L395.0 108.6L400.0 103.0L405.0 96.6L410.0 90.0L415.0 83.5L420.0 77.7L425.0 72.8L430.0 69.2L435.0 67.1L440.0 66.6L445.0 67.7L450.0 70.3L455.0 74.1L460.0 78.9L465.0 84.3L470.0 90.0L475.0 95.5L480.0 100.5L485.0 104.7L490.0 107.7L495.0 109.5L500.0 110.0L505.0 109.0L510.0 106.8L515.0 103.6L520.0 99.5L525.0 94.8L530.0 90.0L535.0 85.3L540.0 81.0L545.0 77.5L550.0 74.8L555.0 73.3L560.0 73.0" class="ku-dy-w"/>
+      <line x1="80" y1="90" x2="80" y2="30" class="ku-fig-acc"/>
+      <line x1="200" y1="90" x2="200" y2="46.2" class="ku-fig-acc"/>
+      <text x="88" y="22" class="ku-fig-txt-a">Aₙ</text>
+      <text x="208" y="38" class="ku-fig-txt-a">Aₙ₊₁</text>
+      <text x="330" y="34" class="ku-fig-txt-d">Λ = ln(Aₙ / Aₙ₊₁) ≈ 2πξ</text>
+    </svg>
+
+    <p><b>Drgania wymuszone harmonicznie.</b> Niewyważony wirnik silnika daje siłę P(t) = P<sub>0</sub> · sin θt, gdzie θ = 2π · n / 60 to częstość kołowa wymuszenia
+      (n w obr/min). Po wygaśnięciu drgań swobodnych zostają drgania ustalone z częstością θ, a ich amplituda to ugięcie od statycznej siły P<sub>0</sub> razy
+      <b>współczynnik dynamiczny μ</b>:</p>
+    <div class="eq">m · ẅ + c · ẇ + k · w = P<sub>0</sub> · sin θt &nbsp; ⇒ &nbsp; A = μ · P<sub>0</sub> · δ<sub>11</sub></div>
+    <div class="eq">bez tłumienia: μ = 1 / |1 − (θ/ω)²|, &nbsp;&nbsp; z tłumieniem: μ = 1 / √[(1 − (θ/ω)²)² + (2ξ · θ/ω)²]</div>
+    <p>Wykres μ(θ/ω) mówi wszystko: przy wolnym wymuszeniu μ ≈ 1 (prawie statycznie), przy θ = ω jest <b>rezonans</b> (bez tłumienia μ = ∞, z tłumieniem μ = 1 / (2ξ),
+      dla ξ = 0,1 to 5), a powyżej θ/ω = √2 jest μ &lt; 1 (wibroizolacja: szybka siła „nie zdąży” ugiąć belki). Już przy θ/ω = 0,75 μ = 2,29, a przy 1,25 μ = 1,78 (bez tłumienia).
+      Siły wewnętrzne liczysz od ciężaru (statycznie) i od siły dynamicznej μ · P<sub>0</sub>: największa siła działająca na belkę to G + μ · P<sub>0</sub>.</p>
+    <svg class="ku-fig" viewBox="0 0 640 250" role="img" aria-label="Wykres współczynnika dynamicznego mu od stosunku theta do omega dla tłumienia 0, 0,1 i 0,3: maksimum przy theta równym omega, powyżej pierwiastka z 2 mu mniejsze od 1">
+      <line x1="80" y1="220" x2="80" y2="26" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+      <line x1="80" y1="220" x2="612" y2="220" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+      <text x="92" y="32" class="ku-fig-txt">μ</text>
+      <text x="630" y="214" text-anchor="end" class="ku-fig-txt">θ/ω</text>
+      <line x1="80" y1="184" x2="590" y2="184" class="ku-dy-guide"/>
+      <line x1="280" y1="220" x2="280" y2="36" class="ku-dy-guide"/>
+      <text x="70" y="189" text-anchor="end" class="ku-fig-txt-d">1</text>
+      <text x="70" y="45" text-anchor="end" class="ku-fig-txt-d">5</text>
+      <text x="80" y="240" text-anchor="middle" class="ku-fig-txt-d">0</text>
+      <text x="280" y="240" text-anchor="middle" class="ku-fig-txt-d">1</text>
+      <text x="362.8" y="240" text-anchor="middle" class="ku-fig-txt-d">√2</text>
+      <text x="480" y="240" text-anchor="middle" class="ku-fig-txt-d">2</text>
+      <text x="272" y="30" text-anchor="end" class="ku-fig-txt-a">rezonans θ = ω</text>
+      <path d="M80.0 184.0L84.0 184.0L88.0 183.9L92.0 183.9L96.0 183.8L100.0 183.6L104.0 183.5L108.0 183.3L112.0 183.1L116.0 182.8L120.0 182.5L124.0 182.2L128.0 181.8L132.0 181.4L136.0 180.9L140.0 180.4L144.0 179.9L148.0 179.3L152.0 178.6L156.0 177.9L160.0 177.1L164.0 176.3L168.0 175.4L172.0 174.3L176.0 173.2L180.0 172.0L184.0 170.7L188.0 169.2L192.0 167.6L196.0 165.8L200.0 163.8L204.0 161.5L208.0 159.0L212.0 156.2L216.0 153.0L220.0 149.4L224.0 145.2L228.0 140.4L232.0 134.8L236.0 128.1L240.0 120.0L244.0 110.1L248.0 97.7L252.0 81.8L256.0 60.4L260.0 40.0M300.0 48.6L304.0 78.5L308.0 99.8L312.0 115.8L316.0 128.3L320.0 138.2L324.0 146.3L328.0 153.0L332.0 158.7L336.0 163.6L340.0 167.8L344.0 171.5L348.0 174.8L352.0 177.6L356.0 180.2L360.0 182.5L364.0 184.6L368.0 186.5L372.0 188.2L376.0 189.8L380.0 191.2L384.0 192.5L388.0 193.8L392.0 194.9L396.0 195.9L400.0 196.9L404.0 197.8L408.0 198.7L412.0 199.5L416.0 200.2L420.0 201.0L424.0 201.6L428.0 202.2L432.0 202.8L436.0 203.4L440.0 203.9L444.0 204.4L448.0 204.9L452.0 205.4L456.0 205.8L460.0 206.2L464.0 206.6L468.0 207.0L472.0 207.3L476.0 207.7L480.0 208.0L484.0 208.3L488.0 208.6L492.0 208.9L496.0 209.2L500.0 209.4L504.0 209.7L508.0 209.9L512.0 210.2L516.0 210.4L520.0 210.6L524.0 210.8L528.0 211.0L532.0 211.2L536.0 211.4L540.0 211.6L544.0 211.8L548.0 212.0L552.0 212.1L556.0 212.3L560.0 212.4L564.0 212.6L568.0 212.7L572.0 212.9L576.0 213.0L580.0 213.1" class="ku-dy-mu0"/>
+      <path d="M80.0 184.0L84.0 184.0L88.0 183.9L92.0 183.9L96.0 183.8L100.0 183.6L104.0 183.5L108.0 183.3L112.0 183.1L116.0 182.8L120.0 182.5L124.0 182.2L128.0 181.8L132.0 181.4L136.0 181.0L140.0 180.5L144.0 180.0L148.0 179.4L152.0 178.8L156.0 178.1L160.0 177.3L164.0 176.5L168.0 175.6L172.0 174.6L176.0 173.6L180.0 172.4L184.0 171.2L188.0 169.8L192.0 168.2L196.0 166.6L200.0 164.7L204.0 162.7L208.0 160.4L212.0 157.9L216.0 155.1L220.0 151.9L224.0 148.4L228.0 144.4L232.0 139.8L236.0 134.6L240.0 128.6L244.0 121.7L248.0 113.8L252.0 104.6L256.0 94.2L260.0 82.5L264.0 69.8L268.0 57.2L272.0 46.4L276.0 40.0M280.0 40.0L284.0 46.9L288.0 58.9L292.0 73.3L296.0 88.0L300.0 101.6L304.0 113.8L308.0 124.4L312.0 133.5L316.0 141.4L320.0 148.2L324.0 154.1L328.0 159.2L332.0 163.7L336.0 167.7L340.0 171.2L344.0 174.3L348.0 177.1L352.0 179.6L356.0 181.9L360.0 184.0L364.0 185.9L368.0 187.6L372.0 189.2L376.0 190.7L380.0 192.0L384.0 193.2L388.0 194.4L392.0 195.5L396.0 196.5L400.0 197.4L404.0 198.3L408.0 199.1L412.0 199.9L416.0 200.6L420.0 201.3L424.0 201.9L428.0 202.5L432.0 203.1L436.0 203.6L440.0 204.1L444.0 204.6L448.0 205.1L452.0 205.5L456.0 205.9L460.0 206.4L464.0 206.7L468.0 207.1L472.0 207.4L476.0 207.8L480.0 208.1L484.0 208.4L488.0 208.7L492.0 209.0L496.0 209.3L500.0 209.5L504.0 209.8L508.0 210.0L512.0 210.2L516.0 210.5L520.0 210.7L524.0 210.9L528.0 211.1L532.0 211.3L536.0 211.5L540.0 211.7L544.0 211.8L548.0 212.0L552.0 212.2L556.0 212.3L560.0 212.5L564.0 212.6L568.0 212.8L572.0 212.9L576.0 213.0L580.0 213.2" class="ku-dy-mu"/>
+      <path d="M80.0 184.0L84.0 184.0L88.0 184.0L92.0 183.9L96.0 183.8L100.0 183.7L104.0 183.6L108.0 183.4L112.0 183.2L116.0 183.0L120.0 182.8L124.0 182.5L128.0 182.2L132.0 181.9L136.0 181.6L140.0 181.2L144.0 180.8L148.0 180.3L152.0 179.9L156.0 179.3L160.0 178.8L164.0 178.2L168.0 177.6L172.0 176.9L176.0 176.2L180.0 175.4L184.0 174.6L188.0 173.8L192.0 172.9L196.0 172.0L200.0 171.0L204.0 169.9L208.0 168.9L212.0 167.8L216.0 166.7L220.0 165.5L224.0 164.4L228.0 163.2L232.0 162.1L236.0 161.0L240.0 160.0L244.0 159.1L248.0 158.3L252.0 157.7L256.0 157.3L260.0 157.1L264.0 157.2L268.0 157.5L272.0 158.1L276.0 158.9L280.0 160.0L284.0 161.3L288.0 162.8L292.0 164.4L296.0 166.2L300.0 168.0L304.0 169.9L308.0 171.8L312.0 173.7L316.0 175.5L320.0 177.3L324.0 179.1L328.0 180.8L332.0 182.4L336.0 184.0L340.0 185.4L344.0 186.8L348.0 188.2L352.0 189.4L356.0 190.6L360.0 191.8L364.0 192.9L368.0 193.9L372.0 194.8L376.0 195.8L380.0 196.6L384.0 197.5L388.0 198.2L392.0 199.0L396.0 199.7L400.0 200.3L404.0 201.0L408.0 201.6L412.0 202.2L416.0 202.7L420.0 203.2L424.0 203.7L428.0 204.2L432.0 204.7L436.0 205.1L440.0 205.5L444.0 205.9L448.0 206.3L452.0 206.7L456.0 207.0L460.0 207.4L464.0 207.7L468.0 208.0L472.0 208.3L476.0 208.6L480.0 208.9L484.0 209.1L488.0 209.4L492.0 209.6L496.0 209.9L500.0 210.1L504.0 210.3L508.0 210.5L512.0 210.7L516.0 210.9L520.0 211.1L524.0 211.3L528.0 211.5L532.0 211.7L536.0 211.8L540.0 212.0L544.0 212.2L548.0 212.3L552.0 212.5L556.0 212.6L560.0 212.8L564.0 212.9L568.0 213.0L572.0 213.2L576.0 213.3L580.0 213.4" class="ku-dy-mu2"/>
+      <line x1="420" y1="56" x2="452" y2="56" class="ku-dy-mu0"/>
+      <text x="460" y="61" class="ku-fig-txt-d">ξ = 0</text>
+      <line x1="420" y1="82" x2="452" y2="82" class="ku-dy-mu"/>
+      <text x="460" y="87" class="ku-dy-txt-M">ξ = 0,1</text>
+      <line x1="420" y1="108" x2="452" y2="108" class="ku-dy-mu2"/>
+      <text x="460" y="113" class="ku-dy-txt-T">ξ = 0,3</text>
+    </svg>
+
+    <p><b>Dwa stopnie swobody.</b> Dwie masy na belce mają dwa niezależne przemieszczenia w<sub>1</sub> i w<sub>2</sub>. Każde ugięcie to suma ugięć od obu sił bezwładności
+      B<sub>i</sub> = m<sub>i</sub> · ω² · w<sub>i</sub> (przy drganiach w = A · sin ωt siła bezwładności działa w stronę wychylenia). Ugięcia od sił opisuje
+      <b>macierz podatności</b> δ<sub>ik</sub> = ugięcie w punkcie i od siły 1 w punkcie k (δ<sub>12</sub> = δ<sub>21</sub>, twierdzenie Maxwella):</p>
+    <svg class="ku-fig" viewBox="0 50 640 150" role="img" aria-label="Belka swobodnie podparta z dwiema masami m1 i m2; masy przemieszczają się o w1 i w2, siły bezwładności B1 i B2 działają w stronę wychylenia">
+      <line x1="120" y1="80" x2="480" y2="80" class="ku-dy-axis"/>
+      <path d="M120.0 80.0L132.0 83.9L144.0 87.8L156.0 91.6L168.0 95.3L180.0 98.7L192.0 102.0L204.0 105.0L216.0 107.8L228.0 110.1L240.0 112.1L252.0 113.7L264.0 114.9L276.0 115.6L288.0 116.0L300.0 115.9L312.0 115.5L324.0 114.8L336.0 113.6L348.0 112.2L360.0 110.4L372.0 108.2L384.0 105.8L396.0 103.2L408.0 100.3L420.0 97.2L432.0 93.9L444.0 90.6L456.0 87.1L468.0 83.6L480.0 80.0" class="ku-fig-beam ku-fig-nofill"/>
+      <path d="M120 80L110 98L130 98Z" class="ku-fig-sup"/>
+      <path d="M480 80L470 98L490 98Z" class="ku-fig-sup"/>
+      <line x1="466" y1="104" x2="494" y2="104" class="ku-fig-sup"/>
+      <rect x="222" y="86" width="36" height="24" rx="3" class="ku-dy-mass"/>
+      <rect x="342" y="84" width="36" height="24" rx="3" class="ku-dy-mass"/>
+      <text x="240" y="76" text-anchor="middle" class="ku-fig-txt">m₁</text>
+      <text x="360" y="74" text-anchor="middle" class="ku-fig-txt">m₂</text>
+      <line x1="212" y1="80" x2="212" y2="106.9" class="ku-fig-acc"/>
+      <text x="206" y="72" text-anchor="end" class="ku-fig-txt-a">w₁</text>
+      <line x1="388" y1="80" x2="388" y2="104.1" class="ku-fig-acc"/>
+      <text x="394" y="72" class="ku-fig-txt-a">w₂</text>
+      <line x1="240" y1="118" x2="240" y2="156" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="248" y="150" class="ku-fig-txt">B₁</text>
+      <line x1="360" y1="116" x2="360" y2="154" class="ku-fig-load" marker-end="url(#ku-arr)"/>
+      <text x="368" y="148" class="ku-fig-txt">B₂</text>
+      <text x="120" y="188" class="ku-fig-txt-d">B₁ = m₁ω²w₁, &nbsp; B₂ = m₂ω²w₂</text>
+    </svg>
+    <div class="eq">w<sub>1</sub> = δ<sub>11</sub> · m<sub>1</sub>ω²w<sub>1</sub> + δ<sub>12</sub> · m<sub>2</sub>ω²w<sub>2</sub>, &nbsp;&nbsp; w<sub>2</sub> = δ<sub>21</sub> · m<sub>1</sub>ω²w<sub>1</sub> + δ<sub>22</sub> · m<sub>2</sub>ω²w<sub>2</sub></div>
+    <p>Dzielimy przez ω² i oznaczamy λ = 1 / ω². Układ ma rozwiązanie niezerowe (masy drgają) tylko wtedy, gdy jego wyznacznik jest zero. To <b>równanie częstości</b>:</p>
+    <div class="eq">| m<sub>1</sub>δ<sub>11</sub> − λ &nbsp;&nbsp; m<sub>2</sub>δ<sub>12</sub> ; &nbsp; m<sub>1</sub>δ<sub>21</sub> &nbsp;&nbsp; m<sub>2</sub>δ<sub>22</sub> − λ | = 0
+      &nbsp; ⇔ &nbsp; λ² − (m<sub>1</sub>δ<sub>11</sub> + m<sub>2</sub>δ<sub>22</sub>) · λ + m<sub>1</sub>m<sub>2</sub> · (δ<sub>11</sub>δ<sub>22</sub> − δ<sub>12</sub>²) = 0</div>
+    <p>Dwa pierwiastki λ<sub>1</sub> &gt; λ<sub>2</sub> dają dwie częstości własne ω<sub>1</sub> = 1 / √λ<sub>1</sub> &lt; ω<sub>2</sub> = 1 / √λ<sub>2</sub>. Każdej odpowiada
+      <b>postać drgań</b>: stosunek amplitud A<sub>2</sub> / A<sub>1</sub> z pierwszego równania. Postacie są <b>ortogonalne</b> względem mas, co służy za kontrolę:</p>
+    <div class="eq">A<sub>2</sub> / A<sub>1</sub> = (λ − m<sub>1</sub>δ<sub>11</sub>) / (m<sub>2</sub>δ<sub>12</sub>), &nbsp;&nbsp; m<sub>1</sub> · A<sub>1</sub><sup>(1)</sup> · A<sub>1</sub><sup>(2)</sup> + m<sub>2</sub> · A<sub>2</sub><sup>(1)</sup> · A<sub>2</sub><sup>(2)</sup> = 0</div>
+
+    <h3>Zobacz to na żywo</h3>
+    <p>Belka swobodnie podparta z IPE 200 (EI = 4080,3 kNm²), silnik w środku. Zmień masę, rozpiętość, stosunek θ/ω i tłumienie suwakami albo przeciągnij po wykresie μ,
+      żeby wybrać θ/ω. Przycisk pokazuje drgania ustalone masy przy tych ustawieniach (zwolnione, amplituda w skali μ).</p>
+    <div class="ku-widget">
+      <svg id="ku-m-svg" class="ku-fig ku-w-svg" viewBox="0 0 640 300" role="img" aria-label="Model: belka z masą w środku i wykres współczynnika dynamicznego mu od theta do omega z punktem dla bieżących ustawień; bez tłumienia linia przerywana, z tłumieniem linia ciągła">
+        <line x1="40" y1="140" x2="280" y2="140" class="ku-dy-axis"/>
+        <path d="M40 140L30 158L50 158Z" class="ku-fig-sup"/>
+        <path d="M280 140L270 158L290 158Z" class="ku-fig-sup"/>
+        <line x1="266" y1="164" x2="294" y2="164" class="ku-fig-sup"/>
+        <path id="ku-m-beam" d="M40 140L280 140" class="ku-fig-beam ku-fig-nofill"/>
+        <rect id="ku-m-mass" x="136" y="106" width="48" height="32" rx="3" class="ku-dy-mass"/>
+        <circle id="ku-m-rot" cx="160" cy="122" r="9" class="ku-dy-rot"/>
+        <circle id="ku-m-rdot" cx="169" cy="122" r="3" class="ku-dy-rdot"/>
+        <text id="ku-m-mtxt" x="160" y="112" text-anchor="middle" class="ku-fig-txt">m = 0,50 t</text>
+        <line x1="40" y1="262" x2="280" y2="262" class="ku-fig-dim"/>
+        <line x1="40" y1="254" x2="40" y2="270" class="ku-fig-dim"/>
+        <line x1="280" y1="254" x2="280" y2="270" class="ku-fig-dim"/>
+        <text id="ku-m-Ltxt" x="160" y="288" text-anchor="middle" class="ku-fig-txt-d">L = 4,0 m, IPE 200</text>
+        <!-- wykres μ(θ/ω): x = 360 + 104 · θ/ω, y = 250 − 30 · μ -->
+        <line x1="360" y1="250" x2="360" y2="62" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+        <line x1="360" y1="250" x2="628" y2="250" class="ku-fig-dim" marker-end="url(#ku-arr)"/>
+        <text x="350" y="74" text-anchor="end" class="ku-fig-txt">μ</text>
+        <text x="636" y="274" text-anchor="end" class="ku-fig-txt">θ/ω</text>
+        <line x1="360" y1="220" x2="620" y2="220" class="ku-dy-guide"/>
+        <line x1="464" y1="250" x2="464" y2="70" class="ku-dy-guide"/>
+        <text x="472" y="64" class="ku-fig-txt-a">rezonans</text>
+        <text x="350" y="225" text-anchor="end" class="ku-fig-txt-d">1</text>
+        <text x="350" y="105" text-anchor="end" class="ku-fig-txt-d">5</text>
+        <text x="360" y="272" text-anchor="middle" class="ku-fig-txt-d">0</text>
+        <text x="464" y="272" text-anchor="middle" class="ku-fig-txt-d">1</text>
+        <text x="568" y="272" text-anchor="middle" class="ku-fig-txt-d">2</text>
+        <line x1="520" y1="96" x2="548" y2="96" class="ku-dy-mu0"/>
+        <text x="554" y="101" class="ku-fig-txt-d">ξ = 0</text>
+        <line x1="520" y1="120" x2="548" y2="120" class="ku-dy-mu"/>
+        <text id="ku-m-legx" x="554" y="125" class="ku-dy-txt-M">ξ = 0,05</text>
+        <path id="ku-m-mu0" d="" class="ku-dy-mu0"/>
+        <path id="ku-m-mux" d="" class="ku-dy-mu"/>
+        <circle id="ku-m-pt" cx="443.2" cy="168.7" r="6" class="ku-dy-pt"/>
+      </svg>
+      <div class="ku-w-ctrl">
+        <label>Masa m <b id="ku-m-mout">0,50 t</b><input id="ku-m-m" type="range" min="0.1" max="2" step="0.05" value="0.5"></label>
+        <label>Rozpiętość L <b id="ku-m-Lout">4,0 m</b><input id="ku-m-L" type="range" min="2" max="8" step="0.5" value="4"></label>
+        <label>Stosunek θ/ω <b id="ku-m-rout">0,80</b><input id="ku-m-r" type="range" min="0" max="2.5" step="0.02" value="0.8"></label>
+        <label>Tłumienie ξ <b id="ku-m-xout">0,05</b><input id="ku-m-xi" type="range" min="0" max="0.3" step="0.01" value="0.05"></label>
+      </div>
+      <div class="ku-a-bar">
+        <button type="button" class="ku-btn" id="ku-m-play">▶ Pokaż drgania</button>
+      </div>
+      <p class="ku-w-hint" id="ku-m-cap" aria-live="polite"></p>
+      <div class="eq" id="ku-m-eq1"></div>
+      <div class="eq" id="ku-m-eq2"></div>
+      <div class="eq" id="ku-m-eq3"></div>
+      <p class="ku-w-hint" id="ku-m-hint"></p>
+    </div>
+
+    <h3>Przykład krok po kroku</h3>
+    <p><b>Część 1: jedna masa.</b> Silnik o masie m = 0,5 t stoi w środku stalowej belki swobodnie podpartej o rozpiętości L = 4 m z dwuteownika IPE 200 (stal, E = 210 GPa).
+      Wirnik obraca się z prędkością n = 600 obr/min, a jego niewyważenie daje siłę odśrodkową o amplitudzie P<sub>0</sub> = 2 kN. Masę belki pomijamy. Policz częstość
+      drgań własnych, współczynnik dynamiczny, amplitudę drgań oraz największą siłę i moment w belce.</p>
+    <svg class="ku-fig" viewBox="0 0 640 220" role="img" aria-label="Schemat: belka 4 m z masą 0,5 t w środku; wykres momentu od siły 1 kN w miejscu masy: trójkąt o wierzchołku 1 m">
+      <line x1="80" y1="70" x2="400" y2="70" class="ku-fig-beam"/>
+      <path d="M80 70L70 88L90 88Z" class="ku-fig-sup"/>
+      <path d="M400 70L390 88L410 88Z" class="ku-fig-sup"/>
+      <line x1="386" y1="94" x2="414" y2="94" class="ku-fig-sup"/>
+      <rect x="216" y="36" width="48" height="32" rx="3" class="ku-dy-mass"/>
+      <text x="272" y="56" class="ku-fig-txt">m = 0,5 t</text>
+      <text x="430" y="66" class="ku-fig-txt-d">IPE 200, n = 600 obr/min,</text>
+      <text x="430" y="88" class="ku-fig-txt-d">P₀ = 2 kN</text>
+      <line x1="80" y1="112" x2="400" y2="112" class="ku-fig-dim"/>
+      <line x1="80" y1="104" x2="80" y2="120" class="ku-fig-dim"/>
+      <line x1="240" y1="104" x2="240" y2="120" class="ku-fig-dim"/>
+      <line x1="400" y1="104" x2="400" y2="120" class="ku-fig-dim"/>
+      <text x="160" y="106" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="320" y="106" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <line x1="80" y1="140" x2="400" y2="140" class="ku-dy-axis"/>
+      <path d="M80 140L240 190L400 140Z" class="ku-dy-mbar"/>
+      <text x="240" y="210" text-anchor="middle" class="ku-dy-txt-T">1</text>
+      <text x="430" y="164" class="ku-fig-txt-d">m̄ od siły 1 kN</text>
+      <text x="430" y="186" class="ku-fig-txt-d">w miejscu masy [m]</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 1. Model i sztywność przekroju</div>
+      <p>Po co: masa skupiona porusza się tylko w pionie, więc to układ o jednym stopniu swobody; do ugięć potrzebne jest EI. I<sub>y</sub> dla IPE 200 bierzemy z tablic
+        (ten sam katalog co na stronie Belka): 1943 cm⁴ = 1943 · 10⁻⁸ m⁴.</p>
+      <div class="eq">EI = E · I<sub>y</sub> = 210 · 10⁶ kN/m² · 1943 · 10⁻⁸ m⁴ = <b>4080,3 kNm²</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 2. Ugięcie od siły 1 kN: δ<sub>11</sub> regułą Wereszczagina</div>
+      <p>Po co: δ<sub>11</sub> to podatność belki w miejscu masy. Siła 1 kN w środku daje trójkąt m̄ o wierzchołku L / 4 = 4 / 4 = 1 m. Mnożymy wykres przez siebie: na każdej
+        połowie pole trójkąta razy rzędna tego samego trójkąta pod jego środkiem ciężkości (2/3 wysokości).</p>
+      <div class="eq">∫ m̄² dx = 2 · (½ · 2 · 1) · (⅔ · 1) = 2 · 1 · 0,6667 = <b>1,3333 m³</b> &nbsp; (= L³ / 48 = 64 / 48)</div>
+      <div class="eq">δ<sub>11</sub> = 1,3333 / 4080,3 = <b>3,268 · 10⁻⁴ m/kN</b> = 0,3268 mm/kN</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 3. Sztywność k i częstość drgań własnych</div>
+      <p>Po co: ω mówi, jak szybko masa drga sama z siebie; z nią porównamy częstość silnika. k w kN/m i m w t, więc k / m wychodzi w 1/s².</p>
+      <div class="eq">k = 1 / δ<sub>11</sub> = 1 / (3,268 · 10⁻⁴) = <b>3060,2 kN/m</b> &nbsp; (= 48EI / L³ = 48 · 4080,3 / 64)</div>
+      <div class="eq">ω = √(k / m) = √(3060,2 / 0,5) = √6120,45 = <b>78,23 rad/s</b></div>
+      <div class="eq">f = ω / (2π) = 78,23 / 6,2832 = <b>12,45 Hz</b>, &nbsp;&nbsp; T = 1 / f = 1 / 12,45 = <b>0,0803 s</b></div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 4. Kontrola ω przez ugięcie statyczne</div>
+      <p>Po co: drugi wzór na ω, niezależny od zapisu k, łapie pomyłki w jednostkach. Ciężar silnika ugina belkę o w<sub>st</sub>.</p>
+      <div class="eq">G = m · g = 0,5 · 9,81 = <b>4,905 kN</b>, &nbsp; w<sub>st</sub> = G · δ<sub>11</sub> = 4,905 · 3,268 · 10⁻⁴ = 1,603 · 10⁻³ m = <b>1,603 mm</b></div>
+      <div class="eq">ω = √(g / w<sub>st</sub>) = √(9,81 / 0,001603) = √6120 = <b>78,23 rad/s</b> ✓</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 5. Częstość wymuszenia i współczynnik dynamiczny</div>
+      <p>Po co: μ mówi, ile razy drgania są większe od ugięcia pod statyczną siłą P<sub>0</sub>. Obroty zamieniamy na częstość kołową: jeden obrót to 2π radianów, minuta to 60 s.</p>
+      <div class="eq">θ = 2π · n / 60 = 2π · 600 / 60 = <b>62,83 rad/s</b>, &nbsp;&nbsp; θ / ω = 62,83 / 78,23 = <b>0,8031</b>, &nbsp; (θ / ω)² = <b>0,6450</b></div>
+      <div class="eq">μ = 1 / |1 − (θ/ω)²| = 1 / (1 − 0,6450) = 1 / 0,3550 = <b>2,817</b></div>
+      <p>θ jest o 20% mniejsze od ω, czyli blisko rezonansu: drgania są prawie trzy razy większe niż ugięcie statyczne. Z tłumieniem ξ = 0,05 wynik zmienia się mało:</p>
+      <div class="eq">μ = 1 / √(0,3550² + (2 · 0,05 · 0,8031)²) = 1 / √(0,1260 + 0,0065) = 1 / √0,1325 = <b>2,75</b></div>
+      <p>Dalej liczymy bez tłumienia: μ wychodzi wtedy trochę większe, więc wynik jest po bezpiecznej stronie. Tak można, gdy θ nie leży w samym rezonansie;
+        przy θ ≈ ω wzór bez tłumienia daje nieskończoność i trzeba wziąć ξ.</p>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 6. Amplituda drgań, siła i moment</div>
+      <p>Po co: tym projektujemy belkę i oceniamy, czy drgania nie przeszkadzają. Ciężar działa statycznie (μ = 1), a siła dynamiczna od wirnika to μ · P<sub>0</sub>.</p>
+      <div class="eq">A<sub>st</sub> = P<sub>0</sub> · δ<sub>11</sub> = 2 · 3,268 · 10⁻⁴ = 6,535 · 10⁻⁴ m = <b>0,654 mm</b>, &nbsp;&nbsp; A = μ · A<sub>st</sub> = 2,817 · 0,654 = <b>1,841 mm</b></div>
+      <table class="calc ku-table">
+        <tr><th>składnik</th><th>siła na belkę [kN]</th><th>ugięcie w środku [mm]</th></tr>
+        <tr><td>ciężar G (statycznie)</td><td>4,905</td><td>1,603</td></tr>
+        <tr><td>wirnik μ · P<sub>0</sub> = 2,817 · 2</td><td>± 5,634</td><td>± 1,841</td></tr>
+        <tr><td>najwięcej (G + μP<sub>0</sub>)</td><td><b>10,54</b></td><td><b>3,444</b></td></tr>
+        <tr><td>najmniej (G − μP<sub>0</sub>)</td><td>−0,729</td><td>−0,238</td></tr>
+      </table>
+      <div class="eq">F<sub>max</sub> = 4,905 + 5,634 = <b>10,54 kN</b>, &nbsp;&nbsp; M<sub>max</sub> = F<sub>max</sub> · L / 4 = 10,54 · 4 / 4 = <b>10,54 kNm</b></div>
+      <p>Uwaga na ostatni wiersz: siła chwilami zmienia znak, czyli belka co okres wygina się lekko w górę. Śruby mocujące silnik muszą to przenieść.</p>
+    </div>
+
+    <p><b>Część 2: dwie masy.</b> Na belce swobodnie podpartej o rozpiętości L = 6 m z IPE 200 (EI = 4080,3 kNm²) stoją dwie maszyny po m<sub>1</sub> = m<sub>2</sub> = 1 t,
+      w trzecich częściach rozpiętości (x = 2 m i x = 4 m). Policz obie częstości drgań własnych i postacie drgań.</p>
+    <svg class="ku-fig" viewBox="0 0 640 300" role="img" aria-label="Schemat: belka 6 m z dwiema masami po 1 t w x = 2 m i x = 4 m; wykresy m1 i m2 od siły 1 kN w miejscu każdej masy: trójkąty o wierzchołku 4/3 m, w miejscu drugiej masy 2/3 m">
+      <line x1="120" y1="60" x2="480" y2="60" class="ku-fig-beam"/>
+      <path d="M120 60L110 78L130 78Z" class="ku-fig-sup"/>
+      <path d="M480 60L470 78L490 78Z" class="ku-fig-sup"/>
+      <line x1="466" y1="84" x2="494" y2="84" class="ku-fig-sup"/>
+      <rect x="222" y="34" width="36" height="24" rx="3" class="ku-dy-mass"/>
+      <rect x="342" y="34" width="36" height="24" rx="3" class="ku-dy-mass"/>
+      <text x="240" y="26" text-anchor="middle" class="ku-fig-txt">m₁ = 1 t</text>
+      <text x="360" y="26" text-anchor="middle" class="ku-fig-txt">m₂ = 1 t</text>
+      <line x1="120" y1="100" x2="480" y2="100" class="ku-fig-dim"/>
+      <line x1="120" y1="92" x2="120" y2="108" class="ku-fig-dim"/>
+      <line x1="240" y1="92" x2="240" y2="108" class="ku-fig-dim"/>
+      <line x1="360" y1="92" x2="360" y2="108" class="ku-fig-dim"/>
+      <line x1="480" y1="92" x2="480" y2="108" class="ku-fig-dim"/>
+      <text x="180" y="94" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="300" y="94" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="420" y="94" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <line x1="120" y1="140" x2="480" y2="140" class="ku-dy-axis"/>
+      <path d="M120 140L240 180L480 140Z" class="ku-dy-mbar"/>
+      <text x="240" y="198" text-anchor="middle" class="ku-dy-txt-T">4/3</text>
+      <text x="372" y="178" class="ku-dy-txt-T">2/3</text>
+      <text x="20" y="150" class="ku-fig-txt-d">m̄₁ [m]</text>
+      <line x1="120" y1="230" x2="480" y2="230" class="ku-dy-axis"/>
+      <path d="M120 230L360 270L480 230Z" class="ku-dy-mbar"/>
+      <text x="360" y="290" text-anchor="middle" class="ku-dy-txt-T">4/3</text>
+      <text x="228" y="270" text-anchor="end" class="ku-dy-txt-T">2/3</text>
+      <text x="20" y="240" class="ku-fig-txt-d">m̄₂ [m]</text>
+    </svg>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 7. Macierz podatności</div>
+      <p>Po co: z niej zbudujemy równanie częstości. Siła 1 w x = 2 m daje trójkąt m̄<sub>1</sub> o wierzchołku a · b / L = 2 · 4 / 6 = 4/3 m; w x = 4 m ten wykres ma rzędną 2/3 m.
+        m̄<sub>2</sub> to jego lustrzane odbicie. δ<sub>11</sub> liczymy jak trójkąt razy ten sam trójkąt (∫ = l · h² / 3 na każdym odcinku):</p>
+      <div class="eq">EI · δ<sub>11</sub> = 2 · (4/3)² / 3 + 4 · (4/3)² / 3 = 1,1852 + 2,3704 = <b>3,5556 m³</b> = EI · δ<sub>22</sub> (symetria)</div>
+      <p>δ<sub>12</sub> to iloczyn dwóch różnych wykresów, więc na każdym odcinku, na którym oba są liniowe, używamy wzoru Simpsona: ∫ = l / 6 · (f<sub>0</sub> + 4f<sub>śr</sub> + f<sub>k</sub>),
+        gdzie f = m̄<sub>1</sub> · m̄<sub>2</sub>.</p>
+      <table class="calc ku-table">
+        <tr><th>odcinek</th><th>f<sub>0</sub></th><th>f<sub>śr</sub></th><th>f<sub>k</sub></th><th>l / 6 · (f<sub>0</sub> + 4f<sub>śr</sub> + f<sub>k</sub>)</th></tr>
+        <tr><td>0–2 m</td><td>0 · 0 = 0</td><td>(2/3) · (1/3) = 0,2222</td><td>(4/3) · (2/3) = 0,8889</td><td>2 / 6 · (0 + 0,8889 + 0,8889) = <b>0,5926</b></td></tr>
+        <tr><td>2–4 m</td><td>(4/3) · (2/3) = 0,8889</td><td>1 · 1 = 1</td><td>(2/3) · (4/3) = 0,8889</td><td>2 / 6 · (0,8889 + 4 + 0,8889) = <b>1,9259</b></td></tr>
+        <tr><td>4–6 m</td><td>0,8889</td><td>0,2222</td><td>0</td><td><b>0,5926</b></td></tr>
+      </table>
+      <div class="eq">EI · δ<sub>12</sub> = 0,5926 + 1,9259 + 0,5926 = <b>3,1111 m³</b>, &nbsp;&nbsp; δ = (1 / EI) · [3,5556 &nbsp; 3,1111 ; &nbsp; 3,1111 &nbsp; 3,5556]</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 8. Równanie częstości i ω<sub>1</sub>, ω<sub>2</sub></div>
+      <p>Po co: pierwiastki dają dwie częstości własne. Masy są równe (m = 1 t), więc wygodnie wyłączyć m / EI: λ = (m / EI) · λ̄, gdzie λ̄ ma jednostkę m³.</p>
+      <div class="eq">| 3,5556 − λ̄ &nbsp;&nbsp; 3,1111 ; &nbsp; 3,1111 &nbsp;&nbsp; 3,5556 − λ̄ | = (3,5556 − λ̄)² − 3,1111² = 0 &nbsp; ⇒ &nbsp; 3,5556 − λ̄ = ±3,1111</div>
+      <div class="eq">λ̄<sub>1</sub> = 3,5556 + 3,1111 = <b>6,6667</b>, &nbsp;&nbsp; λ̄<sub>2</sub> = 3,5556 − 3,1111 = <b>0,4444</b></div>
+      <div class="eq">ω<sub>1</sub> = √(EI / (m · λ̄<sub>1</sub>)) = √(4080,3 / 6,6667) = √612,045 = <b>24,74 rad/s</b> &nbsp; (f<sub>1</sub> = 3,94 Hz)</div>
+      <div class="eq">ω<sub>2</sub> = √(EI / (m · λ̄<sub>2</sub>)) = √(4080,3 / 0,4444) = √9180,7 = <b>95,82 rad/s</b> &nbsp; (f<sub>2</sub> = 15,25 Hz)</div>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 9. Postacie drgań</div>
+      <p>Po co: postać mówi, jak masy ruszają się względem siebie. Z pierwszego wiersza: (3,5556 − λ̄) · A<sub>1</sub> + 3,1111 · A<sub>2</sub> = 0, przyjmujemy A<sub>1</sub> = 1.</p>
+      <div class="eq">postać 1: A<sub>2</sub> = (6,6667 − 3,5556) / 3,1111 = 3,1111 / 3,1111 = <b>1</b> &nbsp; (masy idą razem, postać symetryczna)</div>
+      <div class="eq">postać 2: A<sub>2</sub> = (0,4444 − 3,5556) / 3,1111 = −3,1111 / 3,1111 = <b>−1</b> &nbsp; (masy idą przeciwnie, postać antysymetryczna)</div>
+      <svg class="ku-fig" viewBox="0 0 640 230" role="img" aria-label="Dwie postacie drgań belki z dwiema masami: pierwsza symetryczna, obie masy w dół o 1; druga antysymetryczna, pierwsza masa w dół, druga w górę">
+        <line x1="120" y1="60" x2="480" y2="60" class="ku-dy-axis"/>
+        <path d="M120.0 60.0L132.0 63.5L144.0 67.0L156.0 70.5L168.0 73.8L180.0 77.0L192.0 80.0L204.0 82.8L216.0 85.4L228.0 87.6L240.0 89.6L252.0 91.2L264.0 92.4L276.0 93.3L288.0 93.8L300.0 94.0L312.0 93.8L324.0 93.3L336.0 92.4L348.0 91.2L360.0 89.6L372.0 87.6L384.0 85.4L396.0 82.8L408.0 80.0L420.0 77.0L432.0 73.8L444.0 70.5L456.0 67.0L468.0 63.5L480.0 60.0" class="ku-dy-w"/>
+        <path d="M120 60L110 78L130 78Z" class="ku-fig-sup"/>
+        <path d="M480 60L470 78L490 78Z" class="ku-fig-sup"/>
+        <circle cx="240" cy="89.6" r="6" class="ku-fig-dot"/>
+        <circle cx="360" cy="89.6" r="6" class="ku-fig-dot"/>
+        <text x="240" y="50" text-anchor="middle" class="ku-dy-txt-w">1</text>
+        <text x="360" y="50" text-anchor="middle" class="ku-dy-txt-w">1</text>
+        <text x="504" y="66" class="ku-fig-txt">postać 1</text>
+        <text x="504" y="88" class="ku-fig-txt-d">ω₁ = 24,74 rad/s</text>
+        <line x1="120" y1="170" x2="480" y2="170" class="ku-dy-axis"/>
+        <path d="M120.0 170.0L132.0 176.2L144.0 182.3L156.0 187.9L168.0 193.0L180.0 197.3L192.0 200.8L204.0 203.0L216.0 204.0L228.0 203.5L240.0 201.3L252.0 197.3L264.0 191.8L276.0 185.1L288.0 177.8L300.0 170.0L312.0 162.3L324.0 154.9L336.0 148.3L348.0 142.7L360.0 138.8L372.0 136.5L384.0 136.0L396.0 137.0L408.0 139.3L420.0 142.7L432.0 147.0L444.0 152.1L456.0 157.7L468.0 163.8L480.0 170.0" class="ku-dy-w"/>
+        <path d="M120 170L110 188L130 188Z" class="ku-fig-sup"/>
+        <path d="M480 170L470 188L490 188Z" class="ku-fig-sup"/>
+        <circle cx="240" cy="201.3" r="6" class="ku-fig-dot"/>
+        <circle cx="360" cy="138.8" r="6" class="ku-fig-dot"/>
+        <text x="240" y="224" text-anchor="middle" class="ku-dy-txt-w">1</text>
+        <text x="360" y="126" text-anchor="middle" class="ku-dy-txt-w">−1</text>
+        <text x="504" y="176" class="ku-fig-txt">postać 2</text>
+        <text x="504" y="198" class="ku-fig-txt-d">ω₂ = 95,82 rad/s</text>
+      </svg>
+    </div>
+
+    <div class="ku-step">
+      <div class="eq eq-title">Krok 10. Kontrole</div>
+      <p>Po co: pierwiastki i postacie łatwo pomylić; trzy szybkie sprawdzenia.</p>
+      <div class="eq">podstawienie λ̄<sub>1</sub>: &nbsp; (3,5556 − 6,6667)² − 3,1111² = 9,679 − 9,679 = 0 ✓</div>
+      <div class="eq">wzory Viète’a: &nbsp; λ̄<sub>1</sub> + λ̄<sub>2</sub> = 7,1111 = 2 · 3,5556 ✓, &nbsp; λ̄<sub>1</sub> · λ̄<sub>2</sub> = 6,6667 · 0,4444 = 2,963 = 3,5556² − 3,1111² ✓</div>
+      <div class="eq">ortogonalność: &nbsp; m<sub>1</sub> · 1 · 1 + m<sub>2</sub> · 1 · (−1) = 1 − 1 = 0 ✓</div>
+    </div>
+
+    <p class="ku-answer"><b>Wynik:</b> część 1: δ<sub>11</sub> = 3,268 · 10⁻⁴ m/kN, k = 3060,2 kN/m, ω = 78,23 rad/s (f = 12,45 Hz), θ = 62,83 rad/s, μ = 2,817 (z tłumieniem 5%: 2,75),
+      amplituda A = 1,841 mm, F<sub>max</sub> = 10,54 kN, M<sub>max</sub> = 10,54 kNm. Część 2: ω<sub>1</sub> = 24,74 rad/s (postać symetryczna 1 : 1),
+      ω<sub>2</sub> = 95,82 rad/s (postać antysymetryczna 1 : −1).</p>
+
+    <h3>Najczęstsze błędy</h3>
+    <ul class="ku-list">
+      <li><b>Masa w kg przy k w kN/m.</b> Wtedy k / m wychodzi 1000 razy za małe, a ω około 31,6 raza za małe. Przy k w kN/m masa w tonach; przy N/m masa w kg.</li>
+      <li><b>Pomylone ω, f i n.</b> We wzorze na μ porównujesz dwie częstości kołowe w rad/s: θ = 2π · n / 60, a nie n ani f. f = ω / (2π) służy tylko do podania wyniku w Hz.</li>
+      <li><b>μ razy ciężar.</b> Ciężar maszyny działa statycznie (μ = 1); przez μ mnożysz tylko zmienną siłę P<sub>0</sub>. Największa siła to G + μ · P<sub>0</sub>.</li>
+      <li><b>„Powyżej rezonansu μ &lt; 1”.</b> Nie: μ spada poniżej 1 dopiero dla θ/ω &gt; √2 ≈ 1,41. Między 1 a 1,41 drgania są nadal większe od statycznych, a przy rozruchu maszyna przechodzi przez rezonans.</li>
+      <li><b>δ<sub>12</sub> bez mas w równaniu częstości.</b> Wyrazy macierzy to m<sub>k</sub> · δ<sub>ik</sub>; przy różnych masach macierz nie jest symetryczna i pominięcie m<sub>2</sub> przy δ<sub>12</sub> daje złe ω.</li>
+    </ul>
+
+    <h3>Sprawdź w narzędziu</h3>
+    <p>Narzędzie nie liczy drgań, ale podaje δ<sub>11</sub> i δ<sub>12</sub>, czyli najbardziej pracochłonną część. Na stronie <a href="statyka-lab.html">Belka</a> wybierz schemat
+      „Swobodnie podparta + P”, ustaw L = 4 m i siłę P = 1 kN w x = 2 (w miejscu masy). Przy domyślnym przekroju IPE 200 i jednostce mm odczyt ugięcia w x = 2 to 0,33 mm,
+      czyli δ<sub>11</sub> = 0,33 mm/kN. Dokładniej: kliknij „Nieznany przekrój”, odczyt to 1,33 kNm³, więc δ<sub>11</sub> = 1,333 / EI = 1,333 / 4080,3 = 3,268 · 10⁻⁴ m/kN.
+      Dla części 2 ustaw L = 6 m i P = 1 kN w x = 2: przy „Nieznany przekrój” odczyt w x = 2 to 3,56 kNm³ (EI · δ<sub>11</sub>), a w x = 4 to 3,11 kNm³ (EI · δ<sub>12</sub>).
+      Wspornik z zadania: schemat „Wspornik”, L = 2 m, usuń obciążenie ciągłe i ustaw P = 1 kN na końcu: przy „Nieznany przekrój” odczyt ugięcia na końcu to 2,67 kNm³ (= L³ / 3).</p>
+
+    <h3>Zadanie dla Ciebie</h3>
+    <p>Na końcu wspornika o długości 2 m z IPE 200 (EI = 4080,3 kNm²) stoi wentylator o masie m = 0,3 t. Wirnik obraca się z prędkością n = 900 obr/min, a niewyważenie daje siłę
+      o amplitudzie P<sub>0</sub> = 1 kN. Masę wspornika i tłumienie pomijamy. Policz częstość drgań własnych ω, częstotliwość f, współczynnik dynamiczny μ i amplitudę drgań A.</p>
+    <svg class="ku-fig" viewBox="0 0 640 170" role="img" aria-label="Zadanie: wspornik 2 m utwierdzony z lewej, na końcu masa 0,3 t">
+      <line x1="120" y1="40" x2="120" y2="112" class="ku-fig-sup"/>
+      <line x1="120" y1="48" x2="108" y2="60" class="ku-fig-sup"/>
+      <line x1="120" y1="66" x2="108" y2="78" class="ku-fig-sup"/>
+      <line x1="120" y1="84" x2="108" y2="96" class="ku-fig-sup"/>
+      <line x1="120" y1="102" x2="108" y2="114" class="ku-fig-sup"/>
+      <line x1="120" y1="80" x2="440" y2="80" class="ku-fig-beam"/>
+      <rect x="416" y="46" width="48" height="32" rx="3" class="ku-dy-mass"/>
+      <text x="476" y="68" class="ku-fig-txt">m = 0,3 t</text>
+      <line x1="120" y1="128" x2="440" y2="128" class="ku-fig-dim"/>
+      <line x1="120" y1="120" x2="120" y2="136" class="ku-fig-dim"/>
+      <line x1="440" y1="120" x2="440" y2="136" class="ku-fig-dim"/>
+      <text x="280" y="122" text-anchor="middle" class="ku-fig-txt-d">2 m</text>
+      <text x="120" y="160" class="ku-fig-txt-d">IPE 200, n = 900 obr/min, P₀ = 1 kN</text>
+    </svg>
+    <form class="ku-check" data-ku-check data-out="ku-check-out" data-hint="Sprawdź: wspornik z siłą 1 kN na końcu ma δ₁₁ = L³ / (3EI) (trójkąt m̄ o wysokości L razy ten sam trójkąt), ω = √(k / m) z masą w tonach, θ = 2π · n / 60, μ = 1 / |1 − (θ/ω)²| (θ > ω, więc wartość bezwzględna), A = μ · P₀ · δ₁₁ w mm. Potem zajrzyj do rozwiązania.">
+      <label>ω = <input type="text" inputmode="decimal" autocomplete="off" data-expected="71.42" data-tol="0.3" data-name="ω" aria-label="Twoja częstość drgań własnych omega w rad/s"> rad/s</label>
+      <label>f = <input type="text" inputmode="decimal" autocomplete="off" data-expected="11.37" data-tol="0.05" data-name="f" aria-label="Twoja częstotliwość f w Hz"> Hz</label>
+      <label>μ = <input type="text" inputmode="decimal" autocomplete="off" data-expected="1.348" data-tol="0.02" data-name="μ" aria-label="Twój współczynnik dynamiczny mu"></label>
+      <label>A = <input type="text" inputmode="decimal" autocomplete="off" data-expected="0.881" data-tol="0.01" data-name="A" aria-label="Twoja amplituda drgań A w mm"> mm</label>
+      <button type="submit" class="ku-btn">Sprawdź</button>
+    </form>
+    <p class="ku-check-out" id="ku-check-out" hidden></p>
+    <details class="ku-details">
+      <summary>Pokaż rozwiązanie</summary>
+      <div class="eq">m̄ od siły 1 kN na końcu: trójkąt, w utwierdzeniu 2 m. &nbsp; ∫ m̄² dx = ½ · 2 · 2 · (⅔ · 2) = 2 · 1,3333 = 2,6667 m³ (= L³ / 3)</div>
+      <div class="eq">δ<sub>11</sub> = 2,6667 / 4080,3 = 6,535 · 10⁻⁴ m/kN, &nbsp; k = 1 / δ<sub>11</sub> = 1530,1 kN/m</div>
+      <div class="eq">ω = √(1530,1 / 0,3) = √5100,4 = <b>71,42 rad/s</b>, &nbsp; f = 71,42 / (2π) = <b>11,37 Hz</b></div>
+      <div class="eq">θ = 2π · 900 / 60 = 94,25 rad/s, &nbsp; θ / ω = 94,25 / 71,42 = 1,3197, &nbsp; (θ / ω)² = 1,7416</div>
+      <div class="eq">μ = 1 / |1 − 1,7416| = 1 / 0,7416 = <b>1,348</b></div>
+      <div class="eq">A = μ · P<sub>0</sub> · δ<sub>11</sub> = 1,348 · 1 · 6,535 · 10⁻⁴ = 8,813 · 10⁻⁴ m = <b>0,881 mm</b></div>
+      <div class="eq">Wentylator pracuje powyżej rezonansu, ale θ/ω = 1,32 &lt; √2, więc drgania są nadal większe od statycznych (μ &gt; 1). Przy rozruchu przechodzi przez rezonans.</div>
+    </details>
+
+    <h3>Co z tego jest na zaliczeniu</h3>
+    <p>Według karty przedmiotu Mechanika budowli „dynamika układów o skończonej liczbie stopni swobody” jest w treściach wykładu w semestrze 4, sprawdzanego egzaminem pisemnym,
+      a efekt uczenia się W1 mówi, że student „zna i rozumie podstawy dynamiki budowli”. Ćwiczenia laboratoryjne i projekt w semestrze 4 karta opisuje bez dynamiki
+      (ruszty i metoda przemieszczeń).</p>
+  </section>
+
+  <nav class="ku-lnav"><a href="kurs-4-2.html">← 4.2 Ruszty</a><a href="kurs.html">Plan kursu</a><a href="kurs-6-1.html">6.1 Hipotezy wytężeniowe →</a></nav>
+  <p class="ku-small ku-foot">Zakres kursu: karty przedmiotów Mechanika teoretyczna, Wytrzymałość materiałów I i II oraz Mechanika budowli, kierunek budownictwo,
+    studia stacjonarne I stopnia, Politechnika Bydgoska, nabór 2026/27 (sylabusy.pbs.edu.pl).</p>
+</main>
+
+<script>
+// kurs.js — wspólny kod wszystkich stron kursu (kurs.html i kurs-N-M.html):
+// przełącznik motywu, format liczb, sprawdzanie odpowiedzi, odtwarzacz animacji, przeciąganie po rysunku.
+// Kod jednej lekcji (jej wzory, model i animacja) leży osobno, w pliku kurs-N-M.js.
+// Funkcje bez przeglądarki (fmt, checkAnswer) są testowane w tests/kurs.test.js.
+(function () {
+  // ---------- czyste funkcje ----------
+  // Liczba po polsku (przecinek), bez „−0”. d = liczba miejsc po przecinku (domyślnie 2).
+  function fmt(v, d) {
+    if (d === undefined) d = 2;
+    if (Math.abs(v) < 0.5 * Math.pow(10, -d)) v = 0;
+    return v.toFixed(d).replace('.', ',').replace('-', '−');
+  }
+  // Odpowiedź studenta: przyjmujemy przecinek, kropkę i oba rodzaje minusa; tolerancja domyślnie 0,05.
+  function checkAnswer(text, expected, tol) {
+    if (tol === undefined) tol = 0.05;
+    const v = parseFloat(String(text).trim().replace(',', '.').replace('−', '-'));
+    return Number.isFinite(v) && Math.abs(v - expected) <= tol + 1e-9;
+  }
+  const K = { fmt, checkAnswer };
+  globalThis.StatykaKurs = K;
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  // ---------- motyw (tak samo jak na pozostałych stronach) ----------
+  const themeBtn = document.getElementById('theme');
+  function isDark() {
+    return document.documentElement.dataset.theme === 'dark'
+      || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  function applyThemeLabel() {
+    themeBtn.innerHTML = isDark() ? '☀ <span>Jasny</span>' : '☾ <span>Ciemny</span>';
+  }
+  try { const saved = localStorage.getItem('statyka-theme'); if (saved) document.documentElement.dataset.theme = saved; } catch (e) { /* prywatne okno */ }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('statyka-theme', next); } catch (e) { /* ignoruj */ }
+    applyThemeLabel();
+  });
+  applyThemeLabel();
+
+  // ---------- odtwarzacz animacji ----------
+  // Lekcja podaje: przycisk, pola na numer kroku i podpis, listę podpisów, czas trwania [s],
+  // funkcję render(t) rysującą stan w sekundzie t i stageAt(t) zwracającą numer kroku (od 0).
+  //   StatykaKurs.player({ button, stepEl, capEl, captions, duration, render, stageAt, initial, stills })
+  // initial = sekunda pokazana przed odtworzeniem; stills = sekundy pokazywane po kolei, gdy ktoś wyłączył
+  // animacje w systemie. Adres z ?animt=6.5 pokazuje nieruchomą klatkę z tej sekundy (do zrzutów).
+  K.player = function (o) {
+    function show(t) {
+      t = Math.max(0, Math.min(o.duration, t));
+      o.render(t);
+      const s = o.stageAt(t);
+      o.capEl.textContent = o.captions[s];
+      o.stepEl.textContent = 'Krok ' + (s + 1) + ' z ' + o.captions.length;
+    }
+    let raf = 0, timer = 0;
+    function done() { o.button.textContent = '↻ Odtwórz jeszcze raz'; }
+    function play() {
+      cancelAnimationFrame(raf); clearTimeout(timer);
+      o.button.textContent = '▶ Od początku';
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const times = o.stills || [0, o.duration];
+        let i = 0;
+        (function next() { show(times[i]); i++; if (i < times.length) timer = setTimeout(next, 2500); else done(); })();
+        return;
+      }
+      const start = performance.now();
+      (function frame(now) {
+        const t = (now - start) / 1000;
+        show(t);
+        if (t < o.duration) raf = requestAnimationFrame(frame); else done();
+      })(start);
+    }
+    o.button.addEventListener('click', play);
+    const m = /[?&]animt=([\d.]+)/.exec(location.search);
+    show(m ? parseFloat(m[1]) : (o.initial || 0));
+    return { show, play };
+  };
+
+  // ---------- przeciąganie po rysunku SVG (mysz i dotyk) ----------
+  //   StatykaKurs.drag(svg, (x, y) => { ... })   x, y w jednostkach viewBox tego rysunku.
+  // Rysunek powinien mieć klasę ku-w-svg (w CSS: touch-action: pan-y, żeby strona dalej przewijała się w pionie).
+  K.drag = function (svg, onMove) {
+    let on = false;
+    function move(evt) {
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+      onMove(vb.x + (evt.clientX - box.left) * vb.width / box.width, vb.y + (evt.clientY - box.top) * vb.height / box.height);
+    }
+    svg.addEventListener('pointerdown', (e) => { on = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (on) move(e); });
+    svg.addEventListener('pointerup', () => { on = false; });
+    svg.addEventListener('pointercancel', () => { on = false; });
+  };
+
+  // ---------- sprawdzanie odpowiedzi do zadań ----------
+  // <form data-ku-check data-out="id-akapitu" data-hint="podpowiedź przy błędzie">
+  //   <input data-expected="20" data-name="V_A" [data-tol="0.05"]> ... <button type="submit">Sprawdź</button>
+  // </form>  <p class="ku-check-out" id="id-akapitu" hidden></p>
+  document.querySelectorAll('form[data-ku-check]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bad = [];
+      form.querySelectorAll('input[data-expected]').forEach((inp) => {
+        const tol = inp.dataset.tol ? parseFloat(inp.dataset.tol) : undefined;
+        if (!checkAnswer(inp.value, parseFloat(inp.dataset.expected), tol)) bad.push(inp.dataset.name || '?');
+      });
+      const out = document.getElementById(form.dataset.out);
+      out.hidden = false;
+      out.className = 'ku-check-out ' + (bad.length ? 'ku-bad' : 'ku-ok');
+      out.textContent = bad.length
+        ? 'Do poprawy: ' + bad.join(', ') + '. ' + (form.dataset.hint || 'Sprawdź znaki i ramiona, potem zajrzyj do rozwiązania.')
+        : 'Dobrze! Wszystko się zgadza. Porównaj jeszcze swój zapis z rozwiązaniem poniżej.';
+    });
+  });
+})();
+
+</script>
+<script>
+// kurs-4-3.js — lekcja 4.3 „Dynamika: drgania układu o jednym i dwóch stopniach swobody”.
+// Masa skupiona na belce (bez masy samej belki): sztywność k = 1/δ₁₁, częstość ω = √(k/m), współczynnik
+// dynamiczny μ przy wymuszeniu harmonicznym (bez tłumienia i z tłumieniem ξ), dwie masy: macierz podatności,
+// równanie częstości, dwie postacie drgań.
+// Wczytywany po kurs.js (korzysta ze StatykaKurs). Czyste funkcje na górze są testowane w tests/kurs-4-3.test.js.
+// Jednostki: kN, m, t (tona). k w kN/m = 1000 N/m, masa w t = 1000 kg, więc k/m wychodzi wprost w 1/s².
+(function () {
+  const K = globalThis.StatykaKurs;
+  const fmt = K.fmt;
+
+  // ---------- czyste funkcje ----------
+  const G = 9.81;                       // przyspieszenie ziemskie [m/s²]
+  const E_STAL = 210e6;                 // moduł Younga stali [kN/m²] = 210 GPa
+  const I_IPE200 = 1943e-8;             // IPE 200: I_y = 1943 cm⁴ (katalog w app.js) [m⁴]
+  const EI = E_STAL * I_IPE200;         // 4080,3 kNm²
+
+  // Ugięcie (razy EI) belki swobodnie podpartej o rozpiętości l w punkcie x od siły 1 w punkcie a (wzór z tablic)
+  function wP(l, a, x) {
+    if (x > a) return wP(l, l - a, l - x);          // symetria: liczymy od drugiej podpory
+    const b = l - a;
+    return b * x * (l * l - b * b - x * x) / (6 * l);
+  }
+  // δ₁₁ [m/kN]: ugięcie w miejscu masy od siły 1 kN
+  const d11Simple = (l, a, ei) => wP(l, a, a) / ei;            // belka swobodnie podparta, masa w a
+  const d11Cant = (l, ei) => l * l * l / (3 * ei);             // wspornik, masa na końcu
+  // Układ o 1 stopniu swobody: m [t], d11 [m/kN]
+  function sdof(m, d11) {
+    const k = 1 / d11, om = Math.sqrt(k / m), f = om / (2 * Math.PI);
+    return { k, om, f, T: 1 / f };
+  }
+  const thetaFromRpm = (n) => 2 * Math.PI * n / 60;             // obroty [obr/min] → θ [rad/s]
+  // Współczynnik dynamiczny: r = θ/ω, xi = ξ (0 = bez tłumienia; przy r = 1 bez tłumienia: nieskończoność)
+  function mu(r, xi) {
+    const a = 1 - r * r;
+    if (!(xi > 0)) return Math.abs(a) < 1e-12 ? Infinity : 1 / Math.abs(a);
+    return 1 / Math.sqrt(a * a + (2 * xi * r) * (2 * xi * r));
+  }
+  // Dekrement logarytmiczny Λ = ln(Aₙ / Aₙ₊₁) i odwrotnie
+  const logDec = (xi) => 2 * Math.PI * xi / Math.sqrt(1 - xi * xi);
+  const xiFromDec = (L) => L / Math.sqrt(4 * Math.PI * Math.PI + L * L);
+
+  // Dwie masy na belce swobodnie podpartej w a1 i a2: podatności razy EI
+  function flex2(l, a1, a2) { return { d11: wP(l, a1, a1), d12: wP(l, a1, a2), d22: wP(l, a2, a2) }; }
+  // Równanie częstości dla D (podatności w m/kN) i mas m1, m2 [t]; λ = 1/ω²:
+  //   λ² − (m1·δ11 + m2·δ22)·λ + m1·m2·(δ11·δ22 − δ12²) = 0
+  // Postać: (m1·δ11 − λ)·A1 + m2·δ12·A2 = 0, A1 = 1  ⇒  A2 = (λ − m1·δ11) / (m2·δ12)
+  function eig2(D, m1, m2) {
+    const b = m1 * D.d11 + m2 * D.d22, c = m1 * m2 * (D.d11 * D.d22 - D.d12 * D.d12);
+    const disc = Math.sqrt(b * b - 4 * c);
+    const l1 = (b + disc) / 2, l2 = (b - disc) / 2;           // l1 > l2, więc ω1 < ω2
+    const mode = (lam) => [1, (lam - m1 * D.d11) / (m2 * D.d12)];
+    return { b, c, l1, l2, om1: 1 / Math.sqrt(l1), om2: 1 / Math.sqrt(l2), A1: mode(l1), A2: mode(l2) };
+  }
+
+  // Ścieżka wykresu y = f(t) dla t od a do b: x = x0 + sx·t, y = y0 + sy·f(t) (sy < 0: dodatnie w górę)
+  function curvePath(f, a, b, x0, y0, sx, sy, n) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; pts.push((x0 + sx * t).toFixed(1) + ' ' + (y0 + sy * f(t)).toFixed(1)); }
+    return 'M' + pts.join('L');
+  }
+  // Wykres μ(r) od 0 do rmax, ucięty na mumax (bez kreski między dwoma punktami nad górną krawędzią)
+  function muPath(xi, x0, y0, sx, sy, rmax, mumax, n) {
+    let d = '', prevClip = true;
+    for (let i = 0; i <= n; i++) {
+      const r = rmax * i / n, m = mu(r, xi), clip = !(m <= mumax);
+      const p = (x0 + sx * r).toFixed(1) + ' ' + (y0 - sy * Math.min(m, mumax)).toFixed(1);
+      if (clip && prevClip) { prevClip = true; continue; }
+      d += (prevClip ? 'M' : 'L') + p;
+      prevClip = clip;
+    }
+    return d;
+  }
+  // Linia ugięcia belki swobodnie podpartej (x0..x1 na rysunku, oś na y0) pod siłą w środku, ugięcie środka wmid [px]
+  function beamPath(x0, x1, y0, wmid) {
+    const pts = [];
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24, v = u <= 0.5 ? u : 1 - u;
+      pts.push((x0 + (x1 - x0) * u).toFixed(1) + ' ' + (y0 + wmid * (3 * v - 4 * v * v * v)).toFixed(1));
+    }
+    return 'M' + pts.join('L');
+  }
+  // Postać drgań belki z dwiema masami: linia ugięcia od sił m_i·A_i (dokładnie tak wygląda postać), skala:
+  // największe ugięcie ma amp px; zwraca też rzędne w punktach mas
+  function modePath(l, a1, a2, m1, m2, A, x0, x1, y0, amp) {
+    const w = (x) => m1 * A[0] * wP(l, a1, x) + m2 * A[1] * wP(l, a2, x);
+    let wmax = 0;
+    for (let i = 0; i <= 60; i++) wmax = Math.max(wmax, Math.abs(w(l * i / 60)));
+    const sc = amp / wmax, pts = [];
+    for (let i = 0; i <= 30; i++) { const x = l * i / 30; pts.push((x0 + (x1 - x0) * x / l).toFixed(1) + ' ' + (y0 + sc * w(x)).toFixed(1)); }
+    return { d: 'M' + pts.join('L'), y1: y0 + sc * w(a1), y2: y0 + sc * w(a2) };
+  }
+
+  // Dane przykładu (część 1 i 2) i zadania
+  const EX1 = { L: 4, m: 0.5, n: 600, P0: 2, xi: 0.05 };      // silnik na belce IPE 200 swobodnie podpartej
+  const EX2 = { L: 6, a1: 2, a2: 4, m1: 1, m2: 1 };           // dwie masy po 1 t na belce IPE 200
+  const TASK = { L: 2, m: 0.3, n: 900, P0: 1 };               // wspornik IPE 200 z masą na końcu
+  function example1() {
+    const d11 = d11Simple(EX1.L, EX1.L / 2, EI), s = sdof(EX1.m, d11), th = thetaFromRpm(EX1.n), r = th / s.om;
+    const Gw = EX1.m * G, wst = Gw * d11, m0 = mu(r, 0), mx = mu(r, EX1.xi), Ast = EX1.P0 * d11, A = m0 * Ast;
+    const Fdyn = m0 * EX1.P0, Fmax = Gw + Fdyn;
+    return { d11, ...s, th, r, Gw, wst, om_st: Math.sqrt(G / wst), mu0: m0, muX: mx, Ast, A, Fdyn, Fmax, Mmax: Fmax * EX1.L / 4, wmax: wst + A };
+  }
+  function example2() {
+    const D = flex2(EX2.L, EX2.a1, EX2.a2), De = { d11: D.d11 / EI, d12: D.d12 / EI, d22: D.d22 / EI };
+    return { D, De, ...eig2(De, EX2.m1, EX2.m2) };
+  }
+  function task() {
+    const d11 = d11Cant(TASK.L, EI), s = sdof(TASK.m, d11), th = thetaFromRpm(TASK.n), r = th / s.om, m0 = mu(r, 0);
+    return { d11, ...s, th, r, mu0: m0, A: m0 * TASK.P0 * d11 };
+  }
+
+  // ---------- animacja (wszystko w px na rysunku, ruch mocno zwolniony) ----------
+  // 0–2 s: masa ugina belkę statycznie, potem ją odciągamy; 2–6 s: drgania swobodne tłumione;
+  // od 6 s: wymuszenie z θ/ω = 0,5, od 9,5 s obroty rosną do θ/ω = 0,95 (blisko rezonansu).
+  const ANIM_END = 13, WST = 18, A0 = 40, OMV = 2 * Math.PI / 0.8, XIV = 0.06, AST = 5, XIF = 0.05;
+  const T_FREE = 2, T_FORCE = 6, T_RAMP = 9.5, T_RAMP_END = 12.5, R1 = 0.5, R2 = 0.95;
+  const rAt = (t) => (t < T_RAMP ? R1 : t < T_RAMP_END ? R1 + (R2 - R1) * (t - T_RAMP) / (T_RAMP_END - T_RAMP) : R2);
+  // Faza wymuszenia: całka z θ(s) = r(s)·OMV od T_FORCE do t (liczona dokładnie, bo r rośnie liniowo)
+  function phaseAt(t) {
+    if (t <= T_FORCE) return 0;
+    let p = OMV * R1 * (Math.min(t, T_RAMP) - T_FORCE);
+    if (t > T_RAMP) { const s = Math.min(t, T_RAMP_END) - T_RAMP, D = T_RAMP_END - T_RAMP; p += OMV * (R1 * s + (R2 - R1) * s * s / (2 * D)); }
+    if (t > T_RAMP_END) p += OMV * R2 * (t - T_RAMP_END);
+    return p;
+  }
+  const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+  function animState(t) {
+    t = Math.max(0, Math.min(ANIM_END, t));
+    let w;
+    if (t < T_FREE) w = WST * ease(t / 1.1) + A0 * ease((t - 1.3) / 0.6);
+    else {
+      const tau = t - T_FREE, omd = OMV * Math.sqrt(1 - XIV * XIV);
+      w = WST + A0 * Math.exp(-XIV * OMV * tau) * Math.cos(omd * tau);
+    }
+    const forced = t >= T_FORCE, r = forced ? rAt(t) : 0, m = mu(r, XIF), ph = phaseAt(t);
+    if (forced) w += ease((t - T_FORCE) / 0.8) * AST * m * Math.sin(ph);
+    return { stage: t < T_FREE ? 0 : t < T_FORCE ? 1 : t < T_RAMP ? 2 : 3, w, r, mu: m, forced, ph };
+  }
+  // Wykres w(t) na prawo od belki: x = 330 + 22,3 px/s, oś (położenie równowagi w_st) na y = 150
+  const PX0 = 330, PSX = 290 / ANIM_END, PY0 = 150, PSY = 1.3;
+  function plotPath(t) {
+    t = Math.max(0, Math.min(ANIM_END, t));
+    const pts = [];
+    for (let s = 0; s <= t + 1e-9; s += 0.02) pts.push((PX0 + PSX * s).toFixed(1) + ' ' + (PY0 + PSY * (animState(s).w - WST)).toFixed(1));
+    return 'M' + pts.join('L');
+  }
+
+  // ---------- model (belka IPE 200 swobodnie podparta, masa w środku) ----------
+  function modelCalc(m, L, r, xi) {
+    const d11 = d11Simple(L, L / 2, EI), s = sdof(m, d11), th = r * s.om;
+    return { d11, ...s, th, n: th * 60 / (2 * Math.PI), mu0: mu(r, 0), muX: mu(r, xi), wst: m * G * d11 };
+  }
+  // Wykres μ(r) w modelu: r od 0 do 2,5 na x = 360…620, μ od 0 do 6 na y = 250…70
+  const MP = { x0: 360, y0: 250, sx: 104, sy: 30, rmax: 2.5, mumax: 6 };
+
+  globalThis.StatykaKurs43 = {
+    G, E_STAL, I_IPE200, EI, wP, d11Simple, d11Cant, sdof, thetaFromRpm, mu, logDec, xiFromDec, flex2, eig2,
+    curvePath, muPath, beamPath, modePath, EX1, EX2, TASK, example1, example2, task,
+    ANIM_END, WST, A0, OMV, XIV, AST, XIF, rAt, phaseAt, animState, PX0, PSX, PY0, PSY, plotPath, modelCalc, MP,
+  };
+  if (typeof document === 'undefined') return;   // w testach (Node) nie ma strony
+
+  const el = (id) => document.getElementById(id);
+  const set = (node, attrs) => { for (const k in attrs) node.setAttribute(k, attrs[k]); };
+
+  // Masa (prostokąt) i wirnik z niewyważeniem na belce: cx = środek belki, y = ugięcie belki pod masą
+  function placeMass(pre, cx, yBeam, ph, showRotor, labelId) {
+    set(el(pre + 'mass'), { x: cx - 24, y: (yBeam - 34).toFixed(1) });
+    set(el(labelId), { y: (yBeam - 42).toFixed(1) });                // podpis nad masą jedzie razem z nią
+    set(el(pre + 'rot'), { cy: (yBeam - 18).toFixed(1), visibility: showRotor ? 'visible' : 'hidden' });
+    set(el(pre + 'rdot'), { cx: (cx + 9 * Math.cos(ph)).toFixed(1), cy: (yBeam - 18 + 9 * Math.sin(ph)).toFixed(1), visibility: showRotor ? 'visible' : 'hidden' });
+  }
+
+  // ---------- animacja ----------
+  K.player({
+    button: el('ku-a-play'), stepEl: el('ku-a-step'), capEl: el('ku-a-cap'),
+    duration: ANIM_END, initial: ANIM_END, stills: [1.8, 4, 8, ANIM_END],
+    captions: [
+      'Silnik o masie m stoi w środku belki. Belka ugina się pod jego ciężarem (ugięcie statyczne) i w tym położeniu masa jest w równowadze. Na koniec tego kroku odciągamy masę w dół.',
+      'Puszczamy masę: drga swobodnie wokół położenia równowagi z częstością własną ω (ruch bardzo zwolniony). Tłumienie zmniejsza amplitudę w każdym okresie o ten sam ułamek.',
+      'Silnik rusza: niewyważony wirnik daje siłę P₀ · sin θt. Przy θ/ω = 0,5 masa drga z częstością wymuszenia, a amplituda jest μ = 1,33 raza większa niż ugięcie od statycznej siły P₀.',
+      'Obroty rosną i θ zbliża się do ω. Przy θ/ω = 0,95 amplituda rośnie do μ ≈ 7,3 raza (tłumienie ξ = 0,05). Gdy θ = ω, jest rezonans: bez tłumienia amplituda rosłaby bez końca.',
+    ],
+    stageAt: (t) => animState(t).stage,
+    render(t) {
+      const st = animState(t), yb = 130 + st.w;
+      set(el('ku-a-beam'), { d: beamPath(40, 280, 130, st.w) });
+      placeMass('ku-a-', 160, yb, st.ph, st.forced, 'ku-a-mlab');
+      set(el('ku-a-plot'), { d: plotPath(t) });
+      set(el('ku-a-pdot'), { cx: (PX0 + PSX * Math.min(t, ANIM_END)).toFixed(1), cy: (PY0 + PSY * (st.w - WST)).toFixed(1) });
+      el('ku-a-info').textContent = st.stage === 0 ? 'ugięcie statyczne od ciężaru silnika, potem odciągnięcie masy'
+        : st.stage === 1 ? 'drgania swobodne z częstością ω, amplituda maleje przez tłumienie'
+          : 'wymuszenie: θ/ω = ' + fmt(st.r, 2) + ', μ = ' + fmt(st.mu, 2);
+    },
+  });
+
+  // ---------- model ----------
+  const sM = el('ku-m-m'), sL = el('ku-m-L'), sR = el('ku-m-r'), sX = el('ku-m-xi');
+  const mCaps = ['Naciśnij przycisk: masa zacznie drgać przy ustawionych obrotach (ruch zwolniony, amplituda w skali).', ''];
+  let lastT = 0;
+  function cur() { return { m: parseFloat(sM.value), L: parseFloat(sL.value), r: parseFloat(sR.value), xi: parseFloat(sX.value) }; }
+  function renderMass(t) {
+    lastT = t;
+    const g = cur(), c = modelCalc(g.m, g.L, g.r, g.xi);
+    // amplituda na rysunku: 7 px razy μ (z tłumieniem), najwyżej 60 px; częstość zwolniona: ω odpowiada okresowi 0,9 s
+    const amp = Math.min(60, 7 * c.muX), ph = g.r * (2 * Math.PI / 0.9) * t;
+    const w = 14 + (t > 0 ? amp * Math.sin(ph) * ease(t / 0.6) : 0);
+    set(el('ku-m-beam'), { d: beamPath(40, 280, 140, w) });
+    placeMass('ku-m-', 160, 140 + w, ph, t > 0 && g.r > 0, 'ku-m-mtxt');
+  }
+  const mp = K.player({
+    button: el('ku-m-play'), stepEl: document.createElement('span'), capEl: el('ku-m-cap'),
+    duration: 8, initial: 0, captions: mCaps, stageAt: (t) => (t > 0 ? 1 : 0), render: renderMass,
+  });
+  K.drag(el('ku-m-svg'), (x) => {
+    if (x < MP.x0 - 10) return;            // przeciąganie działa na wykresie μ: wybiera θ/ω
+    const r = Math.max(0, Math.min(2.5, Math.round((x - MP.x0) / MP.sx * 50) / 50));
+    sR.value = r; drawModel();
+  });
+  const muTxt = (v) => (Number.isFinite(v) ? fmt(v, 2) : '∞');
+  function drawModel() {
+    const g = cur(), c = modelCalc(g.m, g.L, g.r, g.xi);
+    set(el('ku-m-mu0'), { d: muPath(0, MP.x0, MP.y0, MP.sx, MP.sy, MP.rmax, MP.mumax, 250) });
+    set(el('ku-m-mux'), { d: g.xi > 0 ? muPath(g.xi, MP.x0, MP.y0, MP.sx, MP.sy, MP.rmax, MP.mumax, 250) : '' });
+    const muShow = g.xi > 0 ? c.muX : c.mu0;
+    set(el('ku-m-pt'), { cx: (MP.x0 + MP.sx * g.r).toFixed(1), cy: (MP.y0 - MP.sy * Math.min(muShow, MP.mumax)).toFixed(1) });
+    el('ku-m-Ltxt').textContent = 'L = ' + fmt(g.L, 1) + ' m, IPE 200';
+    el('ku-m-mtxt').textContent = 'm = ' + fmt(g.m, 2) + ' t';
+    el('ku-m-mout').textContent = fmt(g.m, 2) + ' t';
+    el('ku-m-Lout').textContent = fmt(g.L, 1) + ' m';
+    el('ku-m-rout').textContent = fmt(g.r, 2);
+    el('ku-m-xout').textContent = fmt(g.xi, 2);
+    el('ku-m-legx').textContent = g.xi > 0 ? 'ξ = ' + fmt(g.xi, 2) : '';
+    el('ku-m-eq1').innerHTML = 'δ<sub>11</sub> = L³ / (48EI) = ' + fmt(g.L, 1) + '³ / (48 · 4080,3) = ' + fmt(c.d11 * 1000, 4) + ' mm/kN, &nbsp; k = 1 / δ<sub>11</sub> = <b>'
+      + fmt(c.k, 0) + ' kN/m</b>';
+    el('ku-m-eq2').innerHTML = 'ω = √(k / m) = √(' + fmt(c.k, 0) + ' / ' + fmt(g.m, 2) + ') = <b>' + fmt(c.om, 2) + ' rad/s</b>, &nbsp; f = ω / 2π = ' + fmt(c.f, 2)
+      + ' Hz, &nbsp; T = ' + fmt(c.T, 4) + ' s';
+    el('ku-m-eq3').innerHTML = 'θ = ' + fmt(g.r, 2) + ' · ω = ' + fmt(c.th, 2) + ' rad/s (n = ' + fmt(c.n, 0) + ' obr/min), &nbsp; μ bez tłumienia = <b>' + muTxt(c.mu0)
+      + '</b>, &nbsp; z tłumieniem ξ = ' + fmt(g.xi, 2) + ': <b>' + muTxt(c.muX) + '</b>';
+    let hint;
+    if (g.r < 0.3) hint = 'Wymuszenie wolne w porównaniu z drganiami własnymi: belka ugina się prawie jak pod siłą statyczną, μ jest bliskie 1.';
+    else if (g.r < 0.75) hint = 'Poniżej rezonansu: amplituda jest już ' + muTxt(c.muX) + ' raza większa niż ugięcie statyczne od P₀. Masa drga w fazie z siłą.';
+    else if (g.r <= 1.25) hint = g.xi > 0 ? 'Okolica rezonansu: θ jest bliskie ω i o amplitudzie decyduje tłumienie. W samym rezonansie μ = 1 / (2ξ) = ' + muTxt(1 / (2 * g.xi)) + '. Tego zakresu obrotów trzeba unikać.'
+      : 'Okolica rezonansu bez tłumienia: w samym rezonansie (θ = ω) μ jest nieskończone. W prawdziwej konstrukcji amplitudę ogranicza dopiero tłumienie.';
+    else if (g.r < Math.SQRT2) hint = 'Powyżej rezonansu: μ maleje, ale do θ/ω = √2 ≈ 1,41 amplituda jest nadal większa od statycznej.';
+    else hint = 'Daleko powyżej rezonansu (θ/ω > √2): μ < 1, masa „nie nadąża” za szybką siłą i drga mniej, niż ugięłaby się pod siłą statyczną. Na tym polega wibroizolacja.';
+    if (g.r > 1) hint += ' Przy rozruchu silnik przechodzi jednak przez rezonans.';
+    el('ku-m-hint').textContent = hint;
+    mCaps[1] = 'Drgania ustalone: amplituda = μ · P₀ · δ₁₁, tu μ = ' + muTxt(c.muX) + (c.muX > 60 / 7 ? ' (na rysunku ucięta do 60 px)' : '') + '. Ugięcie statyczne od ciężaru: m · g · δ₁₁ = '
+      + fmt(c.wst * 1000, 2) + ' mm.';
+    mp.show(lastT);
+  }
+  [sM, sL, sR, sX].forEach((inp) => inp.addEventListener('input', drawModel));
+  drawModel();
+})();
+
+</script>
+</body>
+</html>
